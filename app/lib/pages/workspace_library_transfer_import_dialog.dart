@@ -347,8 +347,87 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
     );
   }
 
-  Widget _buildFieldsBlock(KUi ui) {
+  Widget _buildInlineLinkAction(
+    KUi ui, {
+    required Key key,
+    required String label,
+    required VoidCallback? onPressed,
+  }) {
+    final enabled = onPressed != null;
+    return Semantics(
+      key: key,
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        mouseCursor: enabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              onPressed?.call();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: KSpace.xs,
+              vertical: KSpace.settingsGroupPadV,
+            ),
+            child: ExcludeSemantics(
+              child: Text(
+                label,
+                style: ui
+                    .style(
+                      KTypeTokens.infoLabel,
+                      color: enabled ? ui.colors.primary : ui.disabled,
+                    )
+                    .copyWith(fontWeight: KTypeTokens.medium),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSlotRowsCard(KUi ui, {required double maxHeight}) {
     final dividerInset = ui.touch ? KSpace.lg : KSpace.md;
+    return SettingsRows(
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: SingleChildScrollView(
+            primary: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, slot) in _preview.slots.indexed) ...[
+                  if (index != 0)
+                    Divider(
+                      height: KStroke.border,
+                      color: ui.colors.outline,
+                      indent: dividerInset,
+                      endIndent: dividerInset,
+                    ),
+                  _buildSlotRow(ui, slot),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFieldsBlock(KUi ui, {required bool flexibleList}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -366,11 +445,10 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
               ),
             ),
             if (_preview.mappingModified)
-              KButton(
-                '重置',
+              _buildInlineLinkAction(
+                ui,
                 key: const Key('transfer-import-reset'),
-                kind: KButtonKind.quiet,
-                layout: KButtonLayout.compact,
+                label: '重置',
                 onPressed: _controlsLocked ? null : _onResetMappings,
               ),
             if (_preview.isCsv)
@@ -385,34 +463,24 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
           ],
         ),
         const SizedBox(height: KSpace.xs),
-        SettingsRows(
-          children: [
-            ConstrainedBox(
+        if (flexibleList)
+          Flexible(
+            child: ConstrainedBox(
               constraints: const BoxConstraints(
                 maxHeight: KLayout.historyEmptyHeight,
               ),
-              child: SingleChildScrollView(
-                primary: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (index, slot) in _preview.slots.indexed) ...[
-                      if (index != 0)
-                        Divider(
-                          height: KStroke.border,
-                          color: ui.colors.outline,
-                          indent: dividerInset,
-                          endIndent: dividerInset,
-                        ),
-                      _buildSlotRow(ui, slot),
-                    ],
-                  ],
+              child: LayoutBuilder(
+                builder: (context, box) => _buildSlotRowsCard(
+                  ui,
+                  maxHeight: box.maxHeight.isFinite
+                      ? box.maxHeight
+                      : KLayout.historyEmptyHeight,
                 ),
               ),
             ),
-          ],
-        ),
+          )
+        else
+          _buildSlotRowsCard(ui, maxHeight: KLayout.historyEmptyHeight),
         if (_preview.anomalies.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(
@@ -423,7 +491,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: KSpace.xs,
+              spacing: KSpace.settingsGroupPadV,
               children: [
                 Row(
                   spacing: KSpace.xs,
@@ -437,11 +505,10 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                         ),
                       ),
                     ),
-                    KButton(
-                      _anomaliesExpanded ? '收起' : '查看',
+                    _buildInlineLinkAction(
+                      ui,
                       key: const Key('transfer-anomalies-toggle'),
-                      kind: KButtonKind.quiet,
-                      layout: KButtonLayout.compact,
+                      label: _anomaliesExpanded ? '收起' : '查看',
                       onPressed: () => setState(
                         () => _anomaliesExpanded = !_anomaliesExpanded,
                       ),
@@ -685,6 +752,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
             style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
           ),
           maxWidth: KLayout.toastMax,
+          scrollable: false,
           footerDivider: true,
           onClose: _committing ? null : _cancelAndClose,
           bodyPadding: const EdgeInsets.fromLTRB(
@@ -730,20 +798,49 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: KSpace.md,
-            children: [
-              if (_commitError case final errorText?)
-                KNotice(
-                  key: const Key('transfer-import-error-notice'),
-                  tone: KNoticeTone.error,
-                  body: errorText,
-                ),
-              _buildFieldsBlock(ui),
-              _buildOptionsBlock(ui),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final pinOptions =
+                  constraints.hasBoundedHeight &&
+                  constraints.maxHeight >=
+                      KLayout.historyEmptyHeight +
+                          KLayout.settingsPalettePreviewCompactHeight;
+              if (!pinOptions) {
+                return SingleChildScrollView(
+                  primary: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: KSpace.sm,
+                    children: [
+                      if (_commitError case final errorText?)
+                        KNotice(
+                          key: const Key('transfer-import-error-notice'),
+                          tone: KNoticeTone.error,
+                          body: errorText,
+                        ),
+                      _buildFieldsBlock(ui, flexibleList: false),
+                      _buildOptionsBlock(ui),
+                    ],
+                  ),
+                );
+              }
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: KSpace.sm,
+                children: [
+                  if (_commitError case final errorText?)
+                    KNotice(
+                      key: const Key('transfer-import-error-notice'),
+                      tone: KNoticeTone.error,
+                      body: errorText,
+                    ),
+                  Flexible(child: _buildFieldsBlock(ui, flexibleList: true)),
+                  _buildOptionsBlock(ui),
+                ],
+              );
+            },
           ),
         ),
       ),

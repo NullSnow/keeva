@@ -116,6 +116,14 @@ void main() {
     expect(workspaceKey('transfer-skip-duplicates'), findsOneWidget);
     expect(find.text('共 93 条 · 7 个附件'), findsOneWidget);
     await capture(tester, boundary, '1pux-11slots-light', prefix: 'transfer-');
+    await tester.ensureVisible(workspaceKey('transfer-slot-row-10'));
+    await tester.pumpAndSettle();
+    await capture(
+      tester,
+      boundary,
+      '1pux-unimportable-scrolled-light',
+      prefix: 'transfer-',
+    );
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('最小窗口 130% 字号导入条目弹窗', (tester) async {

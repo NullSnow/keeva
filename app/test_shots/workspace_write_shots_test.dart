@@ -5,7 +5,7 @@ import 'package:keeva/src/rust/api/vault.dart';
 import 'package:keeva/src/rust/api/workspace.dart';
 import 'package:keeva/src/rust/api/workspace_draft.dart';
 import 'package:keeva/src/rust/frb_generated.dart';
-import 'package:keeva/ui/ui.dart' show KButton;
+import 'package:keeva/ui/ui.dart' show KSelectionTrigger;
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/structure_fixture.dart';
@@ -41,7 +41,7 @@ void main() {
           ('身份信息', 'identity'),
           ('服务器 / SSH', 'server'),
         ]) {
-          await t.tap(find.widgetWithText(KButton, selected));
+          await t.tap(find.widgetWithText(KSelectionTrigger, selected));
           await t.pumpAndSettle();
           await t.tap(find.text(label));
           await t.pumpAndSettle();

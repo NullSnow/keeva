@@ -38,6 +38,7 @@ void main() {
           style: style,
         );
         await selectSettingsCategory(t, 'credentials');
+        await tapWorkspace(t, 'library-credentials-change-password');
         await t.ensureVisible(workspaceKey('library-new-password'));
         await t.enterText(workspaceKey('library-new-password'), 'synthetic');
         await t.pumpAndSettle();

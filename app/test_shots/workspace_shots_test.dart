@@ -177,7 +177,9 @@ void main() {
         await capture(t, settings, 'library-settings-$surface-$name');
         api.validationIssueOverride = DraftSaveIssueView.emptyCredential;
         await selectSettingsCategory(t, 'credentials');
-        await t.ensureVisible(workspaceKey('library-credentials-save'));
+        await t.ensureVisible(
+          workspaceKey('library-credentials-change-password'),
+        );
         await t.pumpAndSettle();
         await capture(t, settings, 'credentials-$surface-$name');
         api.validationIssueOverride = null;
@@ -472,7 +474,7 @@ void main() {
       await tapWorkspace(t, 'entry-synthetic');
       await tapWorkspace(t, 'workspace-edit-entry');
       await tapWorkspace(t, 'workspace-draft-group');
-      expect(find.text('选择分组'), findsOneWidget);
+      expect(find.text(surface == 'phone' ? '所属分组' : '选择分组'), findsOneWidget);
       await capture(t, boundary, 'draft-group-$surface');
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
@@ -524,7 +526,7 @@ void main() {
       );
       final group = await mountWorkspace(t, api, size: size, theme: theme);
       await tapWorkspace(t, 'workspace-group-actions');
-      await t.tap(find.text('重命名…'));
+      await t.tap(find.text(surface == 'phone' ? '重命名' : '重命名…'));
       await t.pumpAndSettle();
       await t.enterText(workspaceKey('workspace-structure-name'), '项目资料');
       await t.pumpAndSettle();
@@ -683,6 +685,10 @@ void main() {
         await tapWorkspace(t, 'entry-synthetic');
       }
       await capture(t, search, '$surface-readonly');
+      if (surface == 'phone') {
+        await t.sendKeyEvent(LogicalKeyboardKey.escape);
+        await t.pumpAndSettle();
+      }
       await tapWorkspace(t, 'workspace-tags');
       expect(workspaceKey('workspace-tag-团队'), findsOneWidget);
       await capture(t, search, '$surface-tag-filter');

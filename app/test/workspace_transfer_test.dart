@@ -349,9 +349,30 @@ void main() {
 
       expect(find.text('2 处字段异常'), findsOneWidget);
       expect(find.text('第 19 行 · 「标题」「用户名」「密码」均为空，已跳过'), findsNothing);
+      final collapsedSkipRect = tester.getRect(
+        _key('transfer-skip-duplicates'),
+      );
+      final collapsedSubmitRect = tester.getRect(
+        _key('transfer-import-submit'),
+      );
+      expect(
+        collapsedSkipRect.bottom,
+        lessThan(collapsedSubmitRect.top),
+        reason: '跳过重复项在 780x580 默认窗口中不得被底栏裁切',
+      );
       await _tapKey(tester, 'transfer-anomalies-toggle');
       expect(find.text('第 19 行 · 「标题」「用户名」「密码」均为空，已跳过'), findsOneWidget);
       expect(find.text('第 27 行 · 「二次验证码」格式无效，已忽略该字段'), findsOneWidget);
+      expect(
+        tester.getRect(find.text('字段')).top,
+        greaterThan(tester.getRect(_key('transfer-import-dialog')).top),
+        reason: '展开字段异常时顶栏字段标题与首行表头开关不得滚出视野',
+      );
+      expect(
+        tester.getRect(_key('transfer-skip-duplicates')).bottom,
+        lessThan(tester.getRect(_key('transfer-import-submit')).top),
+        reason: '展开字段异常时跳过重复项仍须完整露在底栏上方',
+      );
 
       // Switch destination to existingHierarchy -> hides group name input.
       expect(_key('transfer-group-name-input'), findsOneWidget);

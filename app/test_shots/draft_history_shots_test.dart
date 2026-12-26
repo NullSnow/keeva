@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keeva/src/rust/api/vault.dart';
 import 'package:keeva/src/rust/api/workspace_draft.dart';
@@ -61,6 +62,10 @@ void main() {
         await tapWorkspace(t, 'workspace-edit-entry');
         await clickVisible(t, 'draft-field-menu-UserName');
         await clickVisible(t, 'draft-protect-UserName');
+        if (surface == 'phone') {
+          await t.sendKeyEvent(LogicalKeyboardKey.escape);
+          await t.pumpAndSettle();
+        }
         final title = find.descendant(
           of: workspaceKey('workspace-draft-title'),
           matching: find.byType(EditableText),
@@ -86,7 +91,7 @@ void main() {
 Future<void> clickVisible(WidgetTester t, String name) async {
   final target = workspaceKey(name);
   if (target.hitTestable().evaluate().isEmpty) {
-    await t.ensureVisible(target);
+    await Scrollable.ensureVisible(t.element(target), alignment: 0.5);
     await t.pumpAndSettle();
   }
   await t.tap(target);

@@ -135,6 +135,7 @@ void main() {
           );
           await tapRemote(tester, 'open');
           await _capture(tester, shell.boundary, 'manager-$name');
+          await tapRemote(tester, 'open-add-storage');
           await tapRemote(tester, 'add-webdav');
           await _enterSyntheticText(tester, 'webdav-name', '合成工作连接');
           await _enterSyntheticText(
@@ -157,9 +158,7 @@ void main() {
             tester,
             surface == 'phone' ? 'remote-back' : 'webdav-cancel',
           );
-          await tapRemote(tester, 'more-${syntheticWebdav.id}');
-          await _capture(tester, shell.boundary, 'manager-row-menu-$name');
-          await tapRemote(tester, 'browse-${syntheticWebdav.id}');
+          await tapRemote(tester, 'connection-${syntheticWebdav.id}');
           await tapRemote(tester, 'remote-entry-/团队');
           await _capture(tester, shell.boundary, 'browser-$name');
           await tapRemote(tester, 'remote-entry-/团队/Synthetic.kdbx');
@@ -466,6 +465,7 @@ void main() {
       theme: theme,
     );
     await tapRemote(tester, 'open');
+    await tapRemote(tester, 'open-add-storage');
     await tester.tap(remoteKey('add-dropbox'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -489,6 +489,7 @@ void main() {
       theme: theme,
     );
     await tapRemote(tester, 'open');
+    await tapRemote(tester, 'open-add-storage');
     await tapRemote(tester, 'add-webdav');
     await _enterSyntheticText(tester, 'webdav-name', '合成工作库');
     await _enterSyntheticText(
