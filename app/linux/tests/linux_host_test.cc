@@ -29,6 +29,7 @@
 #include "tray_icon.h"
 #include "utils.h"
 #include "web_auth.h"
+#include "window_chrome.h"
 #include "window_chrome_geometry.h"
 
 namespace {
@@ -608,6 +609,218 @@ void TestInstallPackageHelpers() {
   CHECK(script.find("rm -f -- \"$SELF\"") != std::string::npos);
 }
 
+struct ShadowExtent {
+  double left = 0.0;
+  double right = 0.0;
+  double top = 0.0;
+  double bottom = 0.0;
+
+  bool operator==(const ShadowExtent& other) const {
+    return left == other.left && right == other.right &&
+           top == other.top && bottom == other.bottom;
+  }
+};
+
+std::string ExtractRuleBoxShadow(const std::string& css, const std::vector<std::string>& selectors) {
+  for (const auto& selector : selectors) {
+    const size_t pos = css.find(selector);
+    if (pos == std::string::npos) continue;
+    const size_t brace_open = css.find('{', pos + selector.size());
+    if (brace_open == std::string::npos) continue;
+    const size_t brace_close = css.find('}', brace_open + 1);
+    if (brace_close == std::string::npos) continue;
+    const std::string body = css.substr(brace_open + 1, brace_close - brace_open - 1);
+    const std::string key = "box-shadow:";
+    const size_t key_pos = body.find(key);
+    if (key_pos == std::string::npos) continue;
+    const size_t semi = body.find(';', key_pos + key.size());
+    if (semi == std::string::npos) continue;
+    return body.substr(key_pos + key.size(), semi - (key_pos + key.size()));
+  }
+  return {};
+}
+
+ShadowExtent ParseBoxShadowExtent(const std::string& decl) {
+  ShadowExtent extent;
+  std::vector<std::string> layers;
+  std::string current;
+  int paren_depth = 0;
+  for (char ch : decl) {
+    if (ch == '(') ++paren_depth;
+    else if (ch == ')' && paren_depth > 0) --paren_depth;
+    if (ch == ',' && paren_depth == 0) {
+      layers.push_back(current);
+      current.clear();
+    } else {
+      current.push_back(ch);
+    }
+  }
+  if (!current.empty()) layers.push_back(current);
+
+  for (const auto& layer : layers) {
+    std::vector<double> lengths;
+    size_t i = 0;
+    while (i < layer.size()) {
+      if (layer[i] == '(') {
+        int depth = 1;
+        ++i;
+        while (i < layer.size() && depth > 0) {
+          if (layer[i] == '(') ++depth;
+          else if (layer[i] == ')') --depth;
+          ++i;
+        }
+        continue;
+      }
+      if ((layer[i] == '-' || layer[i] == '+' || (layer[i] >= '0' && layer[i] <= '9')) &&
+          (i == 0 || layer[i - 1] == ' ' || layer[i - 1] == '\t' || layer[i - 1] == '\n')) {
+        char* end = nullptr;
+        const double val = std::strtod(layer.c_str() + i, &end);
+        if (end != layer.c_str() + i) {
+          const size_t next = static_cast<size_t>(end - layer.c_str());
+          if (next + 2 <= layer.size() && layer[next] == 'p' && layer[next + 1] == 'x') {
+            lengths.push_back(val);
+            i = next + 2;
+            continue;
+          }
+          if (val == 0.0) {
+            lengths.push_back(0.0);
+            i = next;
+            continue;
+          }
+        }
+      }
+      ++i;
+    }
+    if (lengths.size() < 2) continue;
+    const double dx = lengths[0];
+    const double dy = lengths[1];
+    const double blur = lengths.size() >= 3 ? lengths[2] : 0.0;
+    const double spread = lengths.size() >= 4 ? lengths[3] : 0.0;
+    extent.left = std::max(extent.left, blur + spread - dx);
+    extent.right = std::max(extent.right, blur + spread + dx);
+    extent.top = std::max(extent.top, blur + spread - dy);
+    extent.bottom = std::max(extent.bottom, blur + spread + dy);
+  }
+  return extent;
+}
+
+void TestCsdBackdropShadowExtents() {
+  g_autoptr(GtkCssProvider) provider = gtk_css_provider_new();
+  g_autoptr(GError) err = nullptr;
+  const gboolean ok = gtk_css_provider_load_from_data(provider, LinuxCsdStylesheet(), -1, &err);
+  CHECK(ok == TRUE && err == nullptr);
+  g_autofree gchar* raw_css = gtk_css_provider_to_string(provider);
+  CHECK(raw_css != nullptr);
+  const std::string css = raw_css != nullptr ? raw_css : "";
+
+  const std::string active_shadow =
+      ExtractRuleBoxShadow(css, {"window.keeva-csd decoration"});
+  const std::string backdrop_shadow = ExtractRuleBoxShadow(
+      css, {"window:backdrop.keeva-csd decoration", "window.keeva-csd:backdrop decoration"});
+  CHECK(!active_shadow.empty());
+  CHECK(!backdrop_shadow.empty());
+
+  const ShadowExtent active_extent = ParseBoxShadowExtent(active_shadow);
+  const ShadowExtent backdrop_extent = ParseBoxShadowExtent(backdrop_shadow);
+  const bool active_nonzero =
+      active_extent.left > 0.0 || active_extent.right > 0.0 ||
+      active_extent.top > 0.0 || active_extent.bottom > 0.0;
+  CHECK(active_nonzero);
+  if (!(backdrop_extent == active_extent)) {
+    std::fprintf(
+        stderr,
+        "CSD shadow extent mismatch: active=(%.1f,%.1f,%.1f,%.1f) backdrop=(%.1f,%.1f,%.1f,%.1f)\n",
+        active_extent.left, active_extent.right, active_extent.top, active_extent.bottom,
+        backdrop_extent.left, backdrop_extent.right, backdrop_extent.top, backdrop_extent.bottom);
+  }
+  CHECK(backdrop_extent == active_extent);
+
+  if (gtk_init_check(nullptr, nullptr) == TRUE) {
+    struct FocusAllocState {
+      int last_x = -1;
+      int last_y = -1;
+      int last_w = 0;
+      int last_h = 0;
+      int changes = 0;
+      GtkWindow* main_win = nullptr;
+      GtkWindow* other_win = nullptr;
+      GMainLoop* loop = nullptr;
+    } state;
+
+    GtkWidget* main_widget = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    state.main_win = GTK_WINDOW(main_widget);
+    gtk_window_set_title(state.main_win, "keeva-test-main");
+    gtk_window_set_default_size(state.main_win, 1120, 760);
+    ConfigureFramelessWindow(state.main_win);
+    GtkWidget* child = gtk_drawing_area_new();
+    gtk_container_add(GTK_CONTAINER(state.main_win), child);
+    g_signal_connect(
+        child,
+        "size-allocate",
+        G_CALLBACK(+[](GtkWidget*, GtkAllocation* a, gpointer d) {
+          auto* s = static_cast<FocusAllocState*>(d);
+          if (s->last_w != 0 &&
+              (a->width != s->last_w || a->height != s->last_h ||
+               a->x != s->last_x || a->y != s->last_y)) {
+            ++s->changes;
+          }
+          s->last_x = a->x;
+          s->last_y = a->y;
+          s->last_w = a->width;
+          s->last_h = a->height;
+        }),
+        &state);
+    gtk_widget_show(child);
+    gtk_widget_show(main_widget);
+
+    state.loop = g_main_loop_new(nullptr, FALSE);
+    g_timeout_add(
+        180,
+        +[](gpointer d) -> gboolean {
+          auto* s = static_cast<FocusAllocState*>(d);
+          s->other_win = GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
+          gtk_window_set_default_size(s->other_win, 300, 200);
+          gtk_widget_show(GTK_WIDGET(s->other_win));
+          gtk_window_present(s->other_win);
+          return G_SOURCE_REMOVE;
+        },
+        &state);
+    g_timeout_add(
+        380,
+        +[](gpointer d) -> gboolean {
+          auto* s = static_cast<FocusAllocState*>(d);
+          if (s->other_win != nullptr) {
+            gtk_widget_destroy(GTK_WIDGET(s->other_win));
+            s->other_win = nullptr;
+          }
+          gtk_window_present(s->main_win);
+          return G_SOURCE_REMOVE;
+        },
+        &state);
+    g_timeout_add(
+        600,
+        +[](gpointer d) -> gboolean {
+          auto* s = static_cast<FocusAllocState*>(d);
+          g_main_loop_quit(s->loop);
+          return G_SOURCE_REMOVE;
+        },
+        &state);
+    g_main_loop_run(state.loop);
+    g_main_loop_unref(state.loop);
+    if (state.other_win != nullptr) {
+      gtk_widget_destroy(GTK_WIDGET(state.other_win));
+    }
+    gtk_widget_destroy(main_widget);
+    while (gtk_events_pending()) gtk_main_iteration();
+    CHECK(state.last_w == 1120 && state.last_h == 760);
+    if (state.changes != 0) {
+      std::fprintf(stderr, "Unexpected child allocation changes across focus transition: %d\n",
+                   state.changes);
+    }
+    CHECK(state.changes == 0);
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -620,6 +833,7 @@ int main() {
   TestChromeGeometryAndThemePolicy();
   TestWindowBoundsAndHostAbi();
   TestInstallPackageHelpers();
+  TestCsdBackdropShadowExtents();
   if (g_failures != 0) {
     std::fprintf(stderr, "Linux host tests failed: %d failure(s)\n", g_failures);
     return 1;

@@ -7,6 +7,7 @@
 
 namespace keeva::linux_host {
 
+const char* LinuxCsdStylesheet();
 void ConfigureFramelessWindow(GtkWindow* window);
 WindowChromeInsets ComputeGtkWindowChromeInsets(
     GtkWindow* window, GtkWidget* content_view = nullptr);

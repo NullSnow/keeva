@@ -20,6 +20,7 @@ add_executable(keeva_linux_tests
   "../runner/tray_icon.cc"
   "../runner/utils.cc"
   "../runner/web_auth.cc"
+  "../runner/window_chrome.cc"
   "../runner/window_chrome_geometry.cc"
   "linux_host_test.cc"
 )

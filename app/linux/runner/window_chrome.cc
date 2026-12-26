@@ -242,6 +242,23 @@ void EnsureCsdCssInstalled(GdkScreen* screen) {
   if (g_object_get_data(G_OBJECT(screen), kCssInstalledKey) != nullptr) {
     return;
   }
+  g_autoptr(GtkCssProvider) provider = gtk_css_provider_new();
+  gtk_css_provider_load_from_data(provider, LinuxCsdStylesheet(), -1, nullptr);
+  gtk_style_context_add_provider_for_screen(
+      screen, GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  g_object_set_data(G_OBJECT(screen), kCssInstalledKey, GINT_TO_POINTER(1));
+}
+
+void EnsureEventHookInstalled() {
+  if (!g_event_hook_installed) {
+    gdk_event_handler_set(OnGdkEvent, nullptr, nullptr);
+    g_event_hook_installed = true;
+  }
+}
+
+}  // namespace
+
+const char* LinuxCsdStylesheet() {
   static constexpr const char* kCsdCss = R"css(
 window.keeva-csd,
 window.keeva-csd.background,
@@ -265,7 +282,7 @@ window.keeva-csd decoration {
   margin: 12px;
 }
 window.keeva-csd:backdrop decoration {
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 42px transparent;
 }
 window.keeva-csd.maximized,
 window.keeva-csd.fullscreen,
@@ -278,21 +295,8 @@ window.keeva-csd.tiled decoration {
   margin: 0;
 }
 )css";
-  g_autoptr(GtkCssProvider) provider = gtk_css_provider_new();
-  gtk_css_provider_load_from_data(provider, kCsdCss, -1, nullptr);
-  gtk_style_context_add_provider_for_screen(
-      screen, GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-  g_object_set_data(G_OBJECT(screen), kCssInstalledKey, GINT_TO_POINTER(1));
+  return kCsdCss;
 }
-
-void EnsureEventHookInstalled() {
-  if (!g_event_hook_installed) {
-    gdk_event_handler_set(OnGdkEvent, nullptr, nullptr);
-    g_event_hook_installed = true;
-  }
-}
-
-}  // namespace
 
 void ConfigureFramelessWindow(GtkWindow* window) {
   if (window == nullptr) {
