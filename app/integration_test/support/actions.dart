@@ -3,11 +3,22 @@ import 'dart:io' show Platform;
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
 import 'package:keeva/src/rust/frb_generated.dart';
 
 bool _rustLibInitialized = false;
 
+IntegrationTestWidgetsFlutterBinding ensureIntegrationBinding() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.deviceEventDispatcher = null;
+  setUp(() {
+    binding.deviceEventDispatcher = null;
+  });
+  return binding;
+}
+
 Future<void> initTestRustLib() async {
+  IntegrationTestWidgetsFlutterBinding.instance.deviceEventDispatcher = null;
   if (_rustLibInitialized) return;
   await RustLib.init(
     externalLibrary: Platform.isAndroid || Platform.isLinux

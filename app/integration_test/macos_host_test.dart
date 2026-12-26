@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:keeva/host/effect_host.dart';
 import 'package:keeva/platform/platform_channel.dart';
 import 'package:keeva/src/rust/api/access.dart' as access;
@@ -13,7 +12,7 @@ import 'package:keeva/src/rust/api/vault.dart' as vault;
 import 'support/actions.dart';
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  ensureIntegrationBinding();
 
   setUpAll(() async {
     await Future<void>.delayed(const Duration(milliseconds: 500));

@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:keeva/host/effect_host.dart';
 import 'package:keeva/main.dart' show KeevaApp;
 import 'package:keeva/pages/app_settings.dart';
@@ -24,7 +23,7 @@ const _syntheticVaultB64 = String.fromEnvironment('SYNTHETIC_VAULT_B64');
 const _kdbxMagic = [0x03, 0xd9, 0xa2, 0x9a, 0x67, 0xfb, 0x4b, 0xb5];
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  ensureIntegrationBinding();
 
   setUpAll(() async {
     await Future<void>.delayed(const Duration(milliseconds: 500));
