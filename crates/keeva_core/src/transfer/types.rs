@@ -418,7 +418,10 @@ impl FieldAnomaly {
                 format!("「{field_name}」格式无效，已忽略该字段")
             }
             AnomalyKind::EmptyRecordSkipped { missing_fields } => {
-                let names: String = missing_fields.iter().map(|name| format!("「{name}」")).collect();
+                let names: String = missing_fields
+                    .iter()
+                    .map(|name| format!("「{name}」"))
+                    .collect();
                 format!("{names}均为空，已跳过")
             }
         }

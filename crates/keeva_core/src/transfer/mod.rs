@@ -74,3 +74,51 @@ pub fn parse_import_source(
     }
     csv::parse_csv(bytes)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn top_level_router_dispatches_all_formats_and_rejects_kdbx_or_encrypted_backups() {
+        let kdbx_bytes = [0x03, 0xd9, 0xa2, 0x9a, 0x67, 0xfb, 0x4b, 0xb5, 0x00, 0x04];
+        assert_eq!(
+            parse_import_source(&kdbx_bytes, Some("vault.kdbx")).unwrap_err(),
+            TransferError::KdbxFileUseVaultOpen
+        );
+        assert_eq!(
+            parse_import_source(b"\xff\xfe\x00\x01", Some("backup.enpassbackup")).unwrap_err(),
+            TransferError::EncryptedExportUnsupported
+        );
+        assert_eq!(
+            parse_import_source(b"[1, 2, 3]", Some("array.json")).unwrap_err(),
+            TransferError::UnrecognizedFormat
+        );
+        assert_eq!(
+            parse_import_source(b"{\"hello\": \"world\"}", Some("misc.json")).unwrap_err(),
+            TransferError::UnrecognizedFormat
+        );
+
+        let bw = br#"{"encrypted":false,"items":[{"type":1,"name":"GitHub","login":{"username":"dev","password":"synthetic-bw-pw"}}]}"#;
+        assert_eq!(
+            parse_import_source(bw, Some("bw.json")).unwrap().kind,
+            SourceKind::BitwardenJson
+        );
+
+        let enpass = br#"{"folders":[],"items":[{"uuid":"e-1","title":"GitLab","category":"login","fields":[{"label":"Username","type":"username","value":"dev","sensitive":0}]}]}"#;
+        assert_eq!(
+            parse_import_source(enpass, Some("enpass.json"))
+                .unwrap()
+                .kind,
+            SourceKind::EnpassJson
+        );
+
+        let csv_bytes = b"name,url,username,password\nCloudflare,https://dash.cloudflare.com,ops@example.com,synthetic-csv-pw\n";
+        assert!(
+            parse_import_source(csv_bytes, Some("chrome.csv"))
+                .unwrap()
+                .kind
+                .is_csv()
+        );
+    }
+}

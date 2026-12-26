@@ -168,11 +168,18 @@ impl State {
 }
 
 impl Core {
-    pub fn workspace_transfer_status(&self, session: &str) -> Result<TransferStatus, TransferApiError> {
+    pub fn workspace_transfer_status(
+        &self,
+        session: &str,
+    ) -> Result<TransferStatus, TransferApiError> {
         self.with(|state| {
             let (saving, _) = state.import_save_state(session);
             Ok(TransferStatus {
-                import_phase: if saving { ImportPhase::Saving } else { ImportPhase::Idle },
+                import_phase: if saving {
+                    ImportPhase::Saving
+                } else {
+                    ImportPhase::Idle
+                },
                 export_phase: ExportPhase::Idle,
                 import_block: None,
                 can_import: false,
