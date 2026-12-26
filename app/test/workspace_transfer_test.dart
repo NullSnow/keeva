@@ -1,0 +1,513 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:keeva/host/effect_host.dart';
+import 'package:keeva/pages/workspace_library_transfer.dart';
+import 'package:keeva/platform/platform_channel.dart';
+import 'package:keeva/src/rust/api/workspace_save.dart';
+import 'package:keeva/src/rust/api/workspace_transfer.dart';
+import 'package:keeva/src/rust/frb_generated.dart';
+import 'package:keeva/theme/theme.dart';
+import 'package:keeva/ui/ui.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/library_settings_harness.dart';
+import 'support/transfer_fixture.dart';
+
+Finder _key(String name) => find.byKey(Key(name));
+
+Future<void> _tapKey(WidgetTester tester, String name) async {
+  final target = _key(name);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pickSlotTarget(
+  WidgetTester tester,
+  int slotId,
+  TargetSlotView target,
+) async {
+  await _tapKey(tester, 'transfer-slot-trigger-$slotId');
+  final option = _key('transfer-slot-$slotId-opt-${target.name}');
+  await tester.ensureVisible(option);
+  await tester.pumpAndSettle();
+  await tester.tap(option);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _enterInputText(
+  WidgetTester tester,
+  String keyName,
+  String value,
+) async {
+  final editable = find.descendant(
+    of: _key(keyName),
+    matching: find.byType(EditableText),
+  );
+  await tester.ensureVisible(editable);
+  await tester.enterText(editable, value);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _drainToasts(WidgetTester tester) async {
+  await tester.pump(KDurations.errorToast);
+  await tester.pumpAndSettle();
+}
+
+Future<int> _mountStandaloneTransfer(
+  WidgetTester tester,
+  TransferFixture api, {
+  Size size = const Size(780, 580),
+  bool compact = false,
+  bool writable = true,
+  SaveBlockKindView? saveBlock,
+  VoidCallback? onRefresh,
+}) async {
+  var refreshes = 0;
+  tester.view
+    ..devicePixelRatio = 1
+    ..physicalSize = size;
+  addTearDown(tester.view.reset);
+  final host = EffectHost(
+    const PlatformChannel(),
+    observeSystemEvents: false,
+    observeFileDrops: false,
+    attachUiFn: api.uiHub.attach,
+    detachUiFn: api.uiHub.detach,
+  );
+  addTearDown(host.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: keevaTheme(brightness: Brightness.light, highContrast: false),
+      home: Scaffold(
+        body: KFocusVisibility(
+          child: SingleChildScrollView(
+            child: WorkspaceLibraryTransfer(
+              session: 'fixture-session',
+              compact: compact,
+              writable: writable,
+              saveBlock: saveBlock,
+              host: host,
+              onRefresh: () {
+                refreshes++;
+                onRefresh?.call();
+              },
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return refreshes;
+}
+
+void main() {
+  final api = TransferFixture();
+  RustLib.initMock(api: api);
+
+  setUp(api.resetTransfer);
+
+  group('设置子页（导入与导出）克制展示与横幅去重', () {
+    testWidgets('展示三行核心操作与格式提示气泡，不含旧版说明书页脚', (tester) async {
+      await mountLibrarySettings(tester, api, section: 'transfer');
+
+      expect(find.text('从文件导入'), findsOneWidget);
+      expect(find.text('KDBX 备份'), findsOneWidget);
+      expect(find.text('明文 CSV'), findsOneWidget);
+      expect(_key('transfer-import-pick'), findsOneWidget);
+      expect(_key('transfer-export-kdbx'), findsOneWidget);
+      expect(_key('transfer-export-csv'), findsOneWidget);
+
+      final info = _key('transfer-format-info');
+      expect(info, findsOneWidget);
+      final tooltipFinder = find.ancestor(
+        of: info,
+        matching: find.byType(KTooltip),
+      );
+      final directTooltip = info.evaluate().single.widget;
+      final tooltip = directTooltip is KTooltip
+          ? directTooltip
+          : tester.widget<KTooltip>(tooltipFinder.first);
+      expect(tooltip.message, 'Bitwarden · 1Password · Enpass · CSV');
+
+      expect(find.textContaining('支持 Bitwarden'), findsNothing);
+      expect(find.textContaining('沿用当前加密凭据'), findsNothing);
+      expect(_key('transfer-import-notice'), findsNothing);
+    });
+
+    testWidgets('只读密码库禁用导入但保持两项导出可用，仅由外层渲染单条只读横幅', (tester) async {
+      await mountLibrarySettings(
+        tester,
+        api,
+        section: 'transfer',
+        readOnly: true,
+      );
+
+      expect(
+        tester.widget<KButton>(_key('transfer-import-pick')).onPressed,
+        isNull,
+      );
+      expect(
+        tester.widget<KButton>(_key('transfer-export-kdbx')).onPressed,
+        isNotNull,
+      );
+      expect(
+        tester.widget<KButton>(_key('transfer-export-csv')).onPressed,
+        isNotNull,
+      );
+      expect(_key('transfer-import-notice'), findsNothing);
+      expect(find.byType(KNotice), findsOneWidget);
+    });
+
+    testWidgets('保存冲突阻断时禁用导入且不叠放子页内部警告横幅', (tester) async {
+      api.saveBlock = SaveBlockKindView.conflict;
+      await mountLibrarySettings(tester, api, section: 'transfer');
+
+      expect(
+        tester.widget<KButton>(_key('transfer-import-pick')).onPressed,
+        isNull,
+      );
+      expect(
+        tester.widget<KButton>(_key('transfer-export-kdbx')).onPressed,
+        isNotNull,
+      );
+      expect(
+        tester.widget<KButton>(_key('transfer-export-csv')).onPressed,
+        isNotNull,
+      );
+      expect(_key('transfer-import-notice'), findsNothing);
+      expect(find.byType(KNotice), findsOneWidget);
+    });
+
+    testWidgets('独立挂载只读或冲突态时内部同样零重复横幅', (tester) async {
+      api.setReadOnly(true);
+      await _mountStandaloneTransfer(tester, api, writable: false);
+      expect(_key('transfer-import-notice'), findsNothing);
+      expect(find.byType(KNotice), findsNothing);
+
+      api.resetTransfer();
+      api.saveBlock = SaveBlockKindView.externalModification;
+      await _mountStandaloneTransfer(
+        tester,
+        api,
+        writable: true,
+        saveBlock: SaveBlockKindView.externalModification,
+      );
+      expect(_key('transfer-import-notice'), findsNothing);
+      expect(find.byType(KNotice), findsNothing);
+    });
+
+    testWidgets('存在未保存草稿时禁用导入并在导入卡片下方提示先处理草稿', (tester) async {
+      api.importBlockOverride = ImportBlockReasonView.unsavedEntryDraft;
+      await mountLibrarySettings(tester, api, section: 'transfer');
+
+      expect(
+        tester.widget<KButton>(_key('transfer-import-pick')).onPressed,
+        isNull,
+      );
+      expect(_key('transfer-import-notice'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _key('transfer-import-notice'),
+          matching: find.text('请先保存或放弃当前草稿'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('误选 KDBX、加密导出文件、空文件或未知格式时展示对应克制提示', (tester) async {
+      await mountLibrarySettings(tester, api, section: 'transfer');
+
+      for (final (err, expectedCopy) in const [
+        (TransferErrorView.kdbxFileUseVaultOpen, 'KDBX 文件请直接从「密码库」打开'),
+        (TransferErrorView.encryptedExportUnsupported, '请先在原应用中导出未加密文件'),
+        (TransferErrorView.emptySource, '文件中没有可导入的条目'),
+        (TransferErrorView.unrecognizedFormat, '不支持此文件格式'),
+      ]) {
+        api.nextPickOutcome = ImportPickOutcomeView.failed(
+          error: TransferFailureView.transfer(err),
+        );
+        await _tapKey(tester, 'transfer-import-pick');
+        expect(_key('transfer-import-dialog'), findsNothing);
+        expect(_key('transfer-import-notice'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: _key('transfer-import-notice'),
+            matching: find.text(expectedCopy),
+          ),
+          findsOneWidget,
+        );
+      }
+    });
+  });
+
+  group('导入条目弹窗交互', () {
+    testWidgets('头部仅展示纯文件名并对敏感槽位样本掩码，支持单值一对一顶替与重置', (tester) async {
+      api.useChromeCsvPreset();
+      await mountLibrarySettings(tester, api, section: 'transfer');
+      await _tapKey(tester, 'transfer-import-pick');
+
+      final dialog = _key('transfer-import-dialog');
+      expect(dialog, findsOneWidget);
+      expect(
+        find.descendant(of: dialog, matching: find.text('导入条目')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: dialog, matching: find.text('Chrome 密码.csv')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('· Chrome'), findsNothing);
+      expect(
+        find.descendant(
+          of: _key('transfer-slot-row-3'),
+          matching: find.text(TransferFixture.maskedSample),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: _key('transfer-slot-row-4'),
+          matching: find.text(TransferFixture.maskedSample),
+        ),
+        findsOneWidget,
+      );
+      expect(_key('transfer-import-reset'), findsNothing);
+
+      // Remapping slot 5 (timeLastUsed) to username displaces slot 2 (username) -> ignore.
+      await _pickSlotTarget(tester, 5, TargetSlotView.username);
+      expect(
+        find.descendant(
+          of: _key('transfer-slot-trigger-5'),
+          matching: find.text('用户名'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: _key('transfer-slot-trigger-2'),
+          matching: find.text('不导入'),
+        ),
+        findsOneWidget,
+      );
+      expect(_key('transfer-import-reset'), findsOneWidget);
+
+      await _tapKey(tester, 'transfer-import-reset');
+      expect(api.resetMappingCalls, 1);
+      expect(_key('transfer-import-reset'), findsNothing);
+      expect(
+        find.descendant(
+          of: _key('transfer-slot-trigger-2'),
+          matching: find.text('用户名'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: _key('transfer-slot-trigger-5'),
+          matching: find.text('不导入'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('切换 CSV 首行表头更新列标签与条数，全设为不导入时提示未选择字段并置灰提交', (tester) async {
+      api.useChromeCsvPreset();
+      await mountLibrarySettings(tester, api, section: 'transfer');
+      await _tapKey(tester, 'transfer-import-pick');
+
+      expect(find.text('共 54 条'), findsOneWidget);
+      expect(_key('transfer-import-csv-header'), findsOneWidget);
+
+      await _tapKey(tester, 'transfer-import-csv-header');
+      expect(api.csvHeaderCalls, [false]);
+      for (var col = 1; col <= 6; col++) {
+        expect(find.text('第 $col 列'), findsOneWidget);
+      }
+      expect(find.text('共 55 条'), findsOneWidget);
+
+      for (final slotId in [0, 1, 2, 3, 4]) {
+        await _pickSlotTarget(tester, slotId, TargetSlotView.ignore);
+      }
+      expect(find.text('未选择字段'), findsOneWidget);
+      expect(
+        tester.widget<KButton>(_key('transfer-import-submit')).onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('展开与收起字段异常明细、切换导入目标与跳过重复项', (tester) async {
+      var refreshCalls = 0;
+      api.useChromeCsvPreset();
+      await _mountStandaloneTransfer(
+        tester,
+        api,
+        onRefresh: () => refreshCalls++,
+      );
+      await _tapKey(tester, 'transfer-import-pick');
+
+      expect(find.text('2 处字段异常'), findsOneWidget);
+      expect(find.text('第 19 行 · 「标题」「用户名」「密码」均为空，已跳过'), findsNothing);
+      await _tapKey(tester, 'transfer-anomalies-toggle');
+      expect(find.text('第 19 行 · 「标题」「用户名」「密码」均为空，已跳过'), findsOneWidget);
+      expect(find.text('第 27 行 · 「二次验证码」格式无效，已忽略该字段'), findsOneWidget);
+
+      // Switch destination to existingHierarchy -> hides group name input.
+      expect(_key('transfer-group-name-input'), findsOneWidget);
+      await _tapKey(tester, 'transfer-dest-trigger');
+      await _tapKey(tester, 'transfer-dest-existingHierarchy');
+      expect(_key('transfer-group-name-input'), findsNothing);
+
+      // Switch back to newGroup and customize group name.
+      await _tapKey(tester, 'transfer-dest-trigger');
+      await _tapKey(tester, 'transfer-dest-newGroup');
+      expect(_key('transfer-group-name-input'), findsOneWidget);
+      await _enterInputText(tester, 'transfer-group-name-input', '团队导入分组');
+
+      // Toggle skip duplicates off -> count updates from 54 to 58.
+      await _tapKey(tester, 'transfer-skip-duplicates');
+      expect(find.text('共 58 条'), findsOneWidget);
+
+      await _tapKey(tester, 'transfer-import-submit');
+      expect(api.commitCalls.single.groupNameOverride, '团队导入分组');
+      expect(_key('transfer-import-dialog'), findsNothing);
+      expect(refreshCalls, 1);
+      expect(find.text('已导入 58 条'), findsOneWidget);
+      await _drainToasts(tester);
+    });
+
+    testWidgets('1Password .1pux 11 槽位在 780x580 下无溢出，展示静态无法导入、附件计数与常驻选项卡片', (
+      tester,
+    ) async {
+      api.useOnePassword1PuxPreset();
+      await mountLibrarySettings(
+        tester,
+        api,
+        size: const Size(780, 580),
+        section: 'transfer',
+      );
+      await _tapKey(tester, 'transfer-import-pick');
+
+      expect(tester.takeException(), isNull);
+      expect(_key('transfer-import-dialog'), findsOneWidget);
+      expect(_key('transfer-import-csv-header'), findsNothing);
+      expect(find.text('Personal.1pux'), findsOneWidget);
+      expect(find.text('共 93 条 · 7 个附件'), findsOneWidget);
+
+      final passkeyRow = _key('transfer-slot-row-10');
+      expect(passkeyRow, findsOneWidget);
+      expect(
+        find.descendant(of: passkeyRow, matching: find.text('无法导入')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: passkeyRow, matching: find.text('原文件不含私钥 · 5 条')),
+        findsOneWidget,
+      );
+      expect(_key('transfer-slot-trigger-10'), findsNothing);
+
+      // Pinned options card remains mounted and unclipped beneath scrollable slots.
+      expect(_key('transfer-dest-trigger'), findsOneWidget);
+      expect(_key('transfer-group-name-input'), findsOneWidget);
+      expect(_key('transfer-skip-duplicates'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('提交落盘冲突时在弹窗内展示错误且保留已调映射，重试成功后关窗并弹出完成提示', (tester) async {
+      var refreshCalls = 0;
+      api.useChromeCsvPreset();
+      await _mountStandaloneTransfer(
+        tester,
+        api,
+        onRefresh: () => refreshCalls++,
+      );
+      await _tapKey(tester, 'transfer-import-pick');
+
+      await _pickSlotTarget(tester, 5, TargetSlotView.notes);
+      expect(_key('transfer-import-reset'), findsOneWidget);
+
+      api.nextCommitIssue = DraftSaveIssueView.conflict;
+      await _tapKey(tester, 'transfer-import-submit');
+
+      expect(_key('transfer-import-dialog'), findsOneWidget);
+      expect(_key('transfer-import-error-notice'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _key('transfer-slot-trigger-5'),
+          matching: find.text('备注'),
+        ),
+        findsOneWidget,
+      );
+      expect(refreshCalls, 0);
+
+      await _tapKey(tester, 'transfer-import-submit');
+      expect(_key('transfer-import-dialog'), findsNothing);
+      expect(refreshCalls, 1);
+      expect(find.text('已导入 54 条'), findsOneWidget);
+      await _drainToasts(tester);
+    });
+  });
+
+  group('密码库导出流程', () {
+    testWidgets('KDBX 备份免输密码直接调用导出并提示已导出备份', (tester) async {
+      await mountLibrarySettings(tester, api, section: 'transfer');
+
+      await _tapKey(tester, 'transfer-export-kdbx');
+      expect(_key('transfer-csv-dialog'), findsNothing);
+      expect(api.exportCalls, hasLength(1));
+      expect(api.exportCalls.single.format, ExportFormatView.kdbx);
+      expect(api.exportCalls.single.hasCurrentPassword, isFalse);
+      expect(find.text('已导出备份'), findsOneWidget);
+      await _drainToasts(tester);
+    });
+
+    testWidgets('明文 CSV 导出展示损耗核对警告，拦截空密码与错误主密码，验证通过后关窗提示已导出 CSV', (
+      tester,
+    ) async {
+      api.csvExportAudit = TransferFixture.lossyExportAudit();
+      await mountLibrarySettings(tester, api, section: 'transfer');
+
+      await _tapKey(tester, 'transfer-export-csv');
+      expect(_key('transfer-csv-dialog'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _key('transfer-csv-warning-notice'),
+          matching: find.text('所有密码将以明文保存，不含 4 个通行密钥、7 个附件与 11 项扩展字段。'),
+        ),
+        findsOneWidget,
+      );
+
+      // Empty password either disables submit or reports inline '主密码不正确' without closing.
+      final submitButton = tester.widget<KButton>(_key('transfer-csv-submit'));
+      if (submitButton.onPressed != null) {
+        await _tapKey(tester, 'transfer-csv-submit');
+        expect(_key('transfer-csv-dialog'), findsOneWidget);
+        expect(find.text('主密码不正确'), findsOneWidget);
+      }
+
+      // Wrong password keeps modal open and shows inline error.
+      await _enterInputText(
+        tester,
+        'transfer-csv-password',
+        'wrong-synthetic-pw',
+      );
+      await _tapKey(tester, 'transfer-csv-submit');
+      expect(_key('transfer-csv-dialog'), findsOneWidget);
+      expect(find.text('主密码不正确'), findsOneWidget);
+
+      // Valid synthetic master password completes export and closes dialog.
+      await _enterInputText(
+        tester,
+        'transfer-csv-password',
+        TransferFixture.syntheticMasterPassword,
+      );
+      await _tapKey(tester, 'transfer-csv-submit');
+      expect(_key('transfer-csv-dialog'), findsNothing);
+      expect(api.exportCalls.last.format, ExportFormatView.csv);
+      expect(api.exportCalls.last.passwordMatched, isTrue);
+      expect(find.text('已导出 CSV'), findsOneWidget);
+      await _drainToasts(tester);
+    });
+  });
+}

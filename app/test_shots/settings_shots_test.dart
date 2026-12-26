@@ -80,6 +80,7 @@ void main() {
           'advanced',
           'general',
           'credentials',
+          'transfer',
         ]) {
           if (category == 'credentials') {
             api.validationIssueOverride = DraftSaveIssueView.emptyCredential;
