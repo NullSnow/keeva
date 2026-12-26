@@ -327,6 +327,7 @@ impl Core {
         Ok(Some(Box::new(VerifiedModel {
             database,
             draft_auth,
+            raw_ciphertext: Some(std::sync::Arc::new(zeroize::Zeroizing::new(bytes.to_vec()))),
             digest: factors.digest,
             key_file: factors.key_file,
         })))

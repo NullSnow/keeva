@@ -140,11 +140,13 @@ class LibrarySettingsDetailState extends State<LibrarySettingsDetail> {
   }
 
   void _transferChanged(bool busy) {
+    if (!mounted) return;
     _transferBusy = busy;
     _busyChanged();
   }
 
   void _busyChanged() {
+    if (!mounted) return;
     final busy = _busy;
     if (busy == _reportedBusy) return;
     _reportedBusy = busy;

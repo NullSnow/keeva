@@ -374,6 +374,7 @@ impl Core {
             active_scope,
             snapshot,
             database: std::sync::Arc::from(unlocked.database),
+            raw_ciphertext: Some(std::sync::Arc::new(unlocked.ciphertext)),
             digest: unlocked.digest,
             key_file: unlocked.key_file,
             last_activity_ms: now,

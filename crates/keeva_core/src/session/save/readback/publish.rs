@@ -432,6 +432,7 @@ impl Core {
         );
         let old_snapshot = live.snapshot;
         live.database = std::sync::Arc::new(model.database);
+        live.raw_ciphertext = model.raw_ciphertext;
         live.remember_history_limits();
         live.draft_auth = model.draft_auth;
         live.digest = model.digest;

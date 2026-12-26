@@ -59,6 +59,9 @@ pub fn parse_csv(bytes: &[u8]) -> Result<RawImportSource, TransferError> {
     if column_count > MAX_CSV_COLUMNS {
         return Err(TransferError::ResourceLimit);
     }
+    if column_count == 1 && is_unrecognized_single_column_doc(&rows) {
+        return Err(TransferError::UnrecognizedFormat);
+    }
 
     for row in &mut rows {
         if row.cells.len() < column_count {
@@ -217,6 +220,34 @@ fn detect_delimiter(text: &str) -> u8 {
             best_delim = delim;
         }
     }
+    if best_cols > 1 {
+        return best_delim;
+    }
+
+    let mut best_ragged: Option<(usize, usize, usize, u8)> = None;
+    for (idx, delim) in CANDIDATE_DELIMITERS.into_iter().enumerate() {
+        let first_cols = samples[0][idx];
+        if first_cols <= 1 {
+            continue;
+        }
+        let active_rows = samples.iter().filter(|row| row[idx] > 1).count();
+        if samples.len() > 1 && active_rows * 2 < samples.len() {
+            continue;
+        }
+        let drift: usize = samples
+            .iter()
+            .map(|row| row[idx].abs_diff(first_cols))
+            .sum();
+        let score = (active_rows, first_cols, usize::MAX - drift);
+        if best_ragged
+            .is_none_or(|(b_act, b_cols, b_inv_drift, _)| score > (b_act, b_cols, b_inv_drift))
+        {
+            best_ragged = Some((score.0, score.1, score.2, delim));
+        }
+    }
+    if let Some((_, _, _, delim)) = best_ragged {
+        return delim;
+    }
     best_delim
 }
 
@@ -296,7 +327,6 @@ impl<'a> CsvLexer<'a> {
             return self.read_quoted_cell();
         }
 
-        self.pos = lookahead;
         self.read_unquoted_cell()
     }
 
@@ -361,12 +391,33 @@ impl<'a> CsvLexer<'a> {
             self.pos += 1;
         }
 
-        let mut end = self.pos;
-        while end > start && is_non_delim_hspace(self.bytes[end - 1], self.delim) {
-            end -= 1;
-        }
-        Ok(Zeroizing::new(self.text[start..end].to_owned()))
+        Ok(Zeroizing::new(self.text[start..self.pos].to_owned()))
     }
+}
+
+fn is_unrecognized_single_column_doc(rows: &[CsvPhysicalRow]) -> bool {
+    let Some(first) = rows.first().and_then(|r| r.cells.first()) else {
+        return false;
+    };
+    if classify_header(first).known_keyword {
+        return false;
+    }
+    let kv_lines = rows
+        .iter()
+        .take(5)
+        .filter(|row| {
+            let line = row.cells.first().map_or("", |c| c.trim());
+            line.split_once(':').is_some_and(|(key, rest)| {
+                !key.is_empty()
+                    && !rest.starts_with("//")
+                    && (rest.is_empty() || rest.starts_with(' '))
+                    && key
+                        .chars()
+                        .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.'))
+            })
+        })
+        .count();
+    kv_lines >= 2 || (rows.len() == 1 && kv_lines == 1)
 }
 
 fn lex_non_blank_rows(text: &str, delim: u8) -> Result<Vec<CsvPhysicalRow>, TransferError> {

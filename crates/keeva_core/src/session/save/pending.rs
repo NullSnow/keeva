@@ -53,6 +53,7 @@ pub(in crate::session) struct Pending {
 pub(super) struct VerifiedModel {
     pub(super) database: Database,
     pub(super) draft_auth: Option<draft::Authenticated>,
+    pub(super) raw_ciphertext: Option<std::sync::Arc<Zeroizing<Vec<u8>>>>,
     pub(super) digest: Zeroizing<[u8; 32]>,
     pub(super) key_file: Option<Zeroizing<String>>,
 }
@@ -88,12 +89,21 @@ impl Pending {
         self.id
     }
 
+    pub(in crate::session) fn library(&self) -> &str {
+        &self.library
+    }
+
     pub(in crate::session) fn can_wait_for_result(&self) -> bool {
         !self.is_unresolved()
     }
 
     pub(in crate::session) fn is_unresolved(&self) -> bool {
         matches!(self.phase, Phase::Unresolved { .. })
+    }
+
+    #[cfg(test)]
+    pub(in crate::session) fn has_retained_import_secrets_for_test(&self) -> bool {
+        matches!(&self.operation, Operation::Import(op) if op.has_retained_entries_for_test())
     }
 
     pub(in crate::session) fn uses_reference(&self, reference: &str) -> bool {

@@ -724,6 +724,10 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
   @override
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
+    final availableHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
+    final shortViewport = availableHeight < KLayout.historyEmptyHeight * 2;
     final canCommit =
         !_mutating &&
         !_committing &&
@@ -752,7 +756,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
             style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
           ),
           maxWidth: KLayout.toastMax,
-          scrollable: false,
+          scrollable: shortViewport,
           footerDivider: true,
           onClose: _committing ? null : _cancelAndClose,
           bodyPadding: const EdgeInsets.fromLTRB(
@@ -806,24 +810,23 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                       KLayout.historyEmptyHeight +
                           KLayout.settingsPalettePreviewCompactHeight;
               if (!pinOptions) {
-                return SingleChildScrollView(
-                  primary: false,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: KSpace.sm,
-                    children: [
-                      if (_commitError case final errorText?)
-                        KNotice(
-                          key: const Key('transfer-import-error-notice'),
-                          tone: KNoticeTone.error,
-                          body: errorText,
-                        ),
-                      _buildFieldsBlock(ui, flexibleList: false),
-                      _buildOptionsBlock(ui),
-                    ],
-                  ),
+                final column = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: KSpace.sm,
+                  children: [
+                    if (_commitError case final errorText?)
+                      KNotice(
+                        key: const Key('transfer-import-error-notice'),
+                        tone: KNoticeTone.error,
+                        body: errorText,
+                      ),
+                    _buildFieldsBlock(ui, flexibleList: false),
+                    _buildOptionsBlock(ui),
+                  ],
                 );
+                if (shortViewport) return column;
+                return SingleChildScrollView(primary: false, child: column);
               }
               return Column(
                 mainAxisSize: MainAxisSize.min,

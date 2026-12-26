@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keeva/host/effect_host.dart';
+import 'package:keeva/pages/app_settings.dart';
 import 'package:keeva/pages/workspace_library_transfer.dart';
 import 'package:keeva/platform/platform_channel.dart';
 import 'package:keeva/src/rust/api/workspace_save.dart';
@@ -11,6 +12,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/library_settings_harness.dart';
 import 'support/transfer_fixture.dart';
+import 'support/workspace_fixture.dart';
+import 'support/workspace_harness.dart';
 
 Finder _key(String name) => find.byKey(Key(name));
 
@@ -529,6 +532,138 @@ void main() {
       expect(api.exportCalls.last.passwordMatched, isTrue);
       expect(find.text('已导出 CSV'), findsOneWidget);
       await _drainToasts(tester);
+    });
+  });
+
+  group('状态同步与极端视口回归', () {
+    testWidgets('挂载忙碌状态不触发构建期 setState，后台清空暂存自动收起残留弹窗，取消失败回读后可正常关闭设置', (
+      tester,
+    ) async {
+      api.idleImportPhaseOverride = const ImportPhaseView.saving();
+      await mountLibrarySettings(tester, api, section: 'transfer');
+      expect(tester.takeException(), isNull);
+      final busySettings = tester.state<AppSettingsPageState>(
+        find.byType(AppSettingsPage),
+      );
+      expect(busySettings.canRequestClose, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+
+      api.resetTransfer();
+      api.useChromeCsvPreset();
+      await mountLibrarySettings(tester, api, section: 'transfer');
+      await _tapKey(tester, 'transfer-import-pick');
+      expect(_key('transfer-import-dialog'), findsOneWidget);
+
+      api.crateApiWorkspaceTransferWorkspaceImportCancel(
+        session: 'workspace-a',
+      );
+      await tester.pumpAndSettle();
+      expect(_key('transfer-import-dialog'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+
+      api.resetTransfer();
+      api.useChromeCsvPreset();
+      await mountLibrarySettings(tester, api, section: 'transfer');
+      await _tapKey(tester, 'transfer-import-pick');
+      api.nextCommitIssue = DraftSaveIssueView.readbackUnavailable;
+      api.idleImportPhaseOverride = const ImportPhaseView.saving();
+      await _tapKey(tester, 'transfer-import-submit');
+      expect(_key('transfer-import-error-notice'), findsOneWidget);
+      await _tapKey(tester, 'transfer-import-cancel');
+      expect(_key('transfer-import-dialog'), findsNothing);
+      final appSettings = tester.state<AppSettingsPageState>(
+        find.byType(AppSettingsPage),
+      );
+      expect(appSettings.canRequestClose, isTrue);
+    });
+
+    testWidgets('移动端横屏加软键盘弹起时整窗降级滚动，无 RenderFlex 溢出且分组输入框可达', (tester) async {
+      api.useChromeCsvPreset();
+      await mountWorkspace(
+        tester,
+        api,
+        size: const Size(568, 320),
+        inputPlatform: TargetPlatform.android,
+        textScale: 1.3,
+      );
+      await _tapKey(tester, 'workspace-drawer');
+      await _tapKey(tester, 'workspace-settings');
+      await _tapKey(tester, 'settings-category-transfer');
+      await _tapKey(tester, 'transfer-import-pick');
+      expect(_key('transfer-import-dialog'), findsOneWidget);
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 180);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(_key('transfer-group-name-input')).height,
+        greaterThan(20),
+      );
+    });
+
+    testWidgets('从设置页提交导入后触发 VaultEntriesUpdated 刷新工作区条目列表与侧栏分组树', (
+      tester,
+    ) async {
+      var importedCommitted = false;
+      final importedEntry = browseEntry(
+        id: 'imported-cf',
+        title: 'Cloudflare 导入条目',
+        username: 'ops@example.test',
+        groupId: 'imported-group',
+        groupName: TransferFixture.defaultImportGroupName,
+        titleSection: 'C',
+      );
+      api.browseReply = (_) => importedCommitted
+          ? workspacePage(
+              entries: [...workspaceRows, importedEntry],
+              totalEntries: workspaceRows.length + 1,
+            )
+          : workspacePage(
+              entries: workspaceRows,
+              totalEntries: workspaceRows.length,
+            );
+      addTearDown(() {
+        api.browseReply = null;
+        api.workspaceGroupsRoot = workspaceRoot;
+      });
+
+      await mountWorkspace(tester, api, size: const Size(1280, 800));
+      expect(find.text('Cloudflare 导入条目'), findsNothing);
+
+      await _tapKey(tester, 'workspace-settings');
+      await _tapKey(tester, 'settings-category-transfer');
+      api.useChromeCsvPreset();
+      await _tapKey(tester, 'transfer-import-pick');
+
+      importedCommitted = true;
+      api.workspaceGroupsRoot = groupNode(
+        id: workspaceRoot.id,
+        name: workspaceRoot.name,
+        entryCount: workspaceRoot.entryCount,
+        removeMenu: workspaceRoot.removeMenu,
+        children: [
+          ...workspaceRoot.children,
+          groupNode(
+            id: 'imported-group',
+            name: TransferFixture.defaultImportGroupName,
+            entryCount: 1,
+          ),
+        ],
+      );
+      await _tapKey(tester, 'transfer-import-submit');
+      expect(find.text('已导入 54 条'), findsOneWidget);
+      await _drainToasts(tester);
+
+      final appSettings = tester.state<AppSettingsPageState>(
+        find.byType(AppSettingsPage),
+      );
+      await appSettings.leaveRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cloudflare 导入条目'), findsOneWidget);
+      expect(find.text(TransferFixture.defaultImportGroupName), findsOneWidget);
     });
   });
 }

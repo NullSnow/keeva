@@ -183,6 +183,7 @@ pub(in crate::session) struct Unlocked {
     /// the token under the state lock before replacing the visible KDBX snapshot.
     pub(super) snapshot: Token,
     pub(super) database: std::sync::Arc<Database>,
+    pub(super) raw_ciphertext: Option<std::sync::Arc<Zeroizing<Vec<u8>>>>,
     pub(super) last_activity_ms: u64,
     pub(super) lock_at_ms: u64,
     /// 主密码摘要，供开启快速解锁使用；锁定时随会话清零。

@@ -134,26 +134,31 @@ fn truncate_utf8_boundary(s: &str, max_bytes: usize) -> &str {
     &s[..end]
 }
 
-fn is_standard_csv_or_meta_key(key: &str) -> bool {
-    key.eq_ignore_ascii_case(fields::TITLE)
-        || key.eq_ignore_ascii_case(fields::USERNAME)
-        || key.eq_ignore_ascii_case(fields::PASSWORD)
-        || key.eq_ignore_ascii_case(fields::URL)
-        || key.eq_ignore_ascii_case(fields::NOTES)
-        || key.eq_ignore_ascii_case(fields::OTP)
-        || key.eq_ignore_ascii_case("Keeva.Type")
-        || crate::passkey::schema::is_passkey_field(key)
-}
+const STANDARD_CSV_KEYS: [&str; 6] = [
+    fields::TITLE,
+    fields::USERNAME,
+    fields::PASSWORD,
+    fields::URL,
+    fields::NOTES,
+    fields::OTP,
+];
 
-fn entry_field_ci<'a>(entry: &'a EntryRef<'_>, canonical_key: &str) -> &'a str {
-    if let Some(val) = entry.get(canonical_key) {
-        return val;
+fn selected_csv_field<'a>(
+    entry: &'a EntryRef<'_>,
+    canonical_key: &str,
+) -> Option<(&'a str, &'a str)> {
+    if let Some((key, val)) = entry.fields.get_key_value(canonical_key) {
+        return Some((key.as_str(), val.as_str()));
     }
     entry
         .fields
         .iter()
         .find(|(key, _)| key.eq_ignore_ascii_case(canonical_key))
-        .map_or("", |(_, val)| val.as_str())
+        .map(|(key, val)| (key.as_str(), val.as_str()))
+}
+
+fn entry_field_ci<'a>(entry: &'a EntryRef<'_>, canonical_key: &str) -> &'a str {
+    selected_csv_field(entry, canonical_key).map_or("", |(_, val)| val)
 }
 
 pub fn audit_csv_export(db: &Database) -> ExportAudit {
@@ -170,8 +175,13 @@ pub fn audit_csv_export(db: &Database) -> ExportAudit {
             audit.omitted_passkeys += 1;
         }
         audit.omitted_attachments += entry.attachments_named().count();
+        let exported_keys: [Option<&str>; STANDARD_CSV_KEYS.len()] = STANDARD_CSV_KEYS
+            .map(|canonical| selected_csv_field(&entry, canonical).map(|(k, _)| k));
         for (key, val) in &entry.fields {
-            if !val.get().trim().is_empty() && !is_standard_csv_or_meta_key(key) {
+            let is_exported_standard = exported_keys.contains(&Some(key.as_str()));
+            let is_meta_or_passkey = key.eq_ignore_ascii_case("Keeva.Type")
+                || crate::passkey::schema::is_passkey_field(key);
+            if !val.get().trim().is_empty() && !is_exported_standard && !is_meta_or_passkey {
                 audit.omitted_extended_entries += 1;
             }
         }
@@ -265,12 +275,33 @@ pub fn export_kdbx4(
     digest: &[u8; 32],
     canonical_keyfile: Option<&str>,
 ) -> Result<Zeroizing<Vec<u8>>, TransferError> {
+    export_kdbx4_with_certified_source(db, None, digest, canonical_keyfile)
+}
+
+pub fn export_kdbx4_with_certified_source(
+    db: &Database,
+    certified_ciphertext: Option<&[u8]>,
+    digest: &[u8; 32],
+    canonical_keyfile: Option<&str>,
+) -> Result<Zeroizing<Vec<u8>>, TransferError> {
     if let Some(kf) = canonical_keyfile
         && (kf.len() != 64 || !kf.bytes().all(|byte| byte.is_ascii_hexdigit()))
     {
         return Err(TransferError::InvalidKeyFile);
     }
     check_database_limits(db).map_err(|_| TransferError::ResourceLimit)?;
+    if let Some(raw) = certified_ciphertext {
+        if db.config.version == DatabaseVersion::KDB4(1) && is_kdbx_magic(raw) {
+            return Ok(Zeroizing::new(raw.to_vec()));
+        }
+        crate::kdbx::writer::CertifiedSource::open_cached(raw, digest, canonical_keyfile, None)
+            .map_err(|err| match err {
+                WriteError::Read(read_err) => TransferError::from(read_err),
+                WriteError::ResourceLimit => TransferError::ResourceLimit,
+                WriteError::Restricted(_) => TransferError::UnsupportedVersion,
+                _ => TransferError::EncodeFailed,
+            })?;
+    }
     let mut cloned = db.clone();
     cloned.config.version = DatabaseVersion::KDB4(1);
     save_kdbx4_limited_bytes(&cloned, digest, canonical_keyfile).map_err(|err| match err {

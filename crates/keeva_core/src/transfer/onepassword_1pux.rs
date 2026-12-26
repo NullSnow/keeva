@@ -347,17 +347,11 @@ impl<'a> ZipIndex<'a> {
             let id_prefix = format!("files/{doc_id}");
             if let Some(idx) = self.entries.iter().position(|entry| {
                 entry.name.starts_with(&id_prefix)
-                    && entry.name[id_prefix.len()..].starts_with(['_', '/', '.'])
+                    && entry.name[id_prefix.len()..].starts_with(['/', '.'])
             }) {
                 return Some(idx);
             }
-            if let Some(idx) = self
-                .entries
-                .iter()
-                .position(|entry| entry.name.starts_with(&id_prefix))
-            {
-                return Some(idx);
-            }
+            return None;
         }
 
         if !fname.is_empty() {

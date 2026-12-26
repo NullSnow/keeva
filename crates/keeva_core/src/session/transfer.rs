@@ -22,8 +22,8 @@ use crate::transfer::{
     MAX_IMPORT_ARCHIVE_BYTES, RawImportSource, ResolvedImportPlan, SlotId, TargetSlot,
     TransferError, apply_resolved_import, apply_slot_target, audit_csv_export,
     build_import_preview, constant_time_eq_32, csv::rebuild_csv_with_header, default_slot_mappings,
-    export_csv, export_kdbx4, is_mapping_modified, parse_import_source, suggested_export_file_name,
-    unique_import_group_name,
+    export_csv, export_kdbx4_with_certified_source, is_mapping_modified, parse_import_source,
+    suggested_export_file_name, unique_import_group_name,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,6 +93,25 @@ pub(in crate::session) struct ImportOperation {
 }
 
 impl ImportOperation {
+    pub(in crate::session) fn revoke(&mut self) {
+        self.plan = Arc::new(ResolvedImportPlan {
+            destination: self.plan.destination.clone(),
+            root_entries: Vec::new(),
+            groups: Vec::new(),
+            importable_entries: self.plan.importable_entries,
+            importable_groups: self.plan.importable_groups,
+            importable_attachments: 0,
+            duplicate_count: 0,
+            no_fields_selected: false,
+            anomalies: Vec::new(),
+        });
+    }
+
+    #[cfg(test)]
+    pub(in crate::session) fn has_retained_entries_for_test(&self) -> bool {
+        !self.plan.root_entries.is_empty() || !self.plan.groups.is_empty()
+    }
+
     pub(super) fn is_current(&self, vault: &Unlocked) -> bool {
         vault.snapshot == self.snapshot
     }
@@ -132,6 +151,7 @@ pub(super) struct StagedImportState {
     file_name: String,
     source: RawImportSource,
     mappings: Vec<(SlotId, TargetSlot)>,
+    user_modified_mappings: bool,
     options: ImportOptions,
     default_new_group_name: String,
     preview: ImportPreview,
@@ -365,6 +385,7 @@ struct ExportEncodeJob {
     format: ExportFormat,
     grant: keeva_platform::SaveGrant,
     db: Arc<Database>,
+    raw_ciphertext: Option<Arc<Zeroizing<Vec<u8>>>>,
     digest: Zeroizing<[u8; 32]>,
     key_file: Option<Zeroizing<String>>,
 }
@@ -379,8 +400,8 @@ impl Core {
                 return Err(TransferApiError::Stale);
             }
             let vault = workspace::unlocked(state, session).map_err(|_| TransferApiError::Stale)?;
-            let (import_saving, _) = state.import_save_state(session);
-            let import_phase = if import_saving {
+            let (_, import_in_flight) = state.import_save_state(session);
+            let import_phase = if import_in_flight {
                 ImportPhase::Saving
             } else {
                 match vault.pending_import.as_ref().map(|p| &p.phase) {
@@ -403,7 +424,7 @@ impl Core {
                     ExportTxPhase::Writing { .. } => ExportPhase::Writing,
                 },
             };
-            let import_busy = import_saving
+            let import_busy = import_in_flight
                 || vault
                     .pending_import
                     .as_ref()
@@ -508,7 +529,8 @@ impl Core {
             if !apply_slot_target(&mut staged.mappings, slot_id, target) {
                 return Err(TransferApiError::InvalidSlot);
             }
-            let (preview, plan) = build_import_preview(
+            staged.user_modified_mappings = true;
+            let (mut preview, plan) = build_import_preview(
                 &staged.file_name,
                 &staged.source,
                 &staged.mappings,
@@ -517,6 +539,7 @@ impl Core {
                 &db,
             )
             .map_err(|_| TransferApiError::NotReady)?;
+            preview.mapping_modified = true;
             staged.preview = preview.clone();
             staged.plan = Arc::new(plan);
             Ok(preview)
@@ -542,6 +565,7 @@ impl Core {
                 return Err(TransferApiError::NotReady);
             };
             staged.mappings = default_slot_mappings(&staged.source.slots);
+            staged.user_modified_mappings = false;
             let (preview, plan) = build_import_preview(
                 &staged.file_name,
                 &staged.source,
@@ -579,7 +603,8 @@ impl Core {
             let Some(table) = staged.source.csv_table.as_ref() else {
                 return Err(TransferApiError::InvalidSlot);
             };
-            let was_modified = is_mapping_modified(&staged.source.slots, &staged.mappings);
+            let was_modified = staged.user_modified_mappings
+                || is_mapping_modified(&staged.source.slots, &staged.mappings);
             let new_source = rebuild_csv_with_header(table, has_header)
                 .map_err(|_| TransferApiError::NotReady)?;
             if !was_modified {
@@ -587,7 +612,7 @@ impl Core {
             }
             staged.source = new_source;
             staged.options.csv_has_header = has_header;
-            let (preview, plan) = build_import_preview(
+            let (mut preview, plan) = build_import_preview(
                 &staged.file_name,
                 &staged.source,
                 &staged.mappings,
@@ -596,6 +621,7 @@ impl Core {
                 &db,
             )
             .map_err(|_| TransferApiError::NotReady)?;
+            preview.mapping_modified |= staged.user_modified_mappings;
             staged.preview = preview.clone();
             staged.plan = Arc::new(plan);
             Ok(preview)
@@ -637,7 +663,7 @@ impl Core {
             };
             staged.options.destination = normalized_dest;
             staged.options.skip_exact_duplicates = skip_exact_duplicates;
-            let (preview, plan) = build_import_preview(
+            let (mut preview, plan) = build_import_preview(
                 &staged.file_name,
                 &staged.source,
                 &staged.mappings,
@@ -646,6 +672,7 @@ impl Core {
                 &db,
             )
             .map_err(|_| TransferApiError::NotReady)?;
+            preview.mapping_modified |= staged.user_modified_mappings;
             staged.preview = preview.clone();
             staged.plan = Arc::new(plan);
             Ok(preview)
@@ -658,10 +685,21 @@ impl Core {
                 return Err(TransferApiError::Stale);
             }
             let _ = workspace::unlocked(state, session).map_err(|_| TransferApiError::Stale)?;
-            if state.import_save_state(session).0 {
+            let (has_import_save, import_in_flight) = state.import_save_state(session);
+            if import_in_flight {
                 return Err(TransferApiError::Busy);
             }
             let mut reply = Reply::default();
+            let mut emitted_change = false;
+            if has_import_save
+                && let Some(unresolved) = state
+                    .save
+                    .pending
+                    .take_if(|pending| pending.is_unresolved())
+            {
+                state.note_save_block(unresolved.library(), save::SaveBlockKind::OutcomeUncertain);
+                emitted_change = true;
+            }
             if let Some(pending) = state
                 .unlocked
                 .as_mut()
@@ -680,6 +718,9 @@ impl Core {
                 let mut refs = Vec::new();
                 pending.revoke(state, &mut refs);
                 self.release_access_refs(state, refs, &mut reply);
+                emitted_change = true;
+            }
+            if emitted_change {
                 reply.events.push(Event::ImportChanged);
             }
             Ok(reply)
@@ -732,7 +773,7 @@ impl Core {
                     {
                         staged.options.destination =
                             ImportDestination::NewGroup { name: final_name };
-                        let (preview, rebuilt) = build_import_preview(
+                        let (mut preview, rebuilt) = build_import_preview(
                             &staged.file_name,
                             &staged.source,
                             &staged.mappings,
@@ -741,6 +782,7 @@ impl Core {
                             &db,
                         )
                         .map_err(|_| TransferApiError::NotReady)?;
+                        preview.mapping_modified |= staged.user_modified_mappings;
                         staged.preview = preview;
                         staged.plan = Arc::new(rebuilt);
                     }
@@ -849,7 +891,7 @@ impl Core {
             Ok(Reply {
                 http_tasks: Vec::new(),
                 effects: vec![effect],
-                events: Vec::new(),
+                events: vec![Event::ImportChanged],
             })
         })
     }
@@ -1067,6 +1109,7 @@ impl Core {
                     file_name: job.file_name,
                     source,
                     mappings,
+                    user_modified_mappings: false,
                     options,
                     default_new_group_name,
                     preview,
@@ -1185,6 +1228,7 @@ impl Core {
                             }
                             let vault = state.unlocked.as_mut().expect("active vault");
                             let db = Arc::clone(&vault.database);
+                            let raw_ciphertext = vault.raw_ciphertext.clone();
                             let digest = vault.digest.clone();
                             let key_file = vault.key_file.clone();
                             export.preparing = true;
@@ -1195,16 +1239,21 @@ impl Core {
                                 format: export.format,
                                 grant,
                                 db,
+                                raw_ciphertext,
                                 digest,
                                 key_file,
                             });
                             vault.pending_vault_export = Some(export);
+                            reply.events.push(Event::ImportChanged);
                         }
-                        PickedOutcome::Cancelled => {}
+                        PickedOutcome::Cancelled => {
+                            reply.events.push(Event::ImportChanged);
+                        }
                         PickedOutcome::Failed(error) => {
                             reply
                                 .events
                                 .push(Event::VaultExportFailed(TransferFailure::File(error)));
+                            reply.events.push(Event::ImportChanged);
                         }
                     }
                 }
@@ -1220,11 +1269,13 @@ impl Core {
                     ) {
                         WriteOutcome::Succeeded => {
                             reply.events.push(Event::VaultExported(format));
+                            reply.events.push(Event::ImportChanged);
                         }
                         WriteOutcome::OutcomeUncertain(error) | WriteOutcome::Failed(error) => {
                             reply
                                 .events
                                 .push(Event::VaultExportFailed(TransferFailure::File(error)));
+                            reply.events.push(Event::ImportChanged);
                         }
                     }
                 }
@@ -1242,8 +1293,9 @@ impl Core {
     fn finish_export_encode_job(&self, job: ExportEncodeJob, reply: &mut Reply) {
         let encoded = match job.format {
             ExportFormat::Csv => Ok(export_csv(&job.db)),
-            ExportFormat::Kdbx => export_kdbx4(
+            ExportFormat::Kdbx => export_kdbx4_with_certified_source(
                 &job.db,
+                job.raw_ciphertext.as_deref().map(|v| v.as_slice()),
                 &job.digest,
                 job.key_file.as_deref().map(String::as_str),
             ),
@@ -1294,6 +1346,7 @@ impl Core {
                         grant: job.grant.token,
                         bytes,
                     });
+                    reply.events.push(Event::ImportChanged);
                 }
                 Err(error) => {
                     export.tx.abort_before_write(
@@ -1306,6 +1359,7 @@ impl Core {
                     reply
                         .events
                         .push(Event::VaultExportFailed(TransferFailure::Transfer(error)));
+                    reply.events.push(Event::ImportChanged);
                 }
             }
         });
@@ -1741,6 +1795,404 @@ mod tests {
         assert!(
             done.events
                 .contains(&Event::VaultExported(ExportFormat::Kdbx))
+        );
+        assert!(done.events.contains(&Event::ImportChanged));
+    }
+
+    #[test]
+    fn lock_during_in_flight_import_save_scrubs_retained_secrets() {
+        let (core, _clock, session, vault_raw) = setup_unlocked_session(1_798_329_540_000);
+        let kp = crate::passkey::crypto::generate_p256_keypair().expect("synthetic p256");
+        let pem_escaped = kp.private_key_pem.replace('\n', "\\n");
+        let bw_payload = format!(
+            r#"{{
+              "encrypted": false,
+              "items": [{{
+                "type": 1,
+                "name": "Cloudflare",
+                "notes": "synthetic-secret-recovery-note",
+                "login": {{
+                  "username": "ops@example.invalid",
+                  "password": "synthetic-imported-password-plaintext",
+                  "totp": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+                  "fido2Credentials": [{{
+                    "credentialId": "Y3JlZC1pZC0xMjM0",
+                    "keyType": "public-key",
+                    "keyAlgorithm": "ECDSA",
+                    "keyCurve": "P-256",
+                    "keyValue": "{pem_escaped}",
+                    "rpId": "cloudflare.com",
+                    "userHandle": "dXNlci1oYW5kbGUtMQ",
+                    "userName": "ops@example.invalid"
+                  }}]
+                }},
+                "fields": [{{ "name": "SecretPin", "value": "synthetic-pin-9988", "type": 1 }}]
+              }}]
+            }}"#
+        );
+
+        let pick = core.workspace_import_pick_file(&session).unwrap();
+        let [
+            Effect::PickOpenFile {
+                token: pick_tok, ..
+            },
+        ] = pick.effects.as_slice()
+        else {
+            panic!("expected PickOpenFile");
+        };
+        let picked = core.report_now(Outcome::OpenFilePicked {
+            token: *pick_tok,
+            result: Ok(Some(FileSelection {
+                reference: "bw-ref".into(),
+                display_name: Some("bw.json".into()),
+                directory: None,
+                writable: Some(true),
+            })),
+        });
+        let [
+            Effect::ReadFile {
+                token: read_tok, ..
+            },
+        ] = picked.effects.as_slice()
+        else {
+            panic!("expected ReadFile");
+        };
+        core.report_now(Outcome::FileRead {
+            token: *read_tok,
+            result: Ok(FileRead {
+                bytes: Zeroizing::new(bw_payload.into_bytes()),
+                identity: None,
+                writable: Some(true),
+            }),
+        });
+
+        let commit = core.workspace_commit_import(&session, None).unwrap();
+        let [Effect::ReadFile { token: pre_tok, .. }] = commit.effects.as_slice() else {
+            panic!("expected precheck ReadFile");
+        };
+        let replace = core.report_now(Outcome::FileRead {
+            token: *pre_tok,
+            result: Ok(FileRead {
+                bytes: Zeroizing::new(vault_raw),
+                identity: Some(file_id("id-1")),
+                writable: Some(true),
+            }),
+        });
+        let [Effect::AtomicReplace { token: rep_tok, .. }] = replace.effects.as_slice() else {
+            panic!("expected AtomicReplace");
+        };
+        assert!(core.claim_effect(*rep_tok));
+
+        core.lock();
+
+        let retained = core.with(|state| {
+            assert!(state.unlocked.is_none());
+            state
+                .save
+                .pending
+                .as_ref()
+                .expect("claimed local write retains pending tracking")
+                .has_retained_import_secrets_for_test()
+        });
+        assert!(!retained);
+    }
+
+    #[test]
+    fn unresolved_import_readback_allows_cancel_and_header_toggle_preserves_user_mappings() {
+        let (core, _clock, session, vault_raw) = setup_unlocked_session(1_798_329_540_000);
+        let firefox_csv =
+            b"url,username,password\nhttps://ff.example.invalid,fox,synthetic-ff-pw\n";
+
+        let pick = core.workspace_import_pick_file(&session).unwrap();
+        let [
+            Effect::PickOpenFile {
+                token: pick_tok, ..
+            },
+        ] = pick.effects.as_slice()
+        else {
+            panic!("expected PickOpenFile");
+        };
+        let picked = core.report_now(Outcome::OpenFilePicked {
+            token: *pick_tok,
+            result: Ok(Some(FileSelection {
+                reference: "ff-ref".into(),
+                display_name: Some("firefox.csv".into()),
+                directory: None,
+                writable: Some(true),
+            })),
+        });
+        let [
+            Effect::ReadFile {
+                token: read_tok, ..
+            },
+        ] = picked.effects.as_slice()
+        else {
+            panic!("expected ReadFile");
+        };
+        core.report_now(Outcome::FileRead {
+            token: *read_tok,
+            result: Ok(FileRead {
+                bytes: Zeroizing::new(firefox_csv.to_vec()),
+                identity: None,
+                writable: Some(true),
+            }),
+        });
+
+        let modified = core
+            .workspace_import_set_slot_target(&session, SlotId(0), TargetSlot::Title)
+            .unwrap();
+        assert!(modified.mapping_modified);
+        let toggled_off = core
+            .workspace_import_set_csv_has_header(&session, false)
+            .unwrap();
+        let toggled_on = core
+            .workspace_import_set_csv_has_header(&session, true)
+            .unwrap();
+        assert!(toggled_off.mapping_modified && toggled_on.mapping_modified);
+        assert_eq!(toggled_on.slots[0].target, TargetSlot::Title);
+
+        let export_start = core
+            .workspace_export_vault(&session, ExportFormat::Kdbx, None)
+            .unwrap();
+        assert!(export_start.events.contains(&Event::ImportChanged));
+        let [Effect::PickSaveFile { token: exp_tok, .. }] = export_start.effects.as_slice() else {
+            panic!("expected PickSaveFile");
+        };
+        let export_cancel = core.report_now(Outcome::SaveFilePicked {
+            token: *exp_tok,
+            result: Ok(None),
+        });
+        assert!(export_cancel.events.contains(&Event::ImportChanged));
+
+        let commit = core.workspace_commit_import(&session, None).unwrap();
+        let [Effect::ReadFile { token: pre_tok, .. }] = commit.effects.as_slice() else {
+            panic!("expected precheck ReadFile");
+        };
+        let replace = core.report_now(Outcome::FileRead {
+            token: *pre_tok,
+            result: Ok(FileRead {
+                bytes: Zeroizing::new(vault_raw),
+                identity: Some(file_id("id-1")),
+                writable: Some(true),
+            }),
+        });
+        let [Effect::AtomicReplace { token: rep_tok, .. }] = replace.effects.as_slice() else {
+            panic!("expected AtomicReplace");
+        };
+        assert!(core.claim_effect(*rep_tok));
+        let rb = core.report_now(Outcome::FileReplaced {
+            token: *rep_tok,
+            result: Ok(Some(file_id("id-2"))),
+        });
+        let [Effect::ReadFile { token: rb_tok, .. }] = rb.effects.as_slice() else {
+            panic!("expected readback ReadFile");
+        };
+        let failed_rb = core.report_now(Outcome::FileRead {
+            token: *rb_tok,
+            result: Err(FileError::Io),
+        });
+        assert!(failed_rb.events.contains(&Event::Save(save::Event::Failed(
+            save::Error::ReadbackUnavailable
+        ))));
+
+        let status_before_cancel = core.workspace_transfer_status(&session).unwrap();
+        assert!(matches!(
+            status_before_cancel.import_phase,
+            ImportPhase::Staged { .. }
+        ));
+
+        let cancel_reply = core.workspace_import_cancel(&session).unwrap();
+        assert!(cancel_reply.events.contains(&Event::ImportChanged));
+        let status_after_cancel = core.workspace_transfer_status(&session).unwrap();
+        assert_eq!(status_after_cancel.import_phase, ImportPhase::Idle);
+        assert!(status_after_cancel.can_export);
+    }
+
+    #[test]
+    fn kdbx4_backup_preserves_unmodeled_outer_header_bytes_losslessly() {
+        use argon2::Argon2;
+        use hmac::{Hmac, KeyInit, Mac};
+        use keepass::{
+            DatabaseKey,
+            config::{DatabaseVersion, KdfConfig},
+            db::fields,
+        };
+        use sha2::Sha512;
+
+        fn dict_val<'a>(data: &'a [u8], wanted: &[u8]) -> &'a [u8] {
+            let mut rest = &data[2..];
+            while rest[0] != 0 {
+                let len1 = u32::from_le_bytes(rest[1..5].try_into().unwrap()) as usize;
+                let (name, next) = rest[5..].split_at(len1);
+                let len2 = u32::from_le_bytes(next[..4].try_into().unwrap()) as usize;
+                let (value, next_pair) = next[4..].split_at(len2);
+                if name == wanted {
+                    return value;
+                }
+                rest = next_pair;
+            }
+            panic!("missing KDF dictionary parameter");
+        }
+
+        let mut source = Database::new();
+        source.config.version = DatabaseVersion::KDB4(1);
+        source.config.kdf_config = KdfConfig::Argon2id {
+            iterations: 1,
+            memory: 8 * 1024,
+            parallelism: 1,
+            version: argon2::Version::V0x13,
+        };
+        source
+            .root_mut()
+            .add_entry()
+            .set_unprotected(fields::TITLE, "Unmodeled Header Entry");
+        let mut original = Vec::new();
+        source
+            .save(&mut original, DatabaseKey::new().with_password(PASSWORD))
+            .unwrap();
+
+        let mut master_seed = &[][..];
+        let mut salt = &[][..];
+        let mut offset = 12;
+        loop {
+            let size = u32::from_le_bytes(original[offset + 1..offset + 5].try_into().unwrap());
+            let next = offset + 5 + size as usize;
+            let value = &original[offset + 5..next];
+            match original[offset] {
+                0 => break,
+                4 => master_seed = value,
+                11 => salt = dict_val(value, b"S"),
+                _ => {}
+            }
+            offset = next;
+        }
+        let mut modified = original[..offset].to_vec();
+        let custom_comment = b"unmodeled-outer-comment";
+        modified.push(1);
+        modified.extend_from_slice(&(custom_comment.len() as u32).to_le_bytes());
+        modified.extend_from_slice(custom_comment);
+        let footer = offset
+            + 5
+            + u32::from_le_bytes(original[offset + 1..offset + 5].try_into().unwrap()) as usize;
+        modified.extend_from_slice(&original[offset..footer]);
+
+        let pw_digest: [u8; 32] = Sha256::digest(PASSWORD.as_bytes()).into();
+        let composite = Zeroizing::new(Sha256::digest(pw_digest).to_vec());
+        let transformed = {
+            let params = argon2::Params::new(8, 1, 1, Some(32)).unwrap();
+            let mut blocks = vec![argon2::Block::default(); params.block_count()];
+            let mut out = Zeroizing::new([0_u8; 32]);
+            Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, params)
+                .hash_password_into_with_memory(&composite, salt, &mut *out, &mut blocks)
+                .unwrap();
+            out
+        };
+        let mut block_key = Sha512::new();
+        block_key.update(master_seed);
+        block_key.update(*transformed);
+        block_key.update([1]);
+        let mut header_key = Sha512::new();
+        header_key.update(u64::MAX.to_le_bytes());
+        header_key.update(block_key.finalize());
+        let mut mac = Hmac::<Sha256>::new_from_slice(&header_key.finalize()).unwrap();
+        mac.update(&modified);
+        modified.extend(Sha256::digest(&modified));
+        modified.extend(mac.finalize().into_bytes());
+        modified.extend_from_slice(&original[footer + 64..]);
+
+        let clock = Arc::new(ManualClock(AtomicU64::new(1_798_329_540_000)));
+        let core = Core::with_config_and_clock(
+            crate::remote::CoreConfig::default(),
+            clock as Arc<dyn Clock>,
+        );
+        core.start(Arc::new(MemoryAppStorage::new()));
+        let pick = core.submit_access_at(AccessIntent::OpenFile, 1_798_329_540_000);
+        let [
+            Effect::PickOpenFile {
+                token: pick_tok, ..
+            },
+        ] = pick.effects.as_slice()
+        else {
+            panic!("expected PickOpenFile");
+        };
+        let picked = core.report_now(Outcome::OpenFilePicked {
+            token: *pick_tok,
+            result: Ok(Some(FileSelection {
+                reference: "unmodeled-ref".into(),
+                display_name: Some("unmodeled.kdbx".into()),
+                directory: None,
+                writable: Some(true),
+            })),
+        });
+        let [
+            Effect::ReadFile {
+                token: inspect_tok, ..
+            },
+        ] = picked.effects.as_slice()
+        else {
+            panic!("expected inspect ReadFile");
+        };
+        core.report_now(Outcome::FileRead {
+            token: *inspect_tok,
+            result: Ok(FileRead {
+                bytes: Zeroizing::new(modified.clone()),
+                identity: Some(file_id("id-unmodeled")),
+                writable: Some(true),
+            }),
+        });
+        let vault_id = core.access_view().target.unwrap().id;
+        let unlock = core.submit_access_at(
+            AccessIntent::UnlockWithPassword {
+                id: vault_id,
+                secret: Zeroizing::new(PASSWORD.to_owned()),
+            },
+            1_798_329_540_000,
+        );
+        let [
+            Effect::ReadFile {
+                token: open_tok, ..
+            },
+        ] = unlock.effects.as_slice()
+        else {
+            panic!("expected unlock ReadFile");
+        };
+        core.report_now(Outcome::FileRead {
+            token: *open_tok,
+            result: Ok(FileRead {
+                bytes: Zeroizing::new(modified),
+                identity: Some(file_id("id-unmodeled")),
+                writable: Some(true),
+            }),
+        });
+        let session = core.workspace_start(1).unwrap().session;
+
+        let export_start = core
+            .workspace_export_vault(&session, ExportFormat::Kdbx, None)
+            .unwrap();
+        let [Effect::PickSaveFile { token: exp_tok, .. }] = export_start.effects.as_slice() else {
+            panic!("expected PickSaveFile");
+        };
+        let write_reply = core.report_now(Outcome::SaveFilePicked {
+            token: *exp_tok,
+            result: Ok(Some(SaveGrant {
+                token: "backup-grant".into(),
+                display_name: Some("backup.kdbx".into()),
+                directory: None,
+                destination_identity: None,
+            })),
+        });
+        let [
+            Effect::WriteNewFile {
+                bytes: exported, ..
+            },
+        ] = write_reply.effects.as_slice()
+        else {
+            panic!("expected WriteNewFile");
+        };
+        assert!(
+            exported
+                .windows(custom_comment.len())
+                .any(|w| w == custom_comment)
         );
     }
 }

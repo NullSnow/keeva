@@ -73,6 +73,9 @@ impl Fixture {
                 source_mode: crate::remote::SourceMode::Online,
                 snapshot: 1,
                 database: std::sync::Arc::new(unlocked_database),
+                raw_ciphertext: Some(std::sync::Arc::new(zeroize::Zeroizing::new(
+                    self.bytes.clone(),
+                ))),
                 last_activity_ms: 0,
                 lock_at_ms: 100,
                 digest,

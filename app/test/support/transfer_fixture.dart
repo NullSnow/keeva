@@ -1,4 +1,5 @@
 import 'package:keeva/src/rust/api/access.dart';
+import 'package:keeva/src/rust/api/ui.dart';
 import 'package:keeva/src/rust/api/workspace.dart';
 import 'package:keeva/src/rust/api/workspace_save.dart';
 import 'package:keeva/src/rust/api/workspace_transfer.dart';
@@ -664,6 +665,7 @@ class TransferFixture extends CredentialsFixture {
   }) {
     cancelImportCalls++;
     _staged = false;
+    idleImportPhaseOverride = const ImportPhaseView.idle();
     uiHub.bump(workspace: true);
   }
 
@@ -696,6 +698,7 @@ class TransferFixture extends CredentialsFixture {
     };
     _staged = false;
     uiHub.bump(workspace: true);
+    uiHub.emitNotice(const GlobalNoticeView.vaultEntriesUpdated());
     return ImportCommitOutcomeView.saved(
       importedEntries: preview.importableEntries,
       targetGroupName: targetGroupName,

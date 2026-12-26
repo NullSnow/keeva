@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:material_ui/material_ui.dart';
 
 import '../host/effect_host.dart';
@@ -202,6 +202,13 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     final (next, stale) = _readStatus(widget.session);
     if (stale) {
       _dismissOpenDialogs(inDispose: false);
+    } else if (_importDialogRoute != null &&
+        !_committingImport &&
+        next.importPhase is! ImportPhaseView_Staged &&
+        next.importPhase is! ImportPhaseView_Saving) {
+      final importRoute = _importDialogRoute;
+      _importDialogRoute = null;
+      removeRouteSafely(importRoute);
     }
     setState(() => _status = next);
     _syncBusy();
@@ -211,7 +218,15 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     final busy = _busy;
     if (busy == _reportedBusy) return;
     _reportedBusy = busy;
-    widget.onBusyChanged?.call(busy);
+    final onBusyChanged = widget.onBusyChanged;
+    if (onBusyChanged == null) return;
+    if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.idle) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) onBusyChanged(_reportedBusy);
+      });
+      return;
+    }
+    onBusyChanged(busy);
   }
 
   void _scheduleInitialStagedDialogIfNeeded() {

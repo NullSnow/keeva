@@ -13,7 +13,8 @@ pub mod types;
 
 pub use export::{
     audit_csv_export, constant_time_eq_32, escape_csv_group_segment, export_csv, export_kdbx4,
-    format_utc_date, is_kdbx_magic, suggested_export_file_name, unique_import_group_name,
+    export_kdbx4_with_certified_source, format_utc_date, is_kdbx_magic, suggested_export_file_name,
+    unique_import_group_name,
 };
 pub(crate) use resolver::apply_resolved_import;
 pub use resolver::{
@@ -48,6 +49,28 @@ pub fn parse_import_source(
         if matches!(lower_ext.as_str(), "enpassbackup" | "enpassdbsync") {
             return Err(TransferError::EncryptedExportUnsupported);
         }
+        if matches!(
+            lower_ext.as_str(),
+            "xml"
+                | "html"
+                | "htm"
+                | "yaml"
+                | "yml"
+                | "toml"
+                | "ini"
+                | "pem"
+                | "key"
+                | "1pif"
+                | "opvault"
+                | "psafe3"
+                | "kdb"
+                | "sqlite"
+                | "db"
+                | "plist"
+                | "pdf"
+        ) {
+            return Err(TransferError::UnrecognizedFormat);
+        }
     }
     if bytes.len() > MAX_IMPORT_TEXT_BYTES {
         return Err(TransferError::TooLarge);
@@ -69,7 +92,11 @@ pub fn parse_import_source(
         }
         return Err(TransferError::UnrecognizedFormat);
     }
-    if trimmed.starts_with('[') {
+    if trimmed.starts_with('[')
+        || trimmed.starts_with('<')
+        || trimmed.starts_with("-----BEGIN ")
+        || trimmed.starts_with("---")
+    {
         return Err(TransferError::UnrecognizedFormat);
     }
     csv::parse_csv(bytes)
@@ -119,6 +146,256 @@ mod tests {
                 .unwrap()
                 .kind
                 .is_csv()
+        );
+    }
+
+    fn crc32_ieee_test(bytes: &[u8]) -> u32 {
+        let mut crc = 0xFFFF_FFFF_u32;
+        for &b in bytes {
+            crc ^= u32::from(b);
+            for _ in 0..8 {
+                crc = if (crc & 1) != 0 {
+                    0xEDB8_8320 ^ (crc >> 1)
+                } else {
+                    crc >> 1
+                };
+            }
+        }
+        !crc
+    }
+
+    fn build_stored_zip_test(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut out = Vec::new();
+        let mut cd = Vec::new();
+        for &(name, payload) in entries {
+            let local_offset = out.len() as u32;
+            let crc = crc32_ieee_test(payload);
+            let len = payload.len() as u32;
+            let name_bytes = name.as_bytes();
+            out.extend_from_slice(&0x0403_4b50_u32.to_le_bytes());
+            out.extend_from_slice(&20_u16.to_le_bytes());
+            out.extend_from_slice(&0_u16.to_le_bytes());
+            out.extend_from_slice(&0_u16.to_le_bytes());
+            out.extend_from_slice(&0_u16.to_le_bytes());
+            out.extend_from_slice(&0_u16.to_le_bytes());
+            out.extend_from_slice(&crc.to_le_bytes());
+            out.extend_from_slice(&len.to_le_bytes());
+            out.extend_from_slice(&len.to_le_bytes());
+            out.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+            out.extend_from_slice(&0_u16.to_le_bytes());
+            out.extend_from_slice(name_bytes);
+            out.extend_from_slice(payload);
+
+            cd.extend_from_slice(&0x0201_4b50_u32.to_le_bytes());
+            cd.extend_from_slice(&20_u16.to_le_bytes());
+            cd.extend_from_slice(&20_u16.to_le_bytes());
+            cd.extend_from_slice(&0_u16.to_le_bytes());
+            cd.extend_from_slice(&0_u16.to_le_bytes());
+            cd.extend_from_slice(&0_u16.to_le_bytes());
+            cd.extend_from_slice(&0_u16.to_le_bytes());
+            cd.extend_from_slice(&crc.to_le_bytes());
+            cd.extend_from_slice(&len.to_le_bytes());
+            cd.extend_from_slice(&len.to_le_bytes());
+            cd.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+            cd.extend_from_slice(&0_u16.to_le_bytes());
+            cd.extend_from_slice(&0_u16.to_le_bytes());
+            cd.extend_from_slice(&0_u16.to_le_bytes());
+            cd.extend_from_slice(&0_u16.to_le_bytes());
+            cd.extend_from_slice(&0_u32.to_le_bytes());
+            cd.extend_from_slice(&local_offset.to_le_bytes());
+            cd.extend_from_slice(name_bytes);
+        }
+        let cd_offset = out.len() as u32;
+        let cd_size = cd.len() as u32;
+        let count = entries.len() as u16;
+        out.extend_from_slice(&cd);
+        out.extend_from_slice(&0x0605_4b50_u32.to_le_bytes());
+        out.extend_from_slice(&0_u16.to_le_bytes());
+        out.extend_from_slice(&0_u16.to_le_bytes());
+        out.extend_from_slice(&count.to_le_bytes());
+        out.extend_from_slice(&count.to_le_bytes());
+        out.extend_from_slice(&cd_size.to_le_bytes());
+        out.extend_from_slice(&cd_offset.to_le_bytes());
+        out.extend_from_slice(&0_u16.to_le_bytes());
+        out
+    }
+
+    #[test]
+    fn rejects_xml_yaml_pem_and_preserves_csv_password_spaces_and_ragged_tsv() {
+        use keepass::{
+            Database,
+            config::{DatabaseVersion, KdfConfig},
+            db::fields,
+        };
+
+        let xml = br#"<?xml version="1.0" encoding="UTF-8"?><KeePassFile><Root/></KeePassFile>"#;
+        let yaml = b"host: bastion.example.invalid\nport: 22\nuser: deploy\n";
+        let pem = b"-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA\n-----END PUBLIC KEY-----\n";
+        assert_eq!(
+            parse_import_source(xml, Some("export.xml")).unwrap_err(),
+            TransferError::UnrecognizedFormat
+        );
+        assert_eq!(
+            parse_import_source(yaml, Some("config.yaml")).unwrap_err(),
+            TransferError::UnrecognizedFormat
+        );
+        assert_eq!(
+            parse_import_source(yaml, None).unwrap_err(),
+            TransferError::UnrecognizedFormat
+        );
+        assert_eq!(
+            parse_import_source(pem, Some("cert.pem")).unwrap_err(),
+            TransferError::UnrecognizedFormat
+        );
+
+        let padded_pw_csv =
+            b"name,url,username,password\nGitHub,https://github.com,alice, padded-synthetic-pw \n";
+        let src = parse_import_source(padded_pw_csv, Some("chrome.csv")).unwrap();
+        let mappings = default_slot_mappings(&src.slots);
+        let mut db = Database::new();
+        db.config.version = DatabaseVersion::KDB4(1);
+        db.config.kdf_config = KdfConfig::Aes { rounds: 10 };
+        let (_, plan) = build_import_preview(
+            "chrome.csv",
+            &src,
+            &mappings,
+            &ImportOptions {
+                csv_has_header: true,
+                destination: ImportDestination::ExistingHierarchy,
+                skip_exact_duplicates: true,
+            },
+            "导入 · 2026-12-26",
+            &db,
+        )
+        .unwrap();
+        assert_eq!(
+            plan.root_entries[0].password.as_str(),
+            " padded-synthetic-pw "
+        );
+
+        let ragged_tsv = b"Title\tUsername\tPassword\tNotes\nGitHub\talice\tsynthetic-tsv-1\nGitLab\tbob\tsynthetic-tsv-2\twork\n";
+        let parsed_tsv = parse_import_source(ragged_tsv, Some("accounts.tsv")).unwrap();
+        assert_eq!(
+            parsed_tsv.kind,
+            SourceKind::Csv {
+                delimiter: b'\t',
+                has_header: true,
+            }
+        );
+        assert_eq!(parsed_tsv.slots.len(), 4);
+        let tsv_mappings = default_slot_mappings(&parsed_tsv.slots);
+        let (tsv_preview, _) = build_import_preview(
+            "accounts.tsv",
+            &parsed_tsv,
+            &tsv_mappings,
+            &ImportOptions {
+                csv_has_header: true,
+                destination: ImportDestination::ExistingHierarchy,
+                skip_exact_duplicates: true,
+            },
+            "导入 · 2026-12-26",
+            &db,
+        )
+        .unwrap();
+        assert_eq!(
+            tsv_preview.slots[2].sample.as_deref(),
+            Some(REDACTED_SAMPLE)
+        );
+
+        {
+            let mut root = db.root_mut();
+            let mut dual = root.add_entry();
+            dual.set_unprotected(fields::TITLE, "Dual Password");
+            dual.set_protected(fields::PASSWORD, "synthetic-primary-pw");
+            dual.set_protected("password", "synthetic-secondary-pw");
+        }
+        let audit = audit_csv_export(&db);
+        assert_eq!(audit.omitted_extended_entries, 1);
+
+        let mut note_db = Database::new();
+        note_db.config.version = DatabaseVersion::KDB4(1);
+        note_db.config.kdf_config = KdfConfig::Aes { rounds: 10 };
+        {
+            let mut root = note_db.root_mut();
+            let mut note = root.add_entry();
+            note.set_unprotected(fields::TITLE, "Recovery Phrase");
+            note.set_unprotected(fields::NOTES, "alpha beta gamma");
+            note.set_unprotected("Keeva.Type", "secureNote");
+        }
+        let exported_note_csv = export_csv(&note_db);
+        let reimported = parse_import_source(&exported_note_csv, Some("notes.csv")).unwrap();
+        let reimport_mappings = default_slot_mappings(&reimported.slots);
+        let (note_preview, _) = build_import_preview(
+            "notes.csv",
+            &reimported,
+            &reimport_mappings,
+            &ImportOptions {
+                csv_has_header: true,
+                destination: ImportDestination::NewGroup {
+                    name: "导入 · 2026-12-26".into(),
+                },
+                skip_exact_duplicates: true,
+            },
+            "导入 · 2026-12-26",
+            &note_db,
+        )
+        .unwrap();
+        assert_eq!(note_preview.duplicate_count, 1);
+        assert_eq!(note_preview.importable_entries, 0);
+
+        let export_data = br#"{
+          "accounts": [{
+            "vaults": [{
+              "attrs": { "name": "Ops" },
+              "items": [
+                {
+                  "categoryUuid": "001",
+                  "overview": { "title": "Public Entry" },
+                  "details": {
+                    "loginFields": [{ "designation": "username", "value": "guest" }],
+                    "documentAttributes": { "documentId": "doc1", "fileName": "readme.txt" }
+                  }
+                },
+                {
+                  "categoryUuid": "001",
+                  "overview": { "title": "Prod Bastion" },
+                  "details": {
+                    "loginFields": [{ "designation": "username", "value": "root" }],
+                    "documentAttributes": { "documentId": "doc10", "fileName": "id_ed25519" }
+                  }
+                }
+              ]
+            }]
+          }]
+        }"#;
+        let zip = build_stored_zip_test(&[
+            ("export.data", export_data),
+            ("files/doc10__id_ed25519", b"SYNTHETIC-BASTION-SSH-KEY"),
+        ]);
+        let parsed_1pux = parse_import_source(&zip, Some("ops.1pux")).unwrap();
+        let mappings_1pux = default_slot_mappings(&parsed_1pux.slots);
+        let (preview_1pux, plan_1pux) = build_import_preview(
+            "ops.1pux",
+            &parsed_1pux,
+            &mappings_1pux,
+            &ImportOptions {
+                csv_has_header: true,
+                destination: ImportDestination::ExistingHierarchy,
+                skip_exact_duplicates: true,
+            },
+            "导入 · 2026-12-26",
+            &Database::new(),
+        )
+        .unwrap();
+        let public_entry = plan_1pux.groups[0]
+            .entries
+            .iter()
+            .find(|e| e.title == "Public Entry")
+            .unwrap();
+        assert!(public_entry.attachments.is_empty());
+        assert_eq!(
+            preview_1pux.slots.iter().find_map(|s| s.unimportable),
+            Some(UnimportableReason::AttachmentNotBundled { count: 1 })
         );
     }
 }

@@ -166,7 +166,8 @@ pub(crate) fn map_global_notice(event: &Event) -> Option<GlobalNoticeView> {
         },
         Event::Save(
             keeva_core::save::Event::WebTotpSaved { .. }
-            | keeva_core::save::Event::PasskeyCreated { .. },
+            | keeva_core::save::Event::PasskeyCreated { .. }
+            | keeva_core::save::Event::ImportSaved { .. },
         ) => GlobalNoticeView::VaultEntriesUpdated,
         _ => return None,
     })
@@ -4306,5 +4307,17 @@ mod tests {
             (-18 * 3600..=18 * 3600).contains(&extreme),
             "unexpected extreme UTC offset: {extreme}"
         );
+    }
+
+    #[test]
+    fn import_saved_event_emits_vault_entries_updated_notice() {
+        let notice = map_global_notice(&Event::Save(keeva_core::save::Event::ImportSaved {
+            reference: 1,
+            imported_entries: 54,
+            imported_groups: 1,
+            target_group_id: "g-import".into(),
+            target_group_name: "导入 · 2026-12-26".into(),
+        }));
+        assert_eq!(notice, Some(GlobalNoticeView::VaultEntriesUpdated));
     }
 }

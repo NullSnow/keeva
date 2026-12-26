@@ -471,6 +471,8 @@ impl State {
                 operation.revoke();
             } else if let Operation::PasskeyCreate(operation) = &mut save.operation {
                 operation.revoke();
+            } else if let Operation::Import(operation) = &mut save.operation {
+                operation.revoke();
             }
             if let Phase::Replacing { verified, .. } | Phase::ReadingPublished { verified, .. } =
                 &mut save.phase

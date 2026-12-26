@@ -1102,8 +1102,35 @@ fn entry_field_ci<'a>(entry: &'a EntryRef<'_>, canonical_key: &str) -> Option<&'
         .map(|(_, val)| val.as_str())
 }
 
+fn effective_fingerprint_template_key(
+    template: Option<Template>,
+    username: &str,
+    password: &str,
+    url: &str,
+    totp: Option<&str>,
+    has_passkey: bool,
+    custom_fields: &[(&str, &str, bool)],
+) -> &'static str {
+    match template {
+        Some(t @ (Template::BankCard | Template::Identity | Template::Server)) => t.key(),
+        None | Some(Template::Login | Template::SecureNote) => {
+            if username.is_empty()
+                && password.is_empty()
+                && url.is_empty()
+                && totp.is_none()
+                && !has_passkey
+                && custom_fields.is_empty()
+            {
+                "note_only"
+            } else {
+                template.unwrap_or(Template::Login).key()
+            }
+        }
+    }
+}
+
 fn fingerprint_existing_entry(entry: &EntryRef<'_>) -> [u8; 32] {
-    let template_key = Template::from_entry(entry).unwrap_or(Template::Login).key();
+    let raw_template = Template::from_entry(entry);
     let title = entry_field_ci(entry, fields::TITLE).unwrap_or("").trim();
     let username = entry_field_ci(entry, fields::USERNAME).unwrap_or("").trim();
     let password = entry_field_ci(entry, fields::PASSWORD).unwrap_or("");
@@ -1124,6 +1151,16 @@ fn fingerprint_existing_entry(entry: &EntryRef<'_>) -> [u8; 32] {
         .map(|(key, val)| (key.as_str(), val.get().as_str(), val.is_protected()))
         .collect();
     custom_fields.sort_unstable();
+
+    let template_key = effective_fingerprint_template_key(
+        raw_template,
+        username,
+        password,
+        url,
+        normalized_totp.as_deref().map(String::as_str),
+        passkey_pair.is_some(),
+        &custom_fields,
+    );
 
     let mut attachments: Vec<(&str, [u8; 32])> = entry
         .attachments_named()
@@ -1148,7 +1185,6 @@ fn fingerprint_existing_entry(entry: &EntryRef<'_>) -> [u8; 32] {
 }
 
 fn fingerprint_resolved_entry(entry: &ResolvedEntry) -> [u8; 32] {
-    let template_key = entry.template.unwrap_or(Template::Login).key();
     let title = entry.title.trim();
     let username = entry.username.trim();
     let password = entry.password.as_str();
@@ -1178,6 +1214,16 @@ fn fingerprint_resolved_entry(entry: &ResolvedEntry) -> [u8; 32] {
         .map(|cf| (cf.name.as_str(), cf.value.as_str(), cf.protected))
         .collect();
     custom_fields.sort_unstable();
+
+    let template_key = effective_fingerprint_template_key(
+        entry.template,
+        username,
+        password,
+        url,
+        normalized_totp,
+        passkey_pair.is_some(),
+        &custom_fields,
+    );
 
     let mut attachments: Vec<(&str, [u8; 32])> = entry
         .attachments
