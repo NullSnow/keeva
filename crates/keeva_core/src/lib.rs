@@ -48,7 +48,7 @@ mod settings;
 mod strength;
 mod template;
 pub mod totp;
-mod transfer;
+pub mod transfer;
 pub mod update;
 mod url;
 mod view;
@@ -108,7 +108,12 @@ pub use settings::{
 };
 pub use strength::{Strength, password_strength};
 pub use totp::qr::probe_luma_qr_presence;
-pub use transfer::{ExportFormat, ImportFormat, ImportPreview, ImportSourceHint, TransferError};
+pub use transfer::{
+    AnomalyKind, ExportAudit, ExportFormat, FieldAnomaly, ImportAppliedSummary, ImportBlockReason,
+    ImportDestination, ImportOptions, ImportPreview, RawAttachment, RawImportSource, RawNamedField,
+    RawRecord, RawValue, ResolvedCustomField, ResolvedEntry, ResolvedGroup, ResolvedImportPlan,
+    SlotId, SourceKind, SourceSlot, StagedSlotView, TargetSlot, TransferError, UnimportableReason,
+};
 pub use url::is_safe_external_url;
 pub use view::{EntryDetail, EntryGlyphKind, FieldRole, FieldView, GroupNode, RemoveMenuKind};
 pub use zeroize::Zeroizing;

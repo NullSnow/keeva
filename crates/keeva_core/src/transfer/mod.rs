@@ -1,573 +1,76 @@
-//! Pure import/export codec layer for CSV, Bitwarden JSON, and KDBX 4.x.
-use std::fmt;
+//! Three-stage vault import/export pipeline:
+//! 1. Format adapters (`csv`, `bitwarden_json`, `enpass_json`, `onepassword_1pux`) -> `RawImportSource`
+//! 2. Interactive `SourceSlot` -> `TargetSlot` mapping & options
+//! 3. Unified `resolver` -> KDBX 4.1 plan + `export` loss audit, CSV & KDBX backup codecs.
 
-use keepass::Database;
-use uuid::Uuid;
-use zeroize::Zeroizing;
+pub mod bitwarden_json;
+pub mod csv;
+pub mod enpass_json;
+pub mod export;
+pub mod onepassword_1pux;
+pub mod resolver;
+pub mod types;
 
-use crate::kdbx::{ReadError, writer::WriteError};
-
-mod bitwarden;
-mod csv;
-mod kdbx_transfer;
-
-pub use kdbx_transfer::{
-    export_csv, export_kdbx4, is_kdbx_magic, parse_import_kdbx, preflight_import_kdbx,
+pub use export::{
+    audit_csv_export, constant_time_eq_32, escape_csv_group_segment, export_csv, export_kdbx4,
+    format_utc_date, is_kdbx_magic, suggested_export_file_name, unique_import_group_name,
 };
+pub(crate) use resolver::apply_resolved_import;
+pub use resolver::{
+    apply_slot_target, build_import_preview, default_slot_mappings, is_mapping_modified,
+    unescape_csv_group_path,
+};
+pub use types::*;
 
-pub const MAX_IMPORT_TEXT_BYTES: usize = 16 * 1024 * 1024;
-pub const MAX_IMPORT_ENTRIES: usize = 20_000;
-pub const MAX_IMPORT_GROUPS: usize = 2_000;
-pub const MAX_IMPORT_DEPTH: usize = 32;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportFormat {
-    Csv,
-    BitwardenJson,
-    Kdbx,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportSourceHint {
-    Generic,
-    KeePassXc,
-    Bitwarden,
-    OnePassword,
-    Safari,
-    Chrome,
-    Firefox,
-    Kdbx,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExportFormat {
-    Kdbx,
-    Csv,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TransferError {
-    UnrecognizedFormat,
-    EmptySource,
-    EncryptedJsonUnsupported,
-    TooLarge,
-    TooManyItems,
-    Corrupted,
-    NotUtf8,
-    WrongPassword,
-    InvalidKeyFile,
-    UnsupportedVersion,
-    ResourceLimit,
-    EncodeFailed,
-}
-
-impl From<ReadError> for TransferError {
-    fn from(error: ReadError) -> Self {
-        match error {
-            ReadError::TooLarge => Self::TooLarge,
-            ReadError::PasswordTooLong | ReadError::ResourceLimit => Self::ResourceLimit,
-            ReadError::NotKdbx => Self::UnrecognizedFormat,
-            ReadError::UnsupportedVersion => Self::UnsupportedVersion,
-            ReadError::WrongPassword => Self::WrongPassword,
-            ReadError::InvalidKeyFile => Self::InvalidKeyFile,
-            ReadError::Corrupted => Self::Corrupted,
-        }
-    }
-}
-
-#[derive(Clone, PartialEq, Eq)]
-pub struct ImportedField {
-    pub name: String,
-    pub value: Zeroizing<String>,
-    pub protected: bool,
-}
-
-impl fmt::Debug for ImportedField {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ImportedField")
-            .field("protected", &self.protected)
-            .finish_non_exhaustive()
-    }
-}
-
-#[derive(Clone, PartialEq, Eq)]
-pub struct ImportedAttachment {
-    pub name: String,
-    pub bytes: Zeroizing<Vec<u8>>,
-}
-
-impl fmt::Debug for ImportedAttachment {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ImportedAttachment")
-            .field("byte_len", &self.bytes.len())
-            .finish_non_exhaustive()
-    }
-}
-
-#[derive(Clone, Default, PartialEq, Eq)]
-pub struct ImportedEntry {
-    pub title: String,
-    pub username: String,
-    pub password: Zeroizing<String>,
-    pub url: String,
-    pub notes: Zeroizing<String>,
-    pub totp: Option<Zeroizing<String>>,
-    pub tags: Vec<String>,
-    pub fields: Vec<ImportedField>,
-    pub attachments: Vec<ImportedAttachment>,
-}
-
-impl fmt::Debug for ImportedEntry {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ImportedEntry")
-            .field("field_count", &self.fields.len())
-            .field("attachment_count", &self.attachments.len())
-            .field("tag_count", &self.tags.len())
-            .field("has_totp", &self.totp.is_some())
-            .finish_non_exhaustive()
-    }
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ImportedGroup {
-    pub name: String,
-    pub entries: Vec<ImportedEntry>,
-    pub groups: Vec<ImportedGroup>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ParsedImport {
-    pub format: ImportFormat,
-    pub hint: ImportSourceHint,
-    pub root_entries: Vec<ImportedEntry>,
-    pub groups: Vec<ImportedGroup>,
-    pub skipped_rows: usize,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ImportPreview {
-    pub format: ImportFormat,
-    pub hint: ImportSourceHint,
-    pub entry_count: usize,
-    pub group_count: usize,
-    pub attachment_count: usize,
-    pub skipped_rows: usize,
-}
-
-impl ParsedImport {
-    pub fn entry_count(&self) -> usize {
-        fn count_group(group: &ImportedGroup) -> usize {
-            group.entries.len() + group.groups.iter().map(count_group).sum::<usize>()
-        }
-        self.root_entries.len() + self.groups.iter().map(count_group).sum::<usize>()
-    }
-
-    pub fn group_count(&self) -> usize {
-        fn count_group(group: &ImportedGroup) -> usize {
-            1 + group.groups.iter().map(count_group).sum::<usize>()
-        }
-        self.groups.iter().map(count_group).sum()
-    }
-
-    pub fn attachment_count(&self) -> usize {
-        fn count_entries(entries: &[ImportedEntry]) -> usize {
-            entries.iter().map(|entry| entry.attachments.len()).sum()
-        }
-        fn count_group(group: &ImportedGroup) -> usize {
-            count_entries(&group.entries) + group.groups.iter().map(count_group).sum::<usize>()
-        }
-        count_entries(&self.root_entries) + self.groups.iter().map(count_group).sum::<usize>()
-    }
-
-    pub fn preview(&self) -> ImportPreview {
-        ImportPreview {
-            format: self.format,
-            hint: self.hint,
-            entry_count: self.entry_count(),
-            group_count: self.group_count(),
-            attachment_count: self.attachment_count(),
-            skipped_rows: self.skipped_rows,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ImportPlan {
-    pub target_group_name: String,
-    pub parsed: ParsedImport,
-}
-
-impl ImportPlan {
-    pub fn entry_count(&self) -> usize {
-        self.parsed.entry_count()
-    }
-
-    pub fn group_count(&self) -> usize {
-        self.parsed.group_count()
-    }
-
-    pub fn apply(&self, db: &mut Database) -> Result<Uuid, WriteError> {
-        kdbx_transfer::apply_import_plan(self, db)
-    }
-}
-
-pub fn parse_plaintext_import(
+pub fn parse_import_source(
     bytes: &[u8],
     file_name: Option<&str>,
-) -> Result<ParsedImport, TransferError> {
+) -> Result<RawImportSource, TransferError> {
+    if bytes.is_empty() {
+        return Err(TransferError::EmptySource);
+    }
+    if export::is_kdbx_magic(bytes) {
+        return Err(TransferError::KdbxFileUseVaultOpen);
+    }
+    if onepassword_1pux::is_zip_magic(bytes) {
+        if bytes.len() > MAX_IMPORT_ARCHIVE_BYTES {
+            return Err(TransferError::TooLarge);
+        }
+        return onepassword_1pux::parse_onepassword_1pux(bytes);
+    }
+    if let Some(lower_ext) = file_name
+        .and_then(|name| name.rsplit_once('.'))
+        .map(|(_, ext)| ext.to_ascii_lowercase())
+    {
+        if lower_ext == "kdbx" {
+            return Err(TransferError::KdbxFileUseVaultOpen);
+        }
+        if matches!(lower_ext.as_str(), "enpassbackup" | "enpassdbsync") {
+            return Err(TransferError::EncryptedExportUnsupported);
+        }
+    }
     if bytes.len() > MAX_IMPORT_TEXT_BYTES {
         return Err(TransferError::TooLarge);
     }
     let text = std::str::from_utf8(bytes).map_err(|_| TransferError::NotUtf8)?;
-    let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
-    let trimmed = text.trim();
+    let body = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let trimmed = body.trim();
     if trimmed.is_empty() {
         return Err(TransferError::EmptySource);
     }
     if trimmed.starts_with('{') {
-        bitwarden::parse(trimmed)
-    } else {
-        csv::parse(text, file_name)
-    }
-}
-
-pub fn format_utc_date(wall_ms: u64) -> String {
-    let days = (wall_ms / 86_400_000) as i64;
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097) as u64;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
-    let y = (yoe as i64) + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = y + i64::from(m <= 2);
-    format!("{y:04}-{m:02}-{d:02}")
-}
-
-pub fn unique_import_group_name(db: &Database, wall_ms: u64) -> String {
-    let base = format!("Import · {}", format_utc_date(wall_ms));
-    let taken = |candidate: &str| db.root().groups().any(|group| group.name == candidate);
-    if !taken(&base) {
-        return base;
-    }
-    for n in 2usize.. {
-        let candidate = format!("{base} ({n})");
-        if !taken(&candidate) {
-            return candidate;
+        let root: serde_json::Value =
+            serde_json::from_str(trimmed).map_err(|_| TransferError::Corrupted)?;
+        if bitwarden_json::looks_like_bitwarden_json(&root) {
+            return bitwarden_json::parse_bitwarden_json(trimmed);
         }
-    }
-    unreachable!("unbounded suffix search always finds a free name")
-}
-
-pub fn constant_time_eq_32(a: &[u8; 32], b: &[u8; 32]) -> bool {
-    let mut diff = 0u8;
-    for i in 0..32 {
-        diff |= a[i] ^ b[i];
-    }
-    std::hint::black_box(diff) == 0
-}
-
-struct BuilderGroup {
-    name: String,
-    entries: Vec<ImportedEntry>,
-    children: Vec<usize>,
-    child_by_name: std::collections::HashMap<String, usize>,
-}
-
-pub(super) struct GroupTreeBuilder {
-    pub(super) root_entries: Vec<ImportedEntry>,
-    nodes: Vec<BuilderGroup>,
-    root_children: Vec<usize>,
-    root_by_name: std::collections::HashMap<String, usize>,
-    total_entries: usize,
-    total_groups: usize,
-}
-
-impl GroupTreeBuilder {
-    pub(super) fn new() -> Self {
-        Self {
-            root_entries: Vec::new(),
-            nodes: Vec::new(),
-            root_children: Vec::new(),
-            root_by_name: std::collections::HashMap::new(),
-            total_entries: 0,
-            total_groups: 0,
+        if enpass_json::looks_like_enpass_json(&root) {
+            return enpass_json::parse_enpass_json(trimmed);
         }
+        return Err(TransferError::UnrecognizedFormat);
     }
-
-    pub(super) fn is_empty(&self) -> bool {
-        self.root_entries.is_empty() && self.root_children.is_empty()
+    if trimmed.starts_with('[') {
+        return Err(TransferError::UnrecognizedFormat);
     }
-
-    pub(super) fn finish(self) -> (Vec<ImportedEntry>, Vec<ImportedGroup>) {
-        let mut nodes: Vec<Option<BuilderGroup>> = self.nodes.into_iter().map(Some).collect();
-        fn materialize(nodes: &mut [Option<BuilderGroup>], idx: usize) -> ImportedGroup {
-            let node = nodes[idx].take().expect("group visited once");
-            let groups = node
-                .children
-                .into_iter()
-                .map(|child_idx| materialize(nodes, child_idx))
-                .collect();
-            ImportedGroup {
-                name: node.name,
-                entries: node.entries,
-                groups,
-            }
-        }
-        let groups = self
-            .root_children
-            .into_iter()
-            .map(|idx| materialize(&mut nodes, idx))
-            .collect();
-        (self.root_entries, groups)
-    }
-
-    pub(super) fn push(
-        &mut self,
-        group_path: Option<&str>,
-        entry: ImportedEntry,
-    ) -> Result<(), TransferError> {
-        if self.total_entries >= MAX_IMPORT_ENTRIES {
-            return Err(TransferError::TooManyItems);
-        }
-        let segments: Vec<&str> = group_path
-            .unwrap_or_default()
-            .split('/')
-            .map(str::trim)
-            .filter(|segment| !segment.is_empty())
-            .collect();
-        if segments.len() > MAX_IMPORT_DEPTH {
-            return Err(TransferError::ResourceLimit);
-        }
-        if segments.is_empty() {
-            self.root_entries.push(entry);
-            self.total_entries += 1;
-            return Ok(());
-        }
-        let mut parent_idx: Option<usize> = None;
-        let last_index = segments.len() - 1;
-        for (idx, segment) in segments.into_iter().enumerate() {
-            let existing = match parent_idx {
-                None => self.root_by_name.get(segment).copied(),
-                Some(p) => self.nodes[p].child_by_name.get(segment).copied(),
-            };
-            let node_idx = if let Some(found) = existing {
-                found
-            } else {
-                if self.total_groups >= MAX_IMPORT_GROUPS {
-                    return Err(TransferError::TooManyItems);
-                }
-                self.total_groups += 1;
-                let new_idx = self.nodes.len();
-                self.nodes.push(BuilderGroup {
-                    name: segment.to_owned(),
-                    entries: Vec::new(),
-                    children: Vec::new(),
-                    child_by_name: std::collections::HashMap::new(),
-                });
-                match parent_idx {
-                    None => {
-                        self.root_children.push(new_idx);
-                        self.root_by_name.insert(segment.to_owned(), new_idx);
-                    }
-                    Some(p) => {
-                        self.nodes[p].children.push(new_idx);
-                        self.nodes[p]
-                            .child_by_name
-                            .insert(segment.to_owned(), new_idx);
-                    }
-                }
-                new_idx
-            };
-            if idx == last_index {
-                self.nodes[node_idx].entries.push(entry);
-                self.total_entries += 1;
-                return Ok(());
-            }
-            parent_idx = Some(node_idx);
-        }
-        Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn utc_date_formats_epoch_leap_days_and_century_boundaries() {
-        assert_eq!(format_utc_date(0), "1970-01-01");
-        assert_eq!(
-            format_utc_date(11_016 * 86_400_000 + 86_399_999),
-            "2000-02-29"
-        );
-        assert_eq!(format_utc_date(19_782 * 86_400_000), "2024-02-29");
-        assert_eq!(format_utc_date(47_541 * 86_400_000), "2100-03-01");
-        assert_eq!(format_utc_date(20_797 * 86_400_000), "2026-12-10");
-    }
-
-    #[test]
-    fn unique_import_group_name_disambiguates_direct_root_children_only() {
-        let mut db = Database::new();
-        let wall_ms = 20_797 * 86_400_000; // 2026-12-10
-        assert_eq!(
-            unique_import_group_name(&db, wall_ms),
-            "Import · 2026-12-10"
-        );
-
-        {
-            let mut root = db.root_mut();
-            let mut parent = root.add_group();
-            parent.name = "Other".to_owned();
-            let mut nested = parent.add_group();
-            nested.name = "Import · 2026-12-10".to_owned();
-        }
-        assert_eq!(
-            unique_import_group_name(&db, wall_ms),
-            "Import · 2026-12-10"
-        );
-
-        {
-            let mut root = db.root_mut();
-            let mut g1 = root.add_group();
-            g1.name = "Import · 2026-12-10".to_owned();
-        }
-        assert_eq!(
-            unique_import_group_name(&db, wall_ms),
-            "Import · 2026-12-10 (2)"
-        );
-        {
-            let mut root = db.root_mut();
-            let mut g2 = root.add_group();
-            g2.name = "Import · 2026-12-10 (2)".to_owned();
-        }
-        assert_eq!(
-            unique_import_group_name(&db, wall_ms),
-            "Import · 2026-12-10 (3)"
-        );
-    }
-
-    #[test]
-    fn constant_time_eq_32_compares_all_bytes() {
-        let a = [0x5Au8; 32];
-        assert!(constant_time_eq_32(&a, &[0x5Au8; 32]));
-        for i in 0..32 {
-            let mut b = a;
-            b[i] ^= 1;
-            assert!(!constant_time_eq_32(&a, &b));
-        }
-    }
-
-    #[test]
-    fn parsed_import_counts_and_preview_sum_recursively() {
-        let entry_with_att = ImportedEntry {
-            title: "e1".into(),
-            attachments: vec![ImportedAttachment {
-                name: "a.bin".into(),
-                bytes: Zeroizing::new(vec![1, 2]),
-            }],
-            ..Default::default()
-        };
-        let parsed = ParsedImport {
-            format: ImportFormat::Kdbx,
-            hint: ImportSourceHint::Kdbx,
-            root_entries: vec![entry_with_att.clone()],
-            groups: vec![ImportedGroup {
-                name: "G1".into(),
-                entries: vec![ImportedEntry::default()],
-                groups: vec![ImportedGroup {
-                    name: "G2".into(),
-                    entries: vec![entry_with_att],
-                    groups: vec![],
-                }],
-            }],
-            skipped_rows: 2,
-        };
-        assert_eq!(parsed.entry_count(), 3);
-        assert_eq!(parsed.group_count(), 2);
-        assert_eq!(parsed.attachment_count(), 2);
-        assert_eq!(
-            parsed.preview(),
-            ImportPreview {
-                format: ImportFormat::Kdbx,
-                hint: ImportSourceHint::Kdbx,
-                entry_count: 3,
-                group_count: 2,
-                attachment_count: 2,
-                skipped_rows: 2,
-            }
-        );
-    }
-
-    #[test]
-    fn debug_redacts_secrets_and_field_values() {
-        let entry = ImportedEntry {
-            title: "Synthetic Title".into(),
-            username: "synthetic-user".into(),
-            password: Zeroizing::new("SYNTHETIC_SECRET_PW".into()),
-            url: "https://example.invalid".into(),
-            notes: Zeroizing::new("SYNTHETIC_SECRET_NOTE".into()),
-            totp: Some(Zeroizing::new("SYNTHETIC_SECRET_TOTP".into())),
-            tags: vec!["tag".into()],
-            fields: vec![ImportedField {
-                name: "SecretKey".into(),
-                value: Zeroizing::new("SYNTHETIC_CUSTOM_SECRET".into()),
-                protected: true,
-            }],
-            attachments: vec![ImportedAttachment {
-                name: "secret.txt".into(),
-                bytes: Zeroizing::new(b"SYNTHETIC_ATT_BYTES".to_vec()),
-            }],
-        };
-        let dbg = format!("{entry:?}");
-        for leaked in [
-            "SYNTHETIC_SECRET_PW",
-            "SYNTHETIC_SECRET_NOTE",
-            "SYNTHETIC_SECRET_TOTP",
-            "SYNTHETIC_CUSTOM_SECRET",
-            "SYNTHETIC_ATT_BYTES",
-        ] {
-            assert!(!dbg.contains(leaked));
-        }
-    }
-
-    #[test]
-    fn plaintext_import_enforces_size_utf8_and_empty_checks() {
-        let huge = vec![b'a'; MAX_IMPORT_TEXT_BYTES + 1];
-        assert_eq!(
-            parse_plaintext_import(&huge, None).err(),
-            Some(TransferError::TooLarge)
-        );
-        assert_eq!(
-            parse_plaintext_import(&[0xFF, 0xFE, 0x00], None).err(),
-            Some(TransferError::NotUtf8)
-        );
-        assert_eq!(
-            parse_plaintext_import(b"\xEF\xBB\xBF   \r\n\t ", None).err(),
-            Some(TransferError::EmptySource)
-        );
-    }
-
-    #[test]
-    fn group_tree_builder_handles_max_entries_and_groups_in_linear_time() {
-        let mut tree = GroupTreeBuilder::new();
-        for i in 0..MAX_IMPORT_ENTRIES {
-            let group_id = i % MAX_IMPORT_GROUPS;
-            let group_name = format!("Folder-{group_id:04}");
-            let entry = ImportedEntry {
-                title: format!("Entry-{i}"),
-                ..Default::default()
-            };
-            tree.push(Some(&group_name), entry).unwrap();
-        }
-        let (root_entries, groups) = tree.finish();
-        assert!(root_entries.is_empty());
-        assert_eq!(groups.len(), MAX_IMPORT_GROUPS);
-        assert_eq!(groups[0].name, "Folder-0000");
-        assert_eq!(groups[MAX_IMPORT_GROUPS - 1].name, "Folder-1999");
-        let total: usize = groups.iter().map(|g| g.entries.len()).sum();
-        assert_eq!(total, MAX_IMPORT_ENTRIES);
-    }
+    csv::parse_csv(bytes)
 }

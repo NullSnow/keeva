@@ -88,7 +88,6 @@ FRB_SYNC_ALLOWLIST = frozenset({
     'workspace_history_reveal',
     'workspace_icon',
     'workspace_import_cancel',
-    'workspace_import_clear_key_file',
     'workspace_library_settings',
     'workspace_open_website',
     'workspace_preview_draft_totp_manual',
