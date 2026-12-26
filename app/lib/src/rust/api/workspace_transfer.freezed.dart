@@ -306,6 +306,264 @@ as DraftSaveIssueView,
 }
 
 /// @nodoc
+mixin _$ImportDestinationView {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportDestinationView);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'ImportDestinationView()';
+}
+
+
+}
+
+/// @nodoc
+class $ImportDestinationViewCopyWith<$Res>  {
+$ImportDestinationViewCopyWith(ImportDestinationView _, $Res Function(ImportDestinationView) __);
+}
+
+
+/// Adds pattern-matching-related methods to [ImportDestinationView].
+extension ImportDestinationViewPatterns on ImportDestinationView {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ImportDestinationView_NewGroup value)?  newGroup,TResult Function( ImportDestinationView_ExistingHierarchy value)?  existingHierarchy,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case ImportDestinationView_NewGroup() when newGroup != null:
+return newGroup(_that);case ImportDestinationView_ExistingHierarchy() when existingHierarchy != null:
+return existingHierarchy(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ImportDestinationView_NewGroup value)  newGroup,required TResult Function( ImportDestinationView_ExistingHierarchy value)  existingHierarchy,}){
+final _that = this;
+switch (_that) {
+case ImportDestinationView_NewGroup():
+return newGroup(_that);case ImportDestinationView_ExistingHierarchy():
+return existingHierarchy(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ImportDestinationView_NewGroup value)?  newGroup,TResult? Function( ImportDestinationView_ExistingHierarchy value)?  existingHierarchy,}){
+final _that = this;
+switch (_that) {
+case ImportDestinationView_NewGroup() when newGroup != null:
+return newGroup(_that);case ImportDestinationView_ExistingHierarchy() when existingHierarchy != null:
+return existingHierarchy(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String name)?  newGroup,TResult Function()?  existingHierarchy,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case ImportDestinationView_NewGroup() when newGroup != null:
+return newGroup(_that.name);case ImportDestinationView_ExistingHierarchy() when existingHierarchy != null:
+return existingHierarchy();case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String name)  newGroup,required TResult Function()  existingHierarchy,}) {final _that = this;
+switch (_that) {
+case ImportDestinationView_NewGroup():
+return newGroup(_that.name);case ImportDestinationView_ExistingHierarchy():
+return existingHierarchy();}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String name)?  newGroup,TResult? Function()?  existingHierarchy,}) {final _that = this;
+switch (_that) {
+case ImportDestinationView_NewGroup() when newGroup != null:
+return newGroup(_that.name);case ImportDestinationView_ExistingHierarchy() when existingHierarchy != null:
+return existingHierarchy();case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class ImportDestinationView_NewGroup extends ImportDestinationView {
+  const ImportDestinationView_NewGroup({required this.name}): super._();
+  
+
+ final  String name;
+
+/// Create a copy of ImportDestinationView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ImportDestinationView_NewGroupCopyWith<ImportDestinationView_NewGroup> get copyWith => _$ImportDestinationView_NewGroupCopyWithImpl<ImportDestinationView_NewGroup>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportDestinationView_NewGroup&&(identical(other.name, name) || other.name == name));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,name);
+
+@override
+String toString() {
+  return 'ImportDestinationView.newGroup(name: $name)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ImportDestinationView_NewGroupCopyWith<$Res> implements $ImportDestinationViewCopyWith<$Res> {
+  factory $ImportDestinationView_NewGroupCopyWith(ImportDestinationView_NewGroup value, $Res Function(ImportDestinationView_NewGroup) _then) = _$ImportDestinationView_NewGroupCopyWithImpl;
+@useResult
+$Res call({
+ String name
+});
+
+
+
+
+}
+/// @nodoc
+class _$ImportDestinationView_NewGroupCopyWithImpl<$Res>
+    implements $ImportDestinationView_NewGroupCopyWith<$Res> {
+  _$ImportDestinationView_NewGroupCopyWithImpl(this._self, this._then);
+
+  final ImportDestinationView_NewGroup _self;
+  final $Res Function(ImportDestinationView_NewGroup) _then;
+
+/// Create a copy of ImportDestinationView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? name = null,}) {
+  return _then(ImportDestinationView_NewGroup(
+name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ImportDestinationView_ExistingHierarchy extends ImportDestinationView {
+  const ImportDestinationView_ExistingHierarchy(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportDestinationView_ExistingHierarchy);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'ImportDestinationView.existingHierarchy()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
 mixin _$ImportPhaseView {
 
 
@@ -349,15 +607,14 @@ extension ImportPhaseViewPatterns on ImportPhaseView {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ImportPhaseView_Idle value)?  idle,TResult Function( ImportPhaseView_Choosing value)?  choosing,TResult Function( ImportPhaseView_Reading value)?  reading,TResult Function( ImportPhaseView_NeedsCredentials value)?  needsCredentials,TResult Function( ImportPhaseView_Ready value)?  ready,TResult Function( ImportPhaseView_Saving value)?  saving,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ImportPhaseView_Idle value)?  idle,TResult Function( ImportPhaseView_Choosing value)?  choosing,TResult Function( ImportPhaseView_Reading value)?  reading,TResult Function( ImportPhaseView_Staged value)?  staged,TResult Function( ImportPhaseView_Saving value)?  saving,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ImportPhaseView_Idle() when idle != null:
 return idle(_that);case ImportPhaseView_Choosing() when choosing != null:
 return choosing(_that);case ImportPhaseView_Reading() when reading != null:
-return reading(_that);case ImportPhaseView_NeedsCredentials() when needsCredentials != null:
-return needsCredentials(_that);case ImportPhaseView_Ready() when ready != null:
-return ready(_that);case ImportPhaseView_Saving() when saving != null:
+return reading(_that);case ImportPhaseView_Staged() when staged != null:
+return staged(_that);case ImportPhaseView_Saving() when saving != null:
 return saving(_that);case _:
   return orElse();
 
@@ -376,15 +633,14 @@ return saving(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ImportPhaseView_Idle value)  idle,required TResult Function( ImportPhaseView_Choosing value)  choosing,required TResult Function( ImportPhaseView_Reading value)  reading,required TResult Function( ImportPhaseView_NeedsCredentials value)  needsCredentials,required TResult Function( ImportPhaseView_Ready value)  ready,required TResult Function( ImportPhaseView_Saving value)  saving,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ImportPhaseView_Idle value)  idle,required TResult Function( ImportPhaseView_Choosing value)  choosing,required TResult Function( ImportPhaseView_Reading value)  reading,required TResult Function( ImportPhaseView_Staged value)  staged,required TResult Function( ImportPhaseView_Saving value)  saving,}){
 final _that = this;
 switch (_that) {
 case ImportPhaseView_Idle():
 return idle(_that);case ImportPhaseView_Choosing():
 return choosing(_that);case ImportPhaseView_Reading():
-return reading(_that);case ImportPhaseView_NeedsCredentials():
-return needsCredentials(_that);case ImportPhaseView_Ready():
-return ready(_that);case ImportPhaseView_Saving():
+return reading(_that);case ImportPhaseView_Staged():
+return staged(_that);case ImportPhaseView_Saving():
 return saving(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -399,15 +655,14 @@ return saving(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ImportPhaseView_Idle value)?  idle,TResult? Function( ImportPhaseView_Choosing value)?  choosing,TResult? Function( ImportPhaseView_Reading value)?  reading,TResult? Function( ImportPhaseView_NeedsCredentials value)?  needsCredentials,TResult? Function( ImportPhaseView_Ready value)?  ready,TResult? Function( ImportPhaseView_Saving value)?  saving,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ImportPhaseView_Idle value)?  idle,TResult? Function( ImportPhaseView_Choosing value)?  choosing,TResult? Function( ImportPhaseView_Reading value)?  reading,TResult? Function( ImportPhaseView_Staged value)?  staged,TResult? Function( ImportPhaseView_Saving value)?  saving,}){
 final _that = this;
 switch (_that) {
 case ImportPhaseView_Idle() when idle != null:
 return idle(_that);case ImportPhaseView_Choosing() when choosing != null:
 return choosing(_that);case ImportPhaseView_Reading() when reading != null:
-return reading(_that);case ImportPhaseView_NeedsCredentials() when needsCredentials != null:
-return needsCredentials(_that);case ImportPhaseView_Ready() when ready != null:
-return ready(_that);case ImportPhaseView_Saving() when saving != null:
+return reading(_that);case ImportPhaseView_Staged() when staged != null:
+return staged(_that);case ImportPhaseView_Saving() when saving != null:
 return saving(_that);case _:
   return null;
 
@@ -425,14 +680,13 @@ return saving(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function()?  choosing,TResult Function()?  reading,TResult Function( String? fileName,  bool hasKeyFile,  String? keyFileName,  TransferFailureView? error)?  needsCredentials,TResult Function( String? fileName,  ImportPreviewView preview,  String targetGroupName)?  ready,TResult Function()?  saving,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function()?  choosing,TResult Function()?  reading,TResult Function( ImportPreviewView preview)?  staged,TResult Function()?  saving,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ImportPhaseView_Idle() when idle != null:
 return idle();case ImportPhaseView_Choosing() when choosing != null:
 return choosing();case ImportPhaseView_Reading() when reading != null:
-return reading();case ImportPhaseView_NeedsCredentials() when needsCredentials != null:
-return needsCredentials(_that.fileName,_that.hasKeyFile,_that.keyFileName,_that.error);case ImportPhaseView_Ready() when ready != null:
-return ready(_that.fileName,_that.preview,_that.targetGroupName);case ImportPhaseView_Saving() when saving != null:
+return reading();case ImportPhaseView_Staged() when staged != null:
+return staged(_that.preview);case ImportPhaseView_Saving() when saving != null:
 return saving();case _:
   return orElse();
 
@@ -451,14 +705,13 @@ return saving();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function()  choosing,required TResult Function()  reading,required TResult Function( String? fileName,  bool hasKeyFile,  String? keyFileName,  TransferFailureView? error)  needsCredentials,required TResult Function( String? fileName,  ImportPreviewView preview,  String targetGroupName)  ready,required TResult Function()  saving,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function()  choosing,required TResult Function()  reading,required TResult Function( ImportPreviewView preview)  staged,required TResult Function()  saving,}) {final _that = this;
 switch (_that) {
 case ImportPhaseView_Idle():
 return idle();case ImportPhaseView_Choosing():
 return choosing();case ImportPhaseView_Reading():
-return reading();case ImportPhaseView_NeedsCredentials():
-return needsCredentials(_that.fileName,_that.hasKeyFile,_that.keyFileName,_that.error);case ImportPhaseView_Ready():
-return ready(_that.fileName,_that.preview,_that.targetGroupName);case ImportPhaseView_Saving():
+return reading();case ImportPhaseView_Staged():
+return staged(_that.preview);case ImportPhaseView_Saving():
 return saving();}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -473,14 +726,13 @@ return saving();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function()?  choosing,TResult? Function()?  reading,TResult? Function( String? fileName,  bool hasKeyFile,  String? keyFileName,  TransferFailureView? error)?  needsCredentials,TResult? Function( String? fileName,  ImportPreviewView preview,  String targetGroupName)?  ready,TResult? Function()?  saving,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function()?  choosing,TResult? Function()?  reading,TResult? Function( ImportPreviewView preview)?  staged,TResult? Function()?  saving,}) {final _that = this;
 switch (_that) {
 case ImportPhaseView_Idle() when idle != null:
 return idle();case ImportPhaseView_Choosing() when choosing != null:
 return choosing();case ImportPhaseView_Reading() when reading != null:
-return reading();case ImportPhaseView_NeedsCredentials() when needsCredentials != null:
-return needsCredentials(_that.fileName,_that.hasKeyFile,_that.keyFileName,_that.error);case ImportPhaseView_Ready() when ready != null:
-return ready(_that.fileName,_that.preview,_that.targetGroupName);case ImportPhaseView_Saving() when saving != null:
+return reading();case ImportPhaseView_Staged() when staged != null:
+return staged(_that.preview);case ImportPhaseView_Saving() when saving != null:
 return saving();case _:
   return null;
 
@@ -588,129 +840,43 @@ String toString() {
 /// @nodoc
 
 
-class ImportPhaseView_NeedsCredentials extends ImportPhaseView {
-  const ImportPhaseView_NeedsCredentials({this.fileName, required this.hasKeyFile, this.keyFileName, this.error}): super._();
+class ImportPhaseView_Staged extends ImportPhaseView {
+  const ImportPhaseView_Staged({required this.preview}): super._();
   
 
- final  String? fileName;
- final  bool hasKeyFile;
- final  String? keyFileName;
- final  TransferFailureView? error;
-
-/// Create a copy of ImportPhaseView
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ImportPhaseView_NeedsCredentialsCopyWith<ImportPhaseView_NeedsCredentials> get copyWith => _$ImportPhaseView_NeedsCredentialsCopyWithImpl<ImportPhaseView_NeedsCredentials>(this, _$identity);
-
-
-
-@override
-bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportPhaseView_NeedsCredentials&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.hasKeyFile, hasKeyFile) || other.hasKeyFile == hasKeyFile)&&(identical(other.keyFileName, keyFileName) || other.keyFileName == keyFileName)&&(identical(other.error, error) || other.error == error));
-}
-
-
-@override
-int get hashCode => Object.hash(runtimeType,fileName,hasKeyFile,keyFileName,error);
-
-@override
-String toString() {
-  return 'ImportPhaseView.needsCredentials(fileName: $fileName, hasKeyFile: $hasKeyFile, keyFileName: $keyFileName, error: $error)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ImportPhaseView_NeedsCredentialsCopyWith<$Res> implements $ImportPhaseViewCopyWith<$Res> {
-  factory $ImportPhaseView_NeedsCredentialsCopyWith(ImportPhaseView_NeedsCredentials value, $Res Function(ImportPhaseView_NeedsCredentials) _then) = _$ImportPhaseView_NeedsCredentialsCopyWithImpl;
-@useResult
-$Res call({
- String? fileName, bool hasKeyFile, String? keyFileName, TransferFailureView? error
-});
-
-
-$TransferFailureViewCopyWith<$Res>? get error;
-
-}
-/// @nodoc
-class _$ImportPhaseView_NeedsCredentialsCopyWithImpl<$Res>
-    implements $ImportPhaseView_NeedsCredentialsCopyWith<$Res> {
-  _$ImportPhaseView_NeedsCredentialsCopyWithImpl(this._self, this._then);
-
-  final ImportPhaseView_NeedsCredentials _self;
-  final $Res Function(ImportPhaseView_NeedsCredentials) _then;
-
-/// Create a copy of ImportPhaseView
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? fileName = freezed,Object? hasKeyFile = null,Object? keyFileName = freezed,Object? error = freezed,}) {
-  return _then(ImportPhaseView_NeedsCredentials(
-fileName: freezed == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
-as String?,hasKeyFile: null == hasKeyFile ? _self.hasKeyFile : hasKeyFile // ignore: cast_nullable_to_non_nullable
-as bool,keyFileName: freezed == keyFileName ? _self.keyFileName : keyFileName // ignore: cast_nullable_to_non_nullable
-as String?,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
-as TransferFailureView?,
-  ));
-}
-
-/// Create a copy of ImportPhaseView
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$TransferFailureViewCopyWith<$Res>? get error {
-    if (_self.error == null) {
-    return null;
-  }
-
-  return $TransferFailureViewCopyWith<$Res>(_self.error!, (value) {
-    return _then(_self.copyWith(error: value));
-  });
-}
-}
-
-/// @nodoc
-
-
-class ImportPhaseView_Ready extends ImportPhaseView {
-  const ImportPhaseView_Ready({this.fileName, required this.preview, required this.targetGroupName}): super._();
-  
-
- final  String? fileName;
  final  ImportPreviewView preview;
- final  String targetGroupName;
 
 /// Create a copy of ImportPhaseView
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$ImportPhaseView_ReadyCopyWith<ImportPhaseView_Ready> get copyWith => _$ImportPhaseView_ReadyCopyWithImpl<ImportPhaseView_Ready>(this, _$identity);
+$ImportPhaseView_StagedCopyWith<ImportPhaseView_Staged> get copyWith => _$ImportPhaseView_StagedCopyWithImpl<ImportPhaseView_Staged>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportPhaseView_Ready&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.preview, preview) || other.preview == preview)&&(identical(other.targetGroupName, targetGroupName) || other.targetGroupName == targetGroupName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportPhaseView_Staged&&(identical(other.preview, preview) || other.preview == preview));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,fileName,preview,targetGroupName);
+int get hashCode => Object.hash(runtimeType,preview);
 
 @override
 String toString() {
-  return 'ImportPhaseView.ready(fileName: $fileName, preview: $preview, targetGroupName: $targetGroupName)';
+  return 'ImportPhaseView.staged(preview: $preview)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $ImportPhaseView_ReadyCopyWith<$Res> implements $ImportPhaseViewCopyWith<$Res> {
-  factory $ImportPhaseView_ReadyCopyWith(ImportPhaseView_Ready value, $Res Function(ImportPhaseView_Ready) _then) = _$ImportPhaseView_ReadyCopyWithImpl;
+abstract mixin class $ImportPhaseView_StagedCopyWith<$Res> implements $ImportPhaseViewCopyWith<$Res> {
+  factory $ImportPhaseView_StagedCopyWith(ImportPhaseView_Staged value, $Res Function(ImportPhaseView_Staged) _then) = _$ImportPhaseView_StagedCopyWithImpl;
 @useResult
 $Res call({
- String? fileName, ImportPreviewView preview, String targetGroupName
+ ImportPreviewView preview
 });
 
 
@@ -718,21 +884,19 @@ $Res call({
 
 }
 /// @nodoc
-class _$ImportPhaseView_ReadyCopyWithImpl<$Res>
-    implements $ImportPhaseView_ReadyCopyWith<$Res> {
-  _$ImportPhaseView_ReadyCopyWithImpl(this._self, this._then);
+class _$ImportPhaseView_StagedCopyWithImpl<$Res>
+    implements $ImportPhaseView_StagedCopyWith<$Res> {
+  _$ImportPhaseView_StagedCopyWithImpl(this._self, this._then);
 
-  final ImportPhaseView_Ready _self;
-  final $Res Function(ImportPhaseView_Ready) _then;
+  final ImportPhaseView_Staged _self;
+  final $Res Function(ImportPhaseView_Staged) _then;
 
 /// Create a copy of ImportPhaseView
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? fileName = freezed,Object? preview = null,Object? targetGroupName = null,}) {
-  return _then(ImportPhaseView_Ready(
-fileName: freezed == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
-as String?,preview: null == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
-as ImportPreviewView,targetGroupName: null == targetGroupName ? _self.targetGroupName : targetGroupName // ignore: cast_nullable_to_non_nullable
-as String,
+@pragma('vm:prefer-inline') $Res call({Object? preview = null,}) {
+  return _then(ImportPhaseView_Staged(
+preview: null == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
+as ImportPreviewView,
   ));
 }
 
@@ -772,7 +936,7 @@ String toString() {
 
 
 /// @nodoc
-mixin _$ImportStepOutcomeView {
+mixin _$ImportPickOutcomeView {
 
 
 
@@ -780,7 +944,7 @@ mixin _$ImportStepOutcomeView {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportStepOutcomeView);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportPickOutcomeView);
 }
 
 
@@ -789,20 +953,20 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'ImportStepOutcomeView()';
+  return 'ImportPickOutcomeView()';
 }
 
 
 }
 
 /// @nodoc
-class $ImportStepOutcomeViewCopyWith<$Res>  {
-$ImportStepOutcomeViewCopyWith(ImportStepOutcomeView _, $Res Function(ImportStepOutcomeView) __);
+class $ImportPickOutcomeViewCopyWith<$Res>  {
+$ImportPickOutcomeViewCopyWith(ImportPickOutcomeView _, $Res Function(ImportPickOutcomeView) __);
 }
 
 
-/// Adds pattern-matching-related methods to [ImportStepOutcomeView].
-extension ImportStepOutcomeViewPatterns on ImportStepOutcomeView {
+/// Adds pattern-matching-related methods to [ImportPickOutcomeView].
+extension ImportPickOutcomeViewPatterns on ImportPickOutcomeView {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:
@@ -815,11 +979,12 @@ extension ImportStepOutcomeViewPatterns on ImportStepOutcomeView {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ImportStepOutcomeView_Changed value)?  changed,TResult Function( ImportStepOutcomeView_Failed value)?  failed,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ImportPickOutcomeView_Staged value)?  staged,TResult Function( ImportPickOutcomeView_Cancelled value)?  cancelled,TResult Function( ImportPickOutcomeView_Failed value)?  failed,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case ImportStepOutcomeView_Changed() when changed != null:
-return changed(_that);case ImportStepOutcomeView_Failed() when failed != null:
+case ImportPickOutcomeView_Staged() when staged != null:
+return staged(_that);case ImportPickOutcomeView_Cancelled() when cancelled != null:
+return cancelled(_that);case ImportPickOutcomeView_Failed() when failed != null:
 return failed(_that);case _:
   return orElse();
 
@@ -838,11 +1003,12 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ImportStepOutcomeView_Changed value)  changed,required TResult Function( ImportStepOutcomeView_Failed value)  failed,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ImportPickOutcomeView_Staged value)  staged,required TResult Function( ImportPickOutcomeView_Cancelled value)  cancelled,required TResult Function( ImportPickOutcomeView_Failed value)  failed,}){
 final _that = this;
 switch (_that) {
-case ImportStepOutcomeView_Changed():
-return changed(_that);case ImportStepOutcomeView_Failed():
+case ImportPickOutcomeView_Staged():
+return staged(_that);case ImportPickOutcomeView_Cancelled():
+return cancelled(_that);case ImportPickOutcomeView_Failed():
 return failed(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -857,11 +1023,12 @@ return failed(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ImportStepOutcomeView_Changed value)?  changed,TResult? Function( ImportStepOutcomeView_Failed value)?  failed,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ImportPickOutcomeView_Staged value)?  staged,TResult? Function( ImportPickOutcomeView_Cancelled value)?  cancelled,TResult? Function( ImportPickOutcomeView_Failed value)?  failed,}){
 final _that = this;
 switch (_that) {
-case ImportStepOutcomeView_Changed() when changed != null:
-return changed(_that);case ImportStepOutcomeView_Failed() when failed != null:
+case ImportPickOutcomeView_Staged() when staged != null:
+return staged(_that);case ImportPickOutcomeView_Cancelled() when cancelled != null:
+return cancelled(_that);case ImportPickOutcomeView_Failed() when failed != null:
 return failed(_that);case _:
   return null;
 
@@ -879,10 +1046,11 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  changed,TResult Function( TransferFailureView error)?  failed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( ImportPreviewView preview)?  staged,TResult Function()?  cancelled,TResult Function( TransferFailureView error)?  failed,required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case ImportStepOutcomeView_Changed() when changed != null:
-return changed();case ImportStepOutcomeView_Failed() when failed != null:
+case ImportPickOutcomeView_Staged() when staged != null:
+return staged(_that.preview);case ImportPickOutcomeView_Cancelled() when cancelled != null:
+return cancelled();case ImportPickOutcomeView_Failed() when failed != null:
 return failed(_that.error);case _:
   return orElse();
 
@@ -901,10 +1069,11 @@ return failed(_that.error);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  changed,required TResult Function( TransferFailureView error)  failed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( ImportPreviewView preview)  staged,required TResult Function()  cancelled,required TResult Function( TransferFailureView error)  failed,}) {final _that = this;
 switch (_that) {
-case ImportStepOutcomeView_Changed():
-return changed();case ImportStepOutcomeView_Failed():
+case ImportPickOutcomeView_Staged():
+return staged(_that.preview);case ImportPickOutcomeView_Cancelled():
+return cancelled();case ImportPickOutcomeView_Failed():
 return failed(_that.error);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -919,10 +1088,11 @@ return failed(_that.error);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  changed,TResult? Function( TransferFailureView error)?  failed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( ImportPreviewView preview)?  staged,TResult? Function()?  cancelled,TResult? Function( TransferFailureView error)?  failed,}) {final _that = this;
 switch (_that) {
-case ImportStepOutcomeView_Changed() when changed != null:
-return changed();case ImportStepOutcomeView_Failed() when failed != null:
+case ImportPickOutcomeView_Staged() when staged != null:
+return staged(_that.preview);case ImportPickOutcomeView_Cancelled() when cancelled != null:
+return cancelled();case ImportPickOutcomeView_Failed() when failed != null:
 return failed(_that.error);case _:
   return null;
 
@@ -934,8 +1104,74 @@ return failed(_that.error);case _:
 /// @nodoc
 
 
-class ImportStepOutcomeView_Changed extends ImportStepOutcomeView {
-  const ImportStepOutcomeView_Changed(): super._();
+class ImportPickOutcomeView_Staged extends ImportPickOutcomeView {
+  const ImportPickOutcomeView_Staged({required this.preview}): super._();
+  
+
+ final  ImportPreviewView preview;
+
+/// Create a copy of ImportPickOutcomeView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ImportPickOutcomeView_StagedCopyWith<ImportPickOutcomeView_Staged> get copyWith => _$ImportPickOutcomeView_StagedCopyWithImpl<ImportPickOutcomeView_Staged>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportPickOutcomeView_Staged&&(identical(other.preview, preview) || other.preview == preview));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,preview);
+
+@override
+String toString() {
+  return 'ImportPickOutcomeView.staged(preview: $preview)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ImportPickOutcomeView_StagedCopyWith<$Res> implements $ImportPickOutcomeViewCopyWith<$Res> {
+  factory $ImportPickOutcomeView_StagedCopyWith(ImportPickOutcomeView_Staged value, $Res Function(ImportPickOutcomeView_Staged) _then) = _$ImportPickOutcomeView_StagedCopyWithImpl;
+@useResult
+$Res call({
+ ImportPreviewView preview
+});
+
+
+
+
+}
+/// @nodoc
+class _$ImportPickOutcomeView_StagedCopyWithImpl<$Res>
+    implements $ImportPickOutcomeView_StagedCopyWith<$Res> {
+  _$ImportPickOutcomeView_StagedCopyWithImpl(this._self, this._then);
+
+  final ImportPickOutcomeView_Staged _self;
+  final $Res Function(ImportPickOutcomeView_Staged) _then;
+
+/// Create a copy of ImportPickOutcomeView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? preview = null,}) {
+  return _then(ImportPickOutcomeView_Staged(
+preview: null == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable
+as ImportPreviewView,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class ImportPickOutcomeView_Cancelled extends ImportPickOutcomeView {
+  const ImportPickOutcomeView_Cancelled(): super._();
   
 
 
@@ -945,7 +1181,7 @@ class ImportStepOutcomeView_Changed extends ImportStepOutcomeView {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportStepOutcomeView_Changed);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportPickOutcomeView_Cancelled);
 }
 
 
@@ -954,7 +1190,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'ImportStepOutcomeView.changed()';
+  return 'ImportPickOutcomeView.cancelled()';
 }
 
 
@@ -966,23 +1202,23 @@ String toString() {
 /// @nodoc
 
 
-class ImportStepOutcomeView_Failed extends ImportStepOutcomeView {
-  const ImportStepOutcomeView_Failed({required this.error}): super._();
+class ImportPickOutcomeView_Failed extends ImportPickOutcomeView {
+  const ImportPickOutcomeView_Failed({required this.error}): super._();
   
 
  final  TransferFailureView error;
 
-/// Create a copy of ImportStepOutcomeView
+/// Create a copy of ImportPickOutcomeView
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$ImportStepOutcomeView_FailedCopyWith<ImportStepOutcomeView_Failed> get copyWith => _$ImportStepOutcomeView_FailedCopyWithImpl<ImportStepOutcomeView_Failed>(this, _$identity);
+$ImportPickOutcomeView_FailedCopyWith<ImportPickOutcomeView_Failed> get copyWith => _$ImportPickOutcomeView_FailedCopyWithImpl<ImportPickOutcomeView_Failed>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportStepOutcomeView_Failed&&(identical(other.error, error) || other.error == error));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ImportPickOutcomeView_Failed&&(identical(other.error, error) || other.error == error));
 }
 
 
@@ -991,15 +1227,15 @@ int get hashCode => Object.hash(runtimeType,error);
 
 @override
 String toString() {
-  return 'ImportStepOutcomeView.failed(error: $error)';
+  return 'ImportPickOutcomeView.failed(error: $error)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $ImportStepOutcomeView_FailedCopyWith<$Res> implements $ImportStepOutcomeViewCopyWith<$Res> {
-  factory $ImportStepOutcomeView_FailedCopyWith(ImportStepOutcomeView_Failed value, $Res Function(ImportStepOutcomeView_Failed) _then) = _$ImportStepOutcomeView_FailedCopyWithImpl;
+abstract mixin class $ImportPickOutcomeView_FailedCopyWith<$Res> implements $ImportPickOutcomeViewCopyWith<$Res> {
+  factory $ImportPickOutcomeView_FailedCopyWith(ImportPickOutcomeView_Failed value, $Res Function(ImportPickOutcomeView_Failed) _then) = _$ImportPickOutcomeView_FailedCopyWithImpl;
 @useResult
 $Res call({
  TransferFailureView error
@@ -1010,23 +1246,23 @@ $TransferFailureViewCopyWith<$Res> get error;
 
 }
 /// @nodoc
-class _$ImportStepOutcomeView_FailedCopyWithImpl<$Res>
-    implements $ImportStepOutcomeView_FailedCopyWith<$Res> {
-  _$ImportStepOutcomeView_FailedCopyWithImpl(this._self, this._then);
+class _$ImportPickOutcomeView_FailedCopyWithImpl<$Res>
+    implements $ImportPickOutcomeView_FailedCopyWith<$Res> {
+  _$ImportPickOutcomeView_FailedCopyWithImpl(this._self, this._then);
 
-  final ImportStepOutcomeView_Failed _self;
-  final $Res Function(ImportStepOutcomeView_Failed) _then;
+  final ImportPickOutcomeView_Failed _self;
+  final $Res Function(ImportPickOutcomeView_Failed) _then;
 
-/// Create a copy of ImportStepOutcomeView
+/// Create a copy of ImportPickOutcomeView
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? error = null,}) {
-  return _then(ImportStepOutcomeView_Failed(
+  return _then(ImportPickOutcomeView_Failed(
 error: null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as TransferFailureView,
   ));
 }
 
-/// Create a copy of ImportStepOutcomeView
+/// Create a copy of ImportPickOutcomeView
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
@@ -1324,6 +1560,329 @@ class _$TransferFailureView_FileCopyWithImpl<$Res>
   return _then(TransferFailureView_File(
 null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
 as FileErrorView,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$UnimportableReasonView {
+
+ BigInt get count;
+/// Create a copy of UnimportableReasonView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$UnimportableReasonViewCopyWith<UnimportableReasonView> get copyWith => _$UnimportableReasonViewCopyWithImpl<UnimportableReasonView>(this as UnimportableReasonView, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UnimportableReasonView&&(identical(other.count, count) || other.count == count));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,count);
+
+@override
+String toString() {
+  return 'UnimportableReasonView(count: $count)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $UnimportableReasonViewCopyWith<$Res>  {
+  factory $UnimportableReasonViewCopyWith(UnimportableReasonView value, $Res Function(UnimportableReasonView) _then) = _$UnimportableReasonViewCopyWithImpl;
+@useResult
+$Res call({
+ BigInt count
+});
+
+
+
+
+}
+/// @nodoc
+class _$UnimportableReasonViewCopyWithImpl<$Res>
+    implements $UnimportableReasonViewCopyWith<$Res> {
+  _$UnimportableReasonViewCopyWithImpl(this._self, this._then);
+
+  final UnimportableReasonView _self;
+  final $Res Function(UnimportableReasonView) _then;
+
+/// Create a copy of UnimportableReasonView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? count = null,}) {
+  return _then(_self.copyWith(
+count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
+as BigInt,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [UnimportableReasonView].
+extension UnimportableReasonViewPatterns on UnimportableReasonView {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( UnimportableReasonView_PasskeyMissingPrivateKey value)?  passkeyMissingPrivateKey,TResult Function( UnimportableReasonView_AttachmentNotBundled value)?  attachmentNotBundled,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case UnimportableReasonView_PasskeyMissingPrivateKey() when passkeyMissingPrivateKey != null:
+return passkeyMissingPrivateKey(_that);case UnimportableReasonView_AttachmentNotBundled() when attachmentNotBundled != null:
+return attachmentNotBundled(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( UnimportableReasonView_PasskeyMissingPrivateKey value)  passkeyMissingPrivateKey,required TResult Function( UnimportableReasonView_AttachmentNotBundled value)  attachmentNotBundled,}){
+final _that = this;
+switch (_that) {
+case UnimportableReasonView_PasskeyMissingPrivateKey():
+return passkeyMissingPrivateKey(_that);case UnimportableReasonView_AttachmentNotBundled():
+return attachmentNotBundled(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( UnimportableReasonView_PasskeyMissingPrivateKey value)?  passkeyMissingPrivateKey,TResult? Function( UnimportableReasonView_AttachmentNotBundled value)?  attachmentNotBundled,}){
+final _that = this;
+switch (_that) {
+case UnimportableReasonView_PasskeyMissingPrivateKey() when passkeyMissingPrivateKey != null:
+return passkeyMissingPrivateKey(_that);case UnimportableReasonView_AttachmentNotBundled() when attachmentNotBundled != null:
+return attachmentNotBundled(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( BigInt count)?  passkeyMissingPrivateKey,TResult Function( BigInt count)?  attachmentNotBundled,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case UnimportableReasonView_PasskeyMissingPrivateKey() when passkeyMissingPrivateKey != null:
+return passkeyMissingPrivateKey(_that.count);case UnimportableReasonView_AttachmentNotBundled() when attachmentNotBundled != null:
+return attachmentNotBundled(_that.count);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( BigInt count)  passkeyMissingPrivateKey,required TResult Function( BigInt count)  attachmentNotBundled,}) {final _that = this;
+switch (_that) {
+case UnimportableReasonView_PasskeyMissingPrivateKey():
+return passkeyMissingPrivateKey(_that.count);case UnimportableReasonView_AttachmentNotBundled():
+return attachmentNotBundled(_that.count);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( BigInt count)?  passkeyMissingPrivateKey,TResult? Function( BigInt count)?  attachmentNotBundled,}) {final _that = this;
+switch (_that) {
+case UnimportableReasonView_PasskeyMissingPrivateKey() when passkeyMissingPrivateKey != null:
+return passkeyMissingPrivateKey(_that.count);case UnimportableReasonView_AttachmentNotBundled() when attachmentNotBundled != null:
+return attachmentNotBundled(_that.count);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class UnimportableReasonView_PasskeyMissingPrivateKey extends UnimportableReasonView {
+  const UnimportableReasonView_PasskeyMissingPrivateKey({required this.count}): super._();
+  
+
+@override final  BigInt count;
+
+/// Create a copy of UnimportableReasonView
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$UnimportableReasonView_PasskeyMissingPrivateKeyCopyWith<UnimportableReasonView_PasskeyMissingPrivateKey> get copyWith => _$UnimportableReasonView_PasskeyMissingPrivateKeyCopyWithImpl<UnimportableReasonView_PasskeyMissingPrivateKey>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UnimportableReasonView_PasskeyMissingPrivateKey&&(identical(other.count, count) || other.count == count));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,count);
+
+@override
+String toString() {
+  return 'UnimportableReasonView.passkeyMissingPrivateKey(count: $count)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $UnimportableReasonView_PasskeyMissingPrivateKeyCopyWith<$Res> implements $UnimportableReasonViewCopyWith<$Res> {
+  factory $UnimportableReasonView_PasskeyMissingPrivateKeyCopyWith(UnimportableReasonView_PasskeyMissingPrivateKey value, $Res Function(UnimportableReasonView_PasskeyMissingPrivateKey) _then) = _$UnimportableReasonView_PasskeyMissingPrivateKeyCopyWithImpl;
+@override @useResult
+$Res call({
+ BigInt count
+});
+
+
+
+
+}
+/// @nodoc
+class _$UnimportableReasonView_PasskeyMissingPrivateKeyCopyWithImpl<$Res>
+    implements $UnimportableReasonView_PasskeyMissingPrivateKeyCopyWith<$Res> {
+  _$UnimportableReasonView_PasskeyMissingPrivateKeyCopyWithImpl(this._self, this._then);
+
+  final UnimportableReasonView_PasskeyMissingPrivateKey _self;
+  final $Res Function(UnimportableReasonView_PasskeyMissingPrivateKey) _then;
+
+/// Create a copy of UnimportableReasonView
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? count = null,}) {
+  return _then(UnimportableReasonView_PasskeyMissingPrivateKey(
+count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
+as BigInt,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class UnimportableReasonView_AttachmentNotBundled extends UnimportableReasonView {
+  const UnimportableReasonView_AttachmentNotBundled({required this.count}): super._();
+  
+
+@override final  BigInt count;
+
+/// Create a copy of UnimportableReasonView
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$UnimportableReasonView_AttachmentNotBundledCopyWith<UnimportableReasonView_AttachmentNotBundled> get copyWith => _$UnimportableReasonView_AttachmentNotBundledCopyWithImpl<UnimportableReasonView_AttachmentNotBundled>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UnimportableReasonView_AttachmentNotBundled&&(identical(other.count, count) || other.count == count));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,count);
+
+@override
+String toString() {
+  return 'UnimportableReasonView.attachmentNotBundled(count: $count)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $UnimportableReasonView_AttachmentNotBundledCopyWith<$Res> implements $UnimportableReasonViewCopyWith<$Res> {
+  factory $UnimportableReasonView_AttachmentNotBundledCopyWith(UnimportableReasonView_AttachmentNotBundled value, $Res Function(UnimportableReasonView_AttachmentNotBundled) _then) = _$UnimportableReasonView_AttachmentNotBundledCopyWithImpl;
+@override @useResult
+$Res call({
+ BigInt count
+});
+
+
+
+
+}
+/// @nodoc
+class _$UnimportableReasonView_AttachmentNotBundledCopyWithImpl<$Res>
+    implements $UnimportableReasonView_AttachmentNotBundledCopyWith<$Res> {
+  _$UnimportableReasonView_AttachmentNotBundledCopyWithImpl(this._self, this._then);
+
+  final UnimportableReasonView_AttachmentNotBundled _self;
+  final $Res Function(UnimportableReasonView_AttachmentNotBundled) _then;
+
+/// Create a copy of UnimportableReasonView
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? count = null,}) {
+  return _then(UnimportableReasonView_AttachmentNotBundled(
+count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
+as BigInt,
   ));
 }
 

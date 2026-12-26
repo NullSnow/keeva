@@ -86,7 +86,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2147232760;
+  int get rustContentHash => -1551901555;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -505,7 +505,10 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<ImportCommitOutcomeView>
-  crateApiWorkspaceTransferWorkspaceCommitImport({required String session});
+  crateApiWorkspaceTransferWorkspaceCommitImport({
+    required String session,
+    String? groupNameOverride,
+  });
 
   Future<StructureSaveReceiptView>
   crateApiWorkspaceSaveWorkspaceCommitStructure({
@@ -624,22 +627,31 @@ abstract class RustLibApi extends BaseApi {
     required String session,
   });
 
-  void crateApiWorkspaceTransferWorkspaceImportClearKeyFile({
-    required String session,
-  });
-
-  Future<ImportStepOutcomeView>
+  Future<ImportPickOutcomeView>
   crateApiWorkspaceTransferWorkspaceImportPickFile({required String session});
 
-  Future<ImportStepOutcomeView>
-  crateApiWorkspaceTransferWorkspaceImportPickKeyFile({
+  Future<ImportPreviewView>
+  crateApiWorkspaceTransferWorkspaceImportResetMappings({
     required String session,
   });
 
-  Future<ImportStepOutcomeView>
-  crateApiWorkspaceTransferWorkspaceImportUnlockKdbx({
+  Future<ImportPreviewView>
+  crateApiWorkspaceTransferWorkspaceImportSetCsvHasHeader({
     required String session,
-    required String password,
+    required bool hasHeader,
+  });
+
+  Future<ImportPreviewView> crateApiWorkspaceTransferWorkspaceImportSetOptions({
+    required String session,
+    required ImportDestinationView destination,
+    required bool skipExactDuplicates,
+  });
+
+  Future<ImportPreviewView>
+  crateApiWorkspaceTransferWorkspaceImportSetSlotTarget({
+    required String session,
+    required int slotId,
+    required TargetSlotView target,
   });
 
   LibrarySettingsView crateApiWorkspaceSaveWorkspaceLibrarySettings({
@@ -4114,12 +4126,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<ImportCommitOutcomeView>
-  crateApiWorkspaceTransferWorkspaceCommitImport({required String session}) {
+  crateApiWorkspaceTransferWorkspaceCommitImport({
+    required String session,
+    String? groupNameOverride,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(session, serializer);
+          sse_encode_opt_String(groupNameOverride, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -4132,7 +4148,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_transfer_api_error_view,
         ),
         constMeta: kCrateApiWorkspaceTransferWorkspaceCommitImportConstMeta,
-        argValues: [session],
+        argValues: [session, groupNameOverride],
         apiImpl: this,
       ),
     );
@@ -4141,7 +4157,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiWorkspaceTransferWorkspaceCommitImportConstMeta =>
       const TaskConstMeta(
         debugName: "workspace_commit_import",
-        argNames: ["session"],
+        argNames: ["session", "groupNameOverride"],
       );
 
   @override
@@ -4875,41 +4891,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  void crateApiWorkspaceTransferWorkspaceImportClearKeyFile({
-    required String session,
-  }) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(session, serializer);
-          return pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 130,
-          )!;
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_transfer_api_error_view,
-        ),
-        constMeta:
-            kCrateApiWorkspaceTransferWorkspaceImportClearKeyFileConstMeta,
-        argValues: [session],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta
-  get kCrateApiWorkspaceTransferWorkspaceImportClearKeyFileConstMeta =>
-      const TaskConstMeta(
-        debugName: "workspace_import_clear_key_file",
-        argNames: ["session"],
-      );
-
-  @override
-  Future<ImportStepOutcomeView>
+  Future<ImportPickOutcomeView>
   crateApiWorkspaceTransferWorkspaceImportPickFile({required String session}) {
     return handler.executeNormal(
       NormalTask(
@@ -4919,12 +4901,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 131,
+            funcId: 130,
             port: port_,
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_import_step_outcome_view,
+          decodeSuccessData: sse_decode_import_pick_outcome_view,
           decodeErrorData: sse_decode_transfer_api_error_view,
         ),
         constMeta: kCrateApiWorkspaceTransferWorkspaceImportPickFileConstMeta,
@@ -4942,8 +4924,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<ImportStepOutcomeView>
-  crateApiWorkspaceTransferWorkspaceImportPickKeyFile({
+  Future<ImportPreviewView>
+  crateApiWorkspaceTransferWorkspaceImportResetMappings({
     required String session,
   }) {
     return handler.executeNormal(
@@ -4951,6 +4933,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(session, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 131,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_import_preview_view,
+          decodeErrorData: sse_decode_transfer_api_error_view,
+        ),
+        constMeta:
+            kCrateApiWorkspaceTransferWorkspaceImportResetMappingsConstMeta,
+        argValues: [session],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiWorkspaceTransferWorkspaceImportResetMappingsConstMeta =>
+      const TaskConstMeta(
+        debugName: "workspace_import_reset_mappings",
+        argNames: ["session"],
+      );
+
+  @override
+  Future<ImportPreviewView>
+  crateApiWorkspaceTransferWorkspaceImportSetCsvHasHeader({
+    required String session,
+    required bool hasHeader,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(session, serializer);
+          sse_encode_bool(hasHeader, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -4959,36 +4979,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_import_step_outcome_view,
+          decodeSuccessData: sse_decode_import_preview_view,
           decodeErrorData: sse_decode_transfer_api_error_view,
         ),
         constMeta:
-            kCrateApiWorkspaceTransferWorkspaceImportPickKeyFileConstMeta,
-        argValues: [session],
+            kCrateApiWorkspaceTransferWorkspaceImportSetCsvHasHeaderConstMeta,
+        argValues: [session, hasHeader],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta
-  get kCrateApiWorkspaceTransferWorkspaceImportPickKeyFileConstMeta =>
+  get kCrateApiWorkspaceTransferWorkspaceImportSetCsvHasHeaderConstMeta =>
       const TaskConstMeta(
-        debugName: "workspace_import_pick_key_file",
-        argNames: ["session"],
+        debugName: "workspace_import_set_csv_has_header",
+        argNames: ["session", "hasHeader"],
       );
 
   @override
-  Future<ImportStepOutcomeView>
-  crateApiWorkspaceTransferWorkspaceImportUnlockKdbx({
+  Future<ImportPreviewView> crateApiWorkspaceTransferWorkspaceImportSetOptions({
     required String session,
-    required String password,
+    required ImportDestinationView destination,
+    required bool skipExactDuplicates,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(session, serializer);
-          sse_encode_String(password, serializer);
+          sse_encode_box_autoadd_import_destination_view(
+            destination,
+            serializer,
+          );
+          sse_encode_bool(skipExactDuplicates, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -4997,21 +5021,61 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_import_step_outcome_view,
+          decodeSuccessData: sse_decode_import_preview_view,
           decodeErrorData: sse_decode_transfer_api_error_view,
         ),
-        constMeta: kCrateApiWorkspaceTransferWorkspaceImportUnlockKdbxConstMeta,
-        argValues: [session, password],
+        constMeta: kCrateApiWorkspaceTransferWorkspaceImportSetOptionsConstMeta,
+        argValues: [session, destination, skipExactDuplicates],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta
-  get kCrateApiWorkspaceTransferWorkspaceImportUnlockKdbxConstMeta =>
+  get kCrateApiWorkspaceTransferWorkspaceImportSetOptionsConstMeta =>
       const TaskConstMeta(
-        debugName: "workspace_import_unlock_kdbx",
-        argNames: ["session", "password"],
+        debugName: "workspace_import_set_options",
+        argNames: ["session", "destination", "skipExactDuplicates"],
+      );
+
+  @override
+  Future<ImportPreviewView>
+  crateApiWorkspaceTransferWorkspaceImportSetSlotTarget({
+    required String session,
+    required int slotId,
+    required TargetSlotView target,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(session, serializer);
+          sse_encode_u_32(slotId, serializer);
+          sse_encode_target_slot_view(target, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 134,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_import_preview_view,
+          decodeErrorData: sse_decode_transfer_api_error_view,
+        ),
+        constMeta:
+            kCrateApiWorkspaceTransferWorkspaceImportSetSlotTargetConstMeta,
+        argValues: [session, slotId, target],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiWorkspaceTransferWorkspaceImportSetSlotTargetConstMeta =>
+      const TaskConstMeta(
+        debugName: "workspace_import_set_slot_target",
+        argNames: ["session", "slotId", "target"],
       );
 
   @override
@@ -5026,7 +5090,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 134,
+            funcId: 135,
           )!;
         },
         codec: SseCodec(
@@ -5060,7 +5124,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 135,
+            funcId: 136,
           )!;
         },
         codec: SseCodec(
@@ -5093,7 +5157,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 136,
+            funcId: 137,
             port: port_,
           );
         },
@@ -5134,7 +5198,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 137,
+            funcId: 138,
             port: port_,
           );
         },
@@ -5173,7 +5237,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 138,
+            funcId: 139,
           )!;
         },
         codec: SseCodec(
@@ -5210,7 +5274,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 139,
+            funcId: 140,
           )!;
         },
         codec: SseCodec(
@@ -5246,7 +5310,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 140,
+            funcId: 141,
           )!;
         },
         codec: SseCodec(
@@ -5282,7 +5346,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 141,
+            funcId: 142,
           )!;
         },
         codec: SseCodec(
@@ -5316,7 +5380,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 142,
+            funcId: 143,
           )!;
         },
         codec: SseCodec(
@@ -5352,7 +5416,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 143,
+            funcId: 144,
           )!;
         },
         codec: SseCodec(
@@ -5386,7 +5450,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 144,
+            funcId: 145,
             port: port_,
           );
         },
@@ -5422,7 +5486,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 145,
+            funcId: 146,
             port: port_,
           );
         },
@@ -5455,7 +5519,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 146,
+            funcId: 147,
           )!;
         },
         codec: SseCodec(
@@ -5489,7 +5553,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 147,
+            funcId: 148,
             port: port_,
           );
         },
@@ -5527,7 +5591,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 148,
+            funcId: 149,
             port: port_,
           );
         },
@@ -5565,7 +5629,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 149,
+            funcId: 150,
           )!;
         },
         codec: SseCodec(
@@ -5599,7 +5663,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 150,
+            funcId: 151,
             port: port_,
           );
         },
@@ -5636,7 +5700,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 151,
+            funcId: 152,
             port: port_,
           );
         },
@@ -5668,7 +5732,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 152,
+            funcId: 153,
           )!;
         },
         codec: SseCodec(
@@ -5705,7 +5769,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 153,
+            funcId: 154,
           )!;
         },
         codec: SseCodec(
@@ -5739,7 +5803,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 154,
+            funcId: 155,
           )!;
         },
         codec: SseCodec(
@@ -5773,7 +5837,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 155,
+            funcId: 156,
           )!;
         },
         codec: SseCodec(
@@ -5810,7 +5874,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 156,
+            funcId: 157,
             port: port_,
           );
         },
@@ -5849,7 +5913,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 157,
+            funcId: 158,
           )!;
         },
         codec: SseCodec(
@@ -5883,7 +5947,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 158,
+            funcId: 159,
           )!;
         },
         codec: SseCodec(
@@ -6262,6 +6326,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ImportBlockReasonView dco_decode_box_autoadd_import_block_reason_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_import_block_reason_view(raw);
+  }
+
+  @protected
+  ImportDestinationView dco_decode_box_autoadd_import_destination_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_import_destination_view(raw);
+  }
+
+  @protected
   ImportPreviewView dco_decode_box_autoadd_import_preview_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_import_preview_view(raw);
@@ -6470,6 +6550,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_unavailable_reason_view(raw);
+  }
+
+  @protected
+  UnimportableReasonView dco_decode_box_autoadd_unimportable_reason_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_unimportable_reason_view(raw);
   }
 
   @protected
@@ -7230,6 +7318,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ExportAuditView dco_decode_export_audit_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ExportAuditView(
+      exportableEntries: dco_decode_u_64(arr[0]),
+      omittedPasskeys: dco_decode_u_64(arr[1]),
+      omittedAttachments: dco_decode_u_64(arr[2]),
+      omittedExtendedEntries: dco_decode_u_64(arr[3]),
+      warningText: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
   ExportFormatView dco_decode_export_format_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return ExportFormatView.values[raw as int];
@@ -7245,6 +7348,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
+  }
+
+  @protected
+  FieldAnomalyView dco_decode_field_anomaly_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return FieldAnomalyView(
+      recordLabel: dco_decode_String(arr[0]),
+      detail: dco_decode_String(arr[1]),
+      formatted: dco_decode_String(arr[2]),
+    );
   }
 
   @protected
@@ -7420,6 +7536,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ImportBlockReasonView dco_decode_import_block_reason_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ImportBlockReasonView.values[raw as int];
+  }
+
+  @protected
   ImportCommitOutcomeView dco_decode_import_commit_outcome_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -7438,9 +7560,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ImportFormatView dco_decode_import_format_view(dynamic raw) {
+  ImportDestinationView dco_decode_import_destination_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return ImportFormatView.values[raw as int];
+    switch (raw[0]) {
+      case 0:
+        return ImportDestinationView_NewGroup(name: dco_decode_String(raw[1]));
+      case 1:
+        return ImportDestinationView_ExistingHierarchy();
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -7454,20 +7583,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         return ImportPhaseView_Reading();
       case 3:
-        return ImportPhaseView_NeedsCredentials(
-          fileName: dco_decode_opt_String(raw[1]),
-          hasKeyFile: dco_decode_bool(raw[2]),
-          keyFileName: dco_decode_opt_String(raw[3]),
-          error: dco_decode_opt_box_autoadd_transfer_failure_view(raw[4]),
+        return ImportPhaseView_Staged(
+          preview: dco_decode_box_autoadd_import_preview_view(raw[1]),
         );
       case 4:
-        return ImportPhaseView_Ready(
-          fileName: dco_decode_opt_String(raw[1]),
-          preview: dco_decode_box_autoadd_import_preview_view(raw[2]),
-          targetGroupName: dco_decode_String(raw[3]),
-        );
-      case 5:
         return ImportPhaseView_Saving();
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  ImportPickOutcomeView dco_decode_import_pick_outcome_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return ImportPickOutcomeView_Staged(
+          preview: dco_decode_box_autoadd_import_preview_view(raw[1]),
+        );
+      case 1:
+        return ImportPickOutcomeView_Cancelled();
+      case 2:
+        return ImportPickOutcomeView_Failed(
+          error: dco_decode_box_autoadd_transfer_failure_view(raw[1]),
+        );
       default:
         throw Exception("unreachable");
     }
@@ -7477,37 +7616,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ImportPreviewView dco_decode_import_preview_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return ImportPreviewView(
-      format: dco_decode_import_format_view(arr[0]),
-      hint: dco_decode_import_source_hint_view(arr[1]),
-      entryCount: dco_decode_u_64(arr[2]),
-      groupCount: dco_decode_u_64(arr[3]),
-      attachmentCount: dco_decode_u_64(arr[4]),
-      skippedRows: dco_decode_u_64(arr[5]),
+      fileName: dco_decode_String(arr[0]),
+      isCsv: dco_decode_bool(arr[1]),
+      csvHasHeader: dco_decode_bool(arr[2]),
+      mappingModified: dco_decode_bool(arr[3]),
+      slots: dco_decode_list_import_slot_view(arr[4]),
+      destination: dco_decode_import_destination_view(arr[5]),
+      defaultNewGroupName: dco_decode_String(arr[6]),
+      skipExactDuplicates: dco_decode_bool(arr[7]),
+      duplicateCount: dco_decode_u_64(arr[8]),
+      importableEntries: dco_decode_u_64(arr[9]),
+      importableAttachments: dco_decode_u_64(arr[10]),
+      noFieldsSelected: dco_decode_bool(arr[11]),
+      anomalies: dco_decode_list_field_anomaly_view(arr[12]),
     );
   }
 
   @protected
-  ImportSourceHintView dco_decode_import_source_hint_view(dynamic raw) {
+  ImportSlotView dco_decode_import_slot_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return ImportSourceHintView.values[raw as int];
-  }
-
-  @protected
-  ImportStepOutcomeView dco_decode_import_step_outcome_view(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return ImportStepOutcomeView_Changed();
-      case 1:
-        return ImportStepOutcomeView_Failed(
-          error: dco_decode_box_autoadd_transfer_failure_view(raw[1]),
-        );
-      default:
-        throw Exception("unreachable");
-    }
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return ImportSlotView(
+      slotId: dco_decode_u_32(arr[0]),
+      label: dco_decode_String(arr[1]),
+      sample: dco_decode_opt_String(arr[2]),
+      target: dco_decode_target_slot_view(arr[3]),
+      defaultTarget: dco_decode_target_slot_view(arr[4]),
+      allowedTargets: dco_decode_list_target_slot_view(arr[5]),
+      unimportable: dco_decode_opt_box_autoadd_unimportable_reason_view(arr[6]),
+    );
   }
 
   @protected
@@ -7632,6 +7774,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FieldAnomalyView> dco_decode_list_field_anomaly_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_field_anomaly_view).toList();
+  }
+
+  @protected
   List<FieldViewDto> dco_decode_list_field_view_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_field_view_dto).toList();
@@ -7647,6 +7795,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<GroupNodeView> dco_decode_list_group_node_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_group_node_view).toList();
+  }
+
+  @protected
+  List<ImportSlotView> dco_decode_list_import_slot_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_import_slot_view).toList();
   }
 
   @protected
@@ -7711,6 +7865,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return (raw as List<dynamic>)
         .map(dco_decode_system_autofill_candidate_view)
         .toList();
+  }
+
+  @protected
+  List<TargetSlotView> dco_decode_list_target_slot_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_target_slot_view).toList();
   }
 
   @protected
@@ -7959,6 +8119,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ImportBlockReasonView? dco_decode_opt_box_autoadd_import_block_reason_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_import_block_reason_view(raw);
+  }
+
+  @protected
   MenuItemActionView? dco_decode_opt_box_autoadd_menu_item_action_view(
     dynamic raw,
   ) {
@@ -8076,16 +8246,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  TransferFailureView? dco_decode_opt_box_autoadd_transfer_failure_view(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null
-        ? null
-        : dco_decode_box_autoadd_transfer_failure_view(raw);
-  }
-
-  @protected
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_16(raw);
@@ -8127,6 +8287,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return raw == null
         ? null
         : dco_decode_box_autoadd_unavailable_reason_view(raw);
+  }
+
+  @protected
+  UnimportableReasonView? dco_decode_opt_box_autoadd_unimportable_reason_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_unimportable_reason_view(raw);
   }
 
   @protected
@@ -8948,6 +9118,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TargetSlotView dco_decode_target_slot_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TargetSlotView.values[raw as int];
+  }
+
+  @protected
   TemplateFieldKindView dco_decode_template_field_kind_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return TemplateFieldKindView.values[raw as int];
@@ -9049,14 +9225,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TransferStatusView dco_decode_transfer_status_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return TransferStatusView(
       importPhase: dco_decode_import_phase_view(arr[0]),
       exportPhase: dco_decode_export_phase_view(arr[1]),
-      canImport: dco_decode_bool(arr[2]),
-      canExport: dco_decode_bool(arr[3]),
-      exportBusy: dco_decode_bool(arr[4]),
+      importBlock: dco_decode_opt_box_autoadd_import_block_reason_view(arr[2]),
+      canImport: dco_decode_bool(arr[3]),
+      canExport: dco_decode_bool(arr[4]),
+      exportBusy: dco_decode_bool(arr[5]),
+      csvExportAudit: dco_decode_export_audit_view(arr[6]),
     );
   }
 
@@ -9118,6 +9296,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UnavailableReasonView dco_decode_unavailable_reason_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return UnavailableReasonView.values[raw as int];
+  }
+
+  @protected
+  UnimportableReasonView dco_decode_unimportable_reason_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return UnimportableReasonView_PasskeyMissingPrivateKey(
+          count: dco_decode_u_64(raw[1]),
+        );
+      case 1:
+        return UnimportableReasonView_AttachmentNotBundled(
+          count: dco_decode_u_64(raw[1]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -9928,6 +10123,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ImportBlockReasonView sse_decode_box_autoadd_import_block_reason_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_import_block_reason_view(deserializer));
+  }
+
+  @protected
+  ImportDestinationView sse_decode_box_autoadd_import_destination_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_import_destination_view(deserializer));
+  }
+
+  @protected
   ImportPreviewView sse_decode_box_autoadd_import_preview_view(
     SseDeserializer deserializer,
   ) {
@@ -10158,6 +10369,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_unavailable_reason_view(deserializer));
+  }
+
+  @protected
+  UnimportableReasonView sse_decode_box_autoadd_unimportable_reason_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_unimportable_reason_view(deserializer));
   }
 
   @protected
@@ -11099,6 +11318,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ExportAuditView sse_decode_export_audit_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_exportableEntries = sse_decode_u_64(deserializer);
+    var var_omittedPasskeys = sse_decode_u_64(deserializer);
+    var var_omittedAttachments = sse_decode_u_64(deserializer);
+    var var_omittedExtendedEntries = sse_decode_u_64(deserializer);
+    var var_warningText = sse_decode_String(deserializer);
+    return ExportAuditView(
+      exportableEntries: var_exportableEntries,
+      omittedPasskeys: var_omittedPasskeys,
+      omittedAttachments: var_omittedAttachments,
+      omittedExtendedEntries: var_omittedExtendedEntries,
+      warningText: var_warningText,
+    );
+  }
+
+  @protected
   ExportFormatView sse_decode_export_format_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -11116,6 +11352,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  FieldAnomalyView sse_decode_field_anomaly_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_recordLabel = sse_decode_String(deserializer);
+    var var_detail = sse_decode_String(deserializer);
+    var var_formatted = sse_decode_String(deserializer);
+    return FieldAnomalyView(
+      recordLabel: var_recordLabel,
+      detail: var_detail,
+      formatted: var_formatted,
+    );
   }
 
   @protected
@@ -11324,6 +11573,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ImportBlockReasonView sse_decode_import_block_reason_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ImportBlockReasonView.values[inner];
+  }
+
+  @protected
   ImportCommitOutcomeView sse_decode_import_commit_outcome_view(
     SseDeserializer deserializer,
   ) {
@@ -11347,10 +11605,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ImportFormatView sse_decode_import_format_view(SseDeserializer deserializer) {
+  ImportDestinationView sse_decode_import_destination_view(
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return ImportFormatView.values[inner];
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_name = sse_decode_String(deserializer);
+        return ImportDestinationView_NewGroup(name: var_name);
+      case 1:
+        return ImportDestinationView_ExistingHierarchy();
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -11366,31 +11635,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         return ImportPhaseView_Reading();
       case 3:
-        var var_fileName = sse_decode_opt_String(deserializer);
-        var var_hasKeyFile = sse_decode_bool(deserializer);
-        var var_keyFileName = sse_decode_opt_String(deserializer);
-        var var_error = sse_decode_opt_box_autoadd_transfer_failure_view(
-          deserializer,
-        );
-        return ImportPhaseView_NeedsCredentials(
-          fileName: var_fileName,
-          hasKeyFile: var_hasKeyFile,
-          keyFileName: var_keyFileName,
-          error: var_error,
-        );
-      case 4:
-        var var_fileName = sse_decode_opt_String(deserializer);
         var var_preview = sse_decode_box_autoadd_import_preview_view(
           deserializer,
         );
-        var var_targetGroupName = sse_decode_String(deserializer);
-        return ImportPhaseView_Ready(
-          fileName: var_fileName,
-          preview: var_preview,
-          targetGroupName: var_targetGroupName,
-        );
-      case 5:
+        return ImportPhaseView_Staged(preview: var_preview);
+      case 4:
         return ImportPhaseView_Saving();
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  ImportPickOutcomeView sse_decode_import_pick_outcome_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_preview = sse_decode_box_autoadd_import_preview_view(
+          deserializer,
+        );
+        return ImportPickOutcomeView_Staged(preview: var_preview);
+      case 1:
+        return ImportPickOutcomeView_Cancelled();
+      case 2:
+        var var_error = sse_decode_box_autoadd_transfer_failure_view(
+          deserializer,
+        );
+        return ImportPickOutcomeView_Failed(error: var_error);
       default:
         throw UnimplementedError('');
     }
@@ -11401,49 +11676,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_format = sse_decode_import_format_view(deserializer);
-    var var_hint = sse_decode_import_source_hint_view(deserializer);
-    var var_entryCount = sse_decode_u_64(deserializer);
-    var var_groupCount = sse_decode_u_64(deserializer);
-    var var_attachmentCount = sse_decode_u_64(deserializer);
-    var var_skippedRows = sse_decode_u_64(deserializer);
+    var var_fileName = sse_decode_String(deserializer);
+    var var_isCsv = sse_decode_bool(deserializer);
+    var var_csvHasHeader = sse_decode_bool(deserializer);
+    var var_mappingModified = sse_decode_bool(deserializer);
+    var var_slots = sse_decode_list_import_slot_view(deserializer);
+    var var_destination = sse_decode_import_destination_view(deserializer);
+    var var_defaultNewGroupName = sse_decode_String(deserializer);
+    var var_skipExactDuplicates = sse_decode_bool(deserializer);
+    var var_duplicateCount = sse_decode_u_64(deserializer);
+    var var_importableEntries = sse_decode_u_64(deserializer);
+    var var_importableAttachments = sse_decode_u_64(deserializer);
+    var var_noFieldsSelected = sse_decode_bool(deserializer);
+    var var_anomalies = sse_decode_list_field_anomaly_view(deserializer);
     return ImportPreviewView(
-      format: var_format,
-      hint: var_hint,
-      entryCount: var_entryCount,
-      groupCount: var_groupCount,
-      attachmentCount: var_attachmentCount,
-      skippedRows: var_skippedRows,
+      fileName: var_fileName,
+      isCsv: var_isCsv,
+      csvHasHeader: var_csvHasHeader,
+      mappingModified: var_mappingModified,
+      slots: var_slots,
+      destination: var_destination,
+      defaultNewGroupName: var_defaultNewGroupName,
+      skipExactDuplicates: var_skipExactDuplicates,
+      duplicateCount: var_duplicateCount,
+      importableEntries: var_importableEntries,
+      importableAttachments: var_importableAttachments,
+      noFieldsSelected: var_noFieldsSelected,
+      anomalies: var_anomalies,
     );
   }
 
   @protected
-  ImportSourceHintView sse_decode_import_source_hint_view(
-    SseDeserializer deserializer,
-  ) {
+  ImportSlotView sse_decode_import_slot_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_32(deserializer);
-    return ImportSourceHintView.values[inner];
-  }
-
-  @protected
-  ImportStepOutcomeView sse_decode_import_step_outcome_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        return ImportStepOutcomeView_Changed();
-      case 1:
-        var var_error = sse_decode_box_autoadd_transfer_failure_view(
-          deserializer,
-        );
-        return ImportStepOutcomeView_Failed(error: var_error);
-      default:
-        throw UnimplementedError('');
-    }
+    var var_slotId = sse_decode_u_32(deserializer);
+    var var_label = sse_decode_String(deserializer);
+    var var_sample = sse_decode_opt_String(deserializer);
+    var var_target = sse_decode_target_slot_view(deserializer);
+    var var_defaultTarget = sse_decode_target_slot_view(deserializer);
+    var var_allowedTargets = sse_decode_list_target_slot_view(deserializer);
+    var var_unimportable = sse_decode_opt_box_autoadd_unimportable_reason_view(
+      deserializer,
+    );
+    return ImportSlotView(
+      slotId: var_slotId,
+      label: var_label,
+      sample: var_sample,
+      target: var_target,
+      defaultTarget: var_defaultTarget,
+      allowedTargets: var_allowedTargets,
+      unimportable: var_unimportable,
+    );
   }
 
   @protected
@@ -11646,6 +11929,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<FieldAnomalyView> sse_decode_list_field_anomaly_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FieldAnomalyView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_field_anomaly_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<FieldViewDto> sse_decode_list_field_view_dto(
     SseDeserializer deserializer,
   ) {
@@ -11683,6 +11980,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <GroupNodeView>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_group_node_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ImportSlotView> sse_decode_list_import_slot_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ImportSlotView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_import_slot_view(deserializer));
     }
     return ans_;
   }
@@ -11786,6 +12097,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <SystemAutofillCandidateView>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_system_autofill_candidate_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TargetSlotView> sse_decode_list_target_slot_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TargetSlotView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_target_slot_view(deserializer));
     }
     return ans_;
   }
@@ -12167,6 +12492,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ImportBlockReasonView? sse_decode_opt_box_autoadd_import_block_reason_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_import_block_reason_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   MenuItemActionView? sse_decode_opt_box_autoadd_menu_item_action_view(
     SseDeserializer deserializer,
   ) {
@@ -12339,19 +12677,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  TransferFailureView? sse_decode_opt_box_autoadd_transfer_failure_view(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_transfer_failure_view(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
   int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -12416,6 +12741,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_unavailable_reason_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  UnimportableReasonView? sse_decode_opt_box_autoadd_unimportable_reason_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_unimportable_reason_view(deserializer));
     } else {
       return null;
     }
@@ -13472,6 +13810,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TargetSlotView sse_decode_target_slot_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TargetSlotView.values[inner];
+  }
+
+  @protected
   TemplateFieldKindView sse_decode_template_field_kind_view(
     SseDeserializer deserializer,
   ) {
@@ -13606,15 +13951,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_importPhase = sse_decode_import_phase_view(deserializer);
     var var_exportPhase = sse_decode_export_phase_view(deserializer);
+    var var_importBlock = sse_decode_opt_box_autoadd_import_block_reason_view(
+      deserializer,
+    );
     var var_canImport = sse_decode_bool(deserializer);
     var var_canExport = sse_decode_bool(deserializer);
     var var_exportBusy = sse_decode_bool(deserializer);
+    var var_csvExportAudit = sse_decode_export_audit_view(deserializer);
     return TransferStatusView(
       importPhase: var_importPhase,
       exportPhase: var_exportPhase,
+      importBlock: var_importBlock,
       canImport: var_canImport,
       canExport: var_canExport,
       exportBusy: var_exportBusy,
+      csvExportAudit: var_csvExportAudit,
     );
   }
 
@@ -13698,6 +14049,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return UnavailableReasonView.values[inner];
+  }
+
+  @protected
+  UnimportableReasonView sse_decode_unimportable_reason_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_count = sse_decode_u_64(deserializer);
+        return UnimportableReasonView_PasskeyMissingPrivateKey(
+          count: var_count,
+        );
+      case 1:
+        var var_count = sse_decode_u_64(deserializer);
+        return UnimportableReasonView_AttachmentNotBundled(count: var_count);
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -14628,6 +15000,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_import_block_reason_view(
+    ImportBlockReasonView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_import_block_reason_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_import_destination_view(
+    ImportDestinationView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_import_destination_view(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_import_preview_view(
     ImportPreviewView self,
     SseSerializer serializer,
@@ -14883,6 +15273,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_unavailable_reason_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_unimportable_reason_view(
+    UnimportableReasonView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_unimportable_reason_view(self, serializer);
   }
 
   @protected
@@ -15687,6 +16086,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_export_audit_view(
+    ExportAuditView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.exportableEntries, serializer);
+    sse_encode_u_64(self.omittedPasskeys, serializer);
+    sse_encode_u_64(self.omittedAttachments, serializer);
+    sse_encode_u_64(self.omittedExtendedEntries, serializer);
+    sse_encode_String(self.warningText, serializer);
+  }
+
+  @protected
   void sse_encode_export_format_view(
     ExportFormatView self,
     SseSerializer serializer,
@@ -15708,6 +16120,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_field_anomaly_view(
+    FieldAnomalyView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.recordLabel, serializer);
+    sse_encode_String(self.detail, serializer);
+    sse_encode_String(self.formatted, serializer);
   }
 
   @protected
@@ -15886,6 +16309,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_import_block_reason_view(
+    ImportBlockReasonView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_import_commit_outcome_view(
     ImportCommitOutcomeView self,
     SseSerializer serializer,
@@ -15906,12 +16338,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_import_format_view(
-    ImportFormatView self,
+  void sse_encode_import_destination_view(
+    ImportDestinationView self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
+    switch (self) {
+      case ImportDestinationView_NewGroup(name: final name):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(name, serializer);
+      case ImportDestinationView_ExistingHierarchy():
+        sse_encode_i_32(1, serializer);
+    }
   }
 
   @protected
@@ -15927,28 +16365,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(1, serializer);
       case ImportPhaseView_Reading():
         sse_encode_i_32(2, serializer);
-      case ImportPhaseView_NeedsCredentials(
-        fileName: final fileName,
-        hasKeyFile: final hasKeyFile,
-        keyFileName: final keyFileName,
-        error: final error,
-      ):
+      case ImportPhaseView_Staged(preview: final preview):
         sse_encode_i_32(3, serializer);
-        sse_encode_opt_String(fileName, serializer);
-        sse_encode_bool(hasKeyFile, serializer);
-        sse_encode_opt_String(keyFileName, serializer);
-        sse_encode_opt_box_autoadd_transfer_failure_view(error, serializer);
-      case ImportPhaseView_Ready(
-        fileName: final fileName,
-        preview: final preview,
-        targetGroupName: final targetGroupName,
-      ):
-        sse_encode_i_32(4, serializer);
-        sse_encode_opt_String(fileName, serializer);
         sse_encode_box_autoadd_import_preview_view(preview, serializer);
-        sse_encode_String(targetGroupName, serializer);
       case ImportPhaseView_Saving():
-        sse_encode_i_32(5, serializer);
+        sse_encode_i_32(4, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_import_pick_outcome_view(
+    ImportPickOutcomeView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case ImportPickOutcomeView_Staged(preview: final preview):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_import_preview_view(preview, serializer);
+      case ImportPickOutcomeView_Cancelled():
+        sse_encode_i_32(1, serializer);
+      case ImportPickOutcomeView_Failed(error: final error):
+        sse_encode_i_32(2, serializer);
+        sse_encode_box_autoadd_transfer_failure_view(error, serializer);
     }
   }
 
@@ -15958,36 +16397,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_import_format_view(self.format, serializer);
-    sse_encode_import_source_hint_view(self.hint, serializer);
-    sse_encode_u_64(self.entryCount, serializer);
-    sse_encode_u_64(self.groupCount, serializer);
-    sse_encode_u_64(self.attachmentCount, serializer);
-    sse_encode_u_64(self.skippedRows, serializer);
+    sse_encode_String(self.fileName, serializer);
+    sse_encode_bool(self.isCsv, serializer);
+    sse_encode_bool(self.csvHasHeader, serializer);
+    sse_encode_bool(self.mappingModified, serializer);
+    sse_encode_list_import_slot_view(self.slots, serializer);
+    sse_encode_import_destination_view(self.destination, serializer);
+    sse_encode_String(self.defaultNewGroupName, serializer);
+    sse_encode_bool(self.skipExactDuplicates, serializer);
+    sse_encode_u_64(self.duplicateCount, serializer);
+    sse_encode_u_64(self.importableEntries, serializer);
+    sse_encode_u_64(self.importableAttachments, serializer);
+    sse_encode_bool(self.noFieldsSelected, serializer);
+    sse_encode_list_field_anomaly_view(self.anomalies, serializer);
   }
 
   @protected
-  void sse_encode_import_source_hint_view(
-    ImportSourceHintView self,
+  void sse_encode_import_slot_view(
+    ImportSlotView self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_import_step_outcome_view(
-    ImportStepOutcomeView self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case ImportStepOutcomeView_Changed():
-        sse_encode_i_32(0, serializer);
-      case ImportStepOutcomeView_Failed(error: final error):
-        sse_encode_i_32(1, serializer);
-        sse_encode_box_autoadd_transfer_failure_view(error, serializer);
-    }
+    sse_encode_u_32(self.slotId, serializer);
+    sse_encode_String(self.label, serializer);
+    sse_encode_opt_String(self.sample, serializer);
+    sse_encode_target_slot_view(self.target, serializer);
+    sse_encode_target_slot_view(self.defaultTarget, serializer);
+    sse_encode_list_target_slot_view(self.allowedTargets, serializer);
+    sse_encode_opt_box_autoadd_unimportable_reason_view(
+      self.unimportable,
+      serializer,
+    );
   }
 
   @protected
@@ -16150,6 +16590,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_field_anomaly_view(
+    List<FieldAnomalyView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_field_anomaly_view(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_field_view_dto(
     List<FieldViewDto> self,
     SseSerializer serializer,
@@ -16182,6 +16634,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_group_node_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_import_slot_view(
+    List<ImportSlotView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_import_slot_view(item, serializer);
     }
   }
 
@@ -16276,6 +16740,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_system_autofill_candidate_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_target_slot_view(
+    List<TargetSlotView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_target_slot_view(item, serializer);
     }
   }
 
@@ -16639,6 +17115,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_import_block_reason_view(
+    ImportBlockReasonView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_import_block_reason_view(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_menu_item_action_view(
     MenuItemActionView? self,
     SseSerializer serializer,
@@ -16811,19 +17300,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_transfer_failure_view(
-    TransferFailureView? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_transfer_failure_view(self, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -16886,6 +17362,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_unavailable_reason_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_unimportable_reason_view(
+    UnimportableReasonView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_unimportable_reason_view(self, serializer);
     }
   }
 
@@ -17760,6 +18249,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_target_slot_view(
+    TargetSlotView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_template_field_kind_view(
     TemplateFieldKindView self,
     SseSerializer serializer,
@@ -17873,9 +18371,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_import_phase_view(self.importPhase, serializer);
     sse_encode_export_phase_view(self.exportPhase, serializer);
+    sse_encode_opt_box_autoadd_import_block_reason_view(
+      self.importBlock,
+      serializer,
+    );
     sse_encode_bool(self.canImport, serializer);
     sse_encode_bool(self.canExport, serializer);
     sse_encode_bool(self.exportBusy, serializer);
+    sse_encode_export_audit_view(self.csvExportAudit, serializer);
   }
 
   @protected
@@ -17951,6 +18454,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_unimportable_reason_view(
+    UnimportableReasonView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case UnimportableReasonView_PasskeyMissingPrivateKey(count: final count):
+        sse_encode_i_32(0, serializer);
+        sse_encode_u_64(count, serializer);
+      case UnimportableReasonView_AttachmentNotBundled(count: final count):
+        sse_encode_i_32(1, serializer);
+        sse_encode_u_64(count, serializer);
+    }
   }
 
   @protected

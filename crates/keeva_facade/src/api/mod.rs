@@ -28,7 +28,7 @@
 //!   `menu_snapshot`, `menu_execute`, `autofill_cancel_web_passkey_create`,
 //!   `report_activity`, `workspace_open_website`,
 //!   `workspace_cancel_draft_totp_setup`,
-//!   `workspace_clear_credential_key_file`, `workspace_import_{clear_key_file,cancel}`.
+//!   `workspace_clear_credential_key_file`, `workspace_import_cancel`.
 
 pub mod access;
 pub mod autofill;

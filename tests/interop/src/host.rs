@@ -41,7 +41,7 @@ impl<'a> TempVaultHost<'a> {
         self.drive_with_picks(reply, &[])
     }
 
-    fn drive_with_picks(&mut self, reply: Reply, picks: &[&str]) -> Vec<Event> {
+    pub fn drive_with_picks(&mut self, reply: Reply, picks: &[&str]) -> Vec<Event> {
         let mut picks = picks.iter().copied();
         let mut queue = VecDeque::from([reply]);
         let mut events = Vec::new();

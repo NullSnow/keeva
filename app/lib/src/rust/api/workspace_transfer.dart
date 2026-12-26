@@ -12,37 +12,53 @@ import 'session_views.dart';
 import 'workspace_save.dart';
 part 'workspace_transfer.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `import_commit_outcome_from_events`, `import_step_outcome_from_events`, `vault_export_outcome_from_events`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `import_commit_outcome_from_events`, `import_pick_outcome`, `vault_export_outcome_from_events`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 TransferStatusView workspaceTransferStatus({required String session}) => RustLib
     .instance
     .api
     .crateApiWorkspaceTransferWorkspaceTransferStatus(session: session);
 
-Future<ImportStepOutcomeView> workspaceImportPickFile({
+Future<ImportPickOutcomeView> workspaceImportPickFile({
   required String session,
 }) => RustLib.instance.api.crateApiWorkspaceTransferWorkspaceImportPickFile(
   session: session,
 );
 
-Future<ImportStepOutcomeView> workspaceImportPickKeyFile({
+Future<ImportPreviewView> workspaceImportSetSlotTarget({
   required String session,
-}) => RustLib.instance.api.crateApiWorkspaceTransferWorkspaceImportPickKeyFile(
-  session: session,
-);
+  required int slotId,
+  required TargetSlotView target,
+}) =>
+    RustLib.instance.api.crateApiWorkspaceTransferWorkspaceImportSetSlotTarget(
+      session: session,
+      slotId: slotId,
+      target: target,
+    );
 
-void workspaceImportClearKeyFile({required String session}) => RustLib
-    .instance
-    .api
-    .crateApiWorkspaceTransferWorkspaceImportClearKeyFile(session: session);
-
-Future<ImportStepOutcomeView> workspaceImportUnlockKdbx({
+Future<ImportPreviewView> workspaceImportResetMappings({
   required String session,
-  required String password,
-}) => RustLib.instance.api.crateApiWorkspaceTransferWorkspaceImportUnlockKdbx(
+}) => RustLib.instance.api
+    .crateApiWorkspaceTransferWorkspaceImportResetMappings(session: session);
+
+Future<ImportPreviewView> workspaceImportSetCsvHasHeader({
+  required String session,
+  required bool hasHeader,
+}) => RustLib.instance.api
+    .crateApiWorkspaceTransferWorkspaceImportSetCsvHasHeader(
+      session: session,
+      hasHeader: hasHeader,
+    );
+
+Future<ImportPreviewView> workspaceImportSetOptions({
+  required String session,
+  required ImportDestinationView destination,
+  required bool skipExactDuplicates,
+}) => RustLib.instance.api.crateApiWorkspaceTransferWorkspaceImportSetOptions(
   session: session,
-  password: password,
+  destination: destination,
+  skipExactDuplicates: skipExactDuplicates,
 );
 
 void workspaceImportCancel({required String session}) => RustLib.instance.api
@@ -50,8 +66,10 @@ void workspaceImportCancel({required String session}) => RustLib.instance.api
 
 Future<ImportCommitOutcomeView> workspaceCommitImport({
   required String session,
+  String? groupNameOverride,
 }) => RustLib.instance.api.crateApiWorkspaceTransferWorkspaceCommitImport(
   session: session,
+  groupNameOverride: groupNameOverride,
 );
 
 Future<VaultExportOutcomeView> workspaceExportVault({
@@ -64,9 +82,76 @@ Future<VaultExportOutcomeView> workspaceExportVault({
   currentPassword: currentPassword,
 );
 
+class ExportAuditView {
+  final BigInt exportableEntries;
+  final BigInt omittedPasskeys;
+  final BigInt omittedAttachments;
+  final BigInt omittedExtendedEntries;
+  final String warningText;
+
+  const ExportAuditView({
+    required this.exportableEntries,
+    required this.omittedPasskeys,
+    required this.omittedAttachments,
+    required this.omittedExtendedEntries,
+    required this.warningText,
+  });
+
+  @override
+  int get hashCode =>
+      exportableEntries.hashCode ^
+      omittedPasskeys.hashCode ^
+      omittedAttachments.hashCode ^
+      omittedExtendedEntries.hashCode ^
+      warningText.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExportAuditView &&
+          runtimeType == other.runtimeType &&
+          exportableEntries == other.exportableEntries &&
+          omittedPasskeys == other.omittedPasskeys &&
+          omittedAttachments == other.omittedAttachments &&
+          omittedExtendedEntries == other.omittedExtendedEntries &&
+          warningText == other.warningText;
+}
+
 enum ExportFormatView { kdbx, csv }
 
 enum ExportPhaseView { idle, choosing, preparing, writing }
+
+class FieldAnomalyView {
+  final String recordLabel;
+  final String detail;
+  final String formatted;
+
+  const FieldAnomalyView({
+    required this.recordLabel,
+    required this.detail,
+    required this.formatted,
+  });
+
+  @override
+  int get hashCode =>
+      recordLabel.hashCode ^ detail.hashCode ^ formatted.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FieldAnomalyView &&
+          runtimeType == other.runtimeType &&
+          recordLabel == other.recordLabel &&
+          detail == other.detail &&
+          formatted == other.formatted;
+}
+
+enum ImportBlockReasonView {
+  readOnly,
+  saveConflict,
+  saveInProgress,
+  unsavedEntryDraft,
+}
 
 @freezed
 sealed class ImportCommitOutcomeView with _$ImportCommitOutcomeView {
@@ -81,7 +166,15 @@ sealed class ImportCommitOutcomeView with _$ImportCommitOutcomeView {
   }) = ImportCommitOutcomeView_Failed;
 }
 
-enum ImportFormatView { csv, bitwardenJson, kdbx }
+@freezed
+sealed class ImportDestinationView with _$ImportDestinationView {
+  const ImportDestinationView._();
+
+  const factory ImportDestinationView.newGroup({required String name}) =
+      ImportDestinationView_NewGroup;
+  const factory ImportDestinationView.existingHierarchy() =
+      ImportDestinationView_ExistingHierarchy;
+}
 
 @freezed
 sealed class ImportPhaseView with _$ImportPhaseView {
@@ -90,78 +183,152 @@ sealed class ImportPhaseView with _$ImportPhaseView {
   const factory ImportPhaseView.idle() = ImportPhaseView_Idle;
   const factory ImportPhaseView.choosing() = ImportPhaseView_Choosing;
   const factory ImportPhaseView.reading() = ImportPhaseView_Reading;
-  const factory ImportPhaseView.needsCredentials({
-    String? fileName,
-    required bool hasKeyFile,
-    String? keyFileName,
-    TransferFailureView? error,
-  }) = ImportPhaseView_NeedsCredentials;
-  const factory ImportPhaseView.ready({
-    String? fileName,
-    required ImportPreviewView preview,
-    required String targetGroupName,
-  }) = ImportPhaseView_Ready;
+  const factory ImportPhaseView.staged({required ImportPreviewView preview}) =
+      ImportPhaseView_Staged;
   const factory ImportPhaseView.saving() = ImportPhaseView_Saving;
 }
 
+@freezed
+sealed class ImportPickOutcomeView with _$ImportPickOutcomeView {
+  const ImportPickOutcomeView._();
+
+  const factory ImportPickOutcomeView.staged({
+    required ImportPreviewView preview,
+  }) = ImportPickOutcomeView_Staged;
+  const factory ImportPickOutcomeView.cancelled() =
+      ImportPickOutcomeView_Cancelled;
+  const factory ImportPickOutcomeView.failed({
+    required TransferFailureView error,
+  }) = ImportPickOutcomeView_Failed;
+}
+
 class ImportPreviewView {
-  final ImportFormatView format;
-  final ImportSourceHintView hint;
-  final BigInt entryCount;
-  final BigInt groupCount;
-  final BigInt attachmentCount;
-  final BigInt skippedRows;
+  final String fileName;
+  final bool isCsv;
+  final bool csvHasHeader;
+  final bool mappingModified;
+  final List<ImportSlotView> slots;
+  final ImportDestinationView destination;
+  final String defaultNewGroupName;
+  final bool skipExactDuplicates;
+  final BigInt duplicateCount;
+  final BigInt importableEntries;
+  final BigInt importableAttachments;
+  final bool noFieldsSelected;
+  final List<FieldAnomalyView> anomalies;
 
   const ImportPreviewView({
-    required this.format,
-    required this.hint,
-    required this.entryCount,
-    required this.groupCount,
-    required this.attachmentCount,
-    required this.skippedRows,
+    required this.fileName,
+    required this.isCsv,
+    required this.csvHasHeader,
+    required this.mappingModified,
+    required this.slots,
+    required this.destination,
+    required this.defaultNewGroupName,
+    required this.skipExactDuplicates,
+    required this.duplicateCount,
+    required this.importableEntries,
+    required this.importableAttachments,
+    required this.noFieldsSelected,
+    required this.anomalies,
   });
 
   @override
   int get hashCode =>
-      format.hashCode ^
-      hint.hashCode ^
-      entryCount.hashCode ^
-      groupCount.hashCode ^
-      attachmentCount.hashCode ^
-      skippedRows.hashCode;
+      fileName.hashCode ^
+      isCsv.hashCode ^
+      csvHasHeader.hashCode ^
+      mappingModified.hashCode ^
+      slots.hashCode ^
+      destination.hashCode ^
+      defaultNewGroupName.hashCode ^
+      skipExactDuplicates.hashCode ^
+      duplicateCount.hashCode ^
+      importableEntries.hashCode ^
+      importableAttachments.hashCode ^
+      noFieldsSelected.hashCode ^
+      anomalies.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ImportPreviewView &&
           runtimeType == other.runtimeType &&
-          format == other.format &&
-          hint == other.hint &&
-          entryCount == other.entryCount &&
-          groupCount == other.groupCount &&
-          attachmentCount == other.attachmentCount &&
-          skippedRows == other.skippedRows;
+          fileName == other.fileName &&
+          isCsv == other.isCsv &&
+          csvHasHeader == other.csvHasHeader &&
+          mappingModified == other.mappingModified &&
+          slots == other.slots &&
+          destination == other.destination &&
+          defaultNewGroupName == other.defaultNewGroupName &&
+          skipExactDuplicates == other.skipExactDuplicates &&
+          duplicateCount == other.duplicateCount &&
+          importableEntries == other.importableEntries &&
+          importableAttachments == other.importableAttachments &&
+          noFieldsSelected == other.noFieldsSelected &&
+          anomalies == other.anomalies;
 }
 
-enum ImportSourceHintView {
-  generic,
-  keePassXc,
-  bitwarden,
-  onePassword,
-  safari,
-  chrome,
-  firefox,
-  kdbx,
+class ImportSlotView {
+  final int slotId;
+  final String label;
+  final String? sample;
+  final TargetSlotView target;
+  final TargetSlotView defaultTarget;
+  final List<TargetSlotView> allowedTargets;
+  final UnimportableReasonView? unimportable;
+
+  const ImportSlotView({
+    required this.slotId,
+    required this.label,
+    this.sample,
+    required this.target,
+    required this.defaultTarget,
+    required this.allowedTargets,
+    this.unimportable,
+  });
+
+  @override
+  int get hashCode =>
+      slotId.hashCode ^
+      label.hashCode ^
+      sample.hashCode ^
+      target.hashCode ^
+      defaultTarget.hashCode ^
+      allowedTargets.hashCode ^
+      unimportable.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ImportSlotView &&
+          runtimeType == other.runtimeType &&
+          slotId == other.slotId &&
+          label == other.label &&
+          sample == other.sample &&
+          target == other.target &&
+          defaultTarget == other.defaultTarget &&
+          allowedTargets == other.allowedTargets &&
+          unimportable == other.unimportable;
 }
 
-@freezed
-sealed class ImportStepOutcomeView with _$ImportStepOutcomeView {
-  const ImportStepOutcomeView._();
-
-  const factory ImportStepOutcomeView.changed() = ImportStepOutcomeView_Changed;
-  const factory ImportStepOutcomeView.failed({
-    required TransferFailureView error,
-  }) = ImportStepOutcomeView_Failed;
+enum TargetSlotView {
+  title,
+  username,
+  password,
+  url,
+  totp,
+  groupPath,
+  notes,
+  tags,
+  bankCardFields,
+  identityFields,
+  serverFields,
+  passkeyBundle,
+  attachmentBundle,
+  customPlain,
+  customProtected,
+  ignore,
 }
 
 enum TransferApiErrorView {
@@ -169,23 +336,26 @@ enum TransferApiErrorView {
   busy,
   readOnly,
   saveBlocked,
+  unsavedDraft,
   notReady,
   wrongPassword,
+  invalidSlot,
   unsupported,
 }
 
 enum TransferErrorView {
-  unrecognizedFormat,
+  kdbxFileUseVaultOpen,
+  encryptedExportUnsupported,
   emptySource,
-  encryptedJsonUnsupported,
-  tooLarge,
-  tooManyItems,
+  unrecognizedFormat,
   corrupted,
   notUtf8,
+  tooLarge,
+  tooManyItems,
+  resourceLimit,
   wrongPassword,
   invalidKeyFile,
   unsupportedVersion,
-  resourceLimit,
   encodeFailed,
 }
 
@@ -202,25 +372,31 @@ sealed class TransferFailureView with _$TransferFailureView {
 class TransferStatusView {
   final ImportPhaseView importPhase;
   final ExportPhaseView exportPhase;
+  final ImportBlockReasonView? importBlock;
   final bool canImport;
   final bool canExport;
   final bool exportBusy;
+  final ExportAuditView csvExportAudit;
 
   const TransferStatusView({
     required this.importPhase,
     required this.exportPhase,
+    this.importBlock,
     required this.canImport,
     required this.canExport,
     required this.exportBusy,
+    required this.csvExportAudit,
   });
 
   @override
   int get hashCode =>
       importPhase.hashCode ^
       exportPhase.hashCode ^
+      importBlock.hashCode ^
       canImport.hashCode ^
       canExport.hashCode ^
-      exportBusy.hashCode;
+      exportBusy.hashCode ^
+      csvExportAudit.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -229,9 +405,23 @@ class TransferStatusView {
           runtimeType == other.runtimeType &&
           importPhase == other.importPhase &&
           exportPhase == other.exportPhase &&
+          importBlock == other.importBlock &&
           canImport == other.canImport &&
           canExport == other.canExport &&
-          exportBusy == other.exportBusy;
+          exportBusy == other.exportBusy &&
+          csvExportAudit == other.csvExportAudit;
+}
+
+@freezed
+sealed class UnimportableReasonView with _$UnimportableReasonView {
+  const UnimportableReasonView._();
+
+  const factory UnimportableReasonView.passkeyMissingPrivateKey({
+    required BigInt count,
+  }) = UnimportableReasonView_PasskeyMissingPrivateKey;
+  const factory UnimportableReasonView.attachmentNotBundled({
+    required BigInt count,
+  }) = UnimportableReasonView_AttachmentNotBundled;
 }
 
 @freezed

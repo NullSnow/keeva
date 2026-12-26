@@ -195,6 +195,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
+  ImportBlockReasonView dco_decode_box_autoadd_import_block_reason_view(
+    dynamic raw,
+  );
+
+  @protected
+  ImportDestinationView dco_decode_box_autoadd_import_destination_view(
+    dynamic raw,
+  );
+
+  @protected
   ImportPreviewView dco_decode_box_autoadd_import_preview_view(dynamic raw);
 
   @protected
@@ -304,6 +314,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnavailableReasonView dco_decode_box_autoadd_unavailable_reason_view(
+    dynamic raw,
+  );
+
+  @protected
+  UnimportableReasonView dco_decode_box_autoadd_unimportable_reason_view(
     dynamic raw,
   );
 
@@ -523,6 +538,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EntryTotpCodeView dco_decode_entry_totp_code_view(dynamic raw);
 
   @protected
+  ExportAuditView dco_decode_export_audit_view(dynamic raw);
+
+  @protected
   ExportFormatView dco_decode_export_format_view(dynamic raw);
 
   @protected
@@ -530,6 +548,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_64(dynamic raw);
+
+  @protected
+  FieldAnomalyView dco_decode_field_anomaly_view(dynamic raw);
 
   @protected
   FieldRoleView dco_decode_field_role_view(dynamic raw);
@@ -574,22 +595,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   IdleTimeoutView dco_decode_idle_timeout_view(dynamic raw);
 
   @protected
+  ImportBlockReasonView dco_decode_import_block_reason_view(dynamic raw);
+
+  @protected
   ImportCommitOutcomeView dco_decode_import_commit_outcome_view(dynamic raw);
 
   @protected
-  ImportFormatView dco_decode_import_format_view(dynamic raw);
+  ImportDestinationView dco_decode_import_destination_view(dynamic raw);
 
   @protected
   ImportPhaseView dco_decode_import_phase_view(dynamic raw);
 
   @protected
+  ImportPickOutcomeView dco_decode_import_pick_outcome_view(dynamic raw);
+
+  @protected
   ImportPreviewView dco_decode_import_preview_view(dynamic raw);
 
   @protected
-  ImportSourceHintView dco_decode_import_source_hint_view(dynamic raw);
-
-  @protected
-  ImportStepOutcomeView dco_decode_import_step_outcome_view(dynamic raw);
+  ImportSlotView dco_decode_import_slot_view(dynamic raw);
 
   @protected
   LibrarySettingsEditView dco_decode_library_settings_edit_view(dynamic raw);
@@ -639,6 +663,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<EntryTotpCodeView> dco_decode_list_entry_totp_code_view(dynamic raw);
 
   @protected
+  List<FieldAnomalyView> dco_decode_list_field_anomaly_view(dynamic raw);
+
+  @protected
   List<FieldViewDto> dco_decode_list_field_view_dto(dynamic raw);
 
   @protected
@@ -646,6 +673,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GroupNodeView> dco_decode_list_group_node_view(dynamic raw);
+
+  @protected
+  List<ImportSlotView> dco_decode_list_import_slot_view(dynamic raw);
 
   @protected
   List<PasskeyAssertCandidateView>
@@ -676,6 +706,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   List<SystemAutofillCandidateView>
   dco_decode_list_system_autofill_candidate_view(dynamic raw);
+
+  @protected
+  List<TargetSlotView> dco_decode_list_target_slot_view(dynamic raw);
 
   @protected
   List<VaultSummary> dco_decode_list_vault_summary(dynamic raw);
@@ -787,6 +820,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
+  ImportBlockReasonView? dco_decode_opt_box_autoadd_import_block_reason_view(
+    dynamic raw,
+  );
+
+  @protected
   MenuItemActionView? dco_decode_opt_box_autoadd_menu_item_action_view(
     dynamic raw,
   );
@@ -845,11 +883,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TotpCodeView? dco_decode_opt_box_autoadd_totp_code_view(dynamic raw);
 
   @protected
-  TransferFailureView? dco_decode_opt_box_autoadd_transfer_failure_view(
-    dynamic raw,
-  );
-
-  @protected
   int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
 
   @protected
@@ -868,6 +901,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnavailableReasonView? dco_decode_opt_box_autoadd_unavailable_reason_view(
+    dynamic raw,
+  );
+
+  @protected
+  UnimportableReasonView? dco_decode_opt_box_autoadd_unimportable_reason_view(
     dynamic raw,
   );
 
@@ -1099,6 +1137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SystemAutofillTargetView dco_decode_system_autofill_target_view(dynamic raw);
 
   @protected
+  TargetSlotView dco_decode_target_slot_view(dynamic raw);
+
+  @protected
   TemplateFieldKindView dco_decode_template_field_kind_view(dynamic raw);
 
   @protected
@@ -1148,6 +1189,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnavailableReasonView dco_decode_unavailable_reason_view(dynamic raw);
+
+  @protected
+  UnimportableReasonView dco_decode_unimportable_reason_view(dynamic raw);
 
   @protected
   void dco_decode_unit(dynamic raw);
@@ -1430,6 +1474,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
+  ImportBlockReasonView sse_decode_box_autoadd_import_block_reason_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ImportDestinationView sse_decode_box_autoadd_import_destination_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ImportPreviewView sse_decode_box_autoadd_import_preview_view(
     SseDeserializer deserializer,
   );
@@ -1569,6 +1623,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnavailableReasonView sse_decode_box_autoadd_unavailable_reason_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  UnimportableReasonView sse_decode_box_autoadd_unimportable_reason_view(
     SseDeserializer deserializer,
   );
 
@@ -1856,6 +1915,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ExportAuditView sse_decode_export_audit_view(SseDeserializer deserializer);
+
+  @protected
   ExportFormatView sse_decode_export_format_view(SseDeserializer deserializer);
 
   @protected
@@ -1863,6 +1925,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  FieldAnomalyView sse_decode_field_anomaly_view(SseDeserializer deserializer);
 
   @protected
   FieldRoleView sse_decode_field_role_view(SseDeserializer deserializer);
@@ -1917,15 +1982,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   IdleTimeoutView sse_decode_idle_timeout_view(SseDeserializer deserializer);
 
   @protected
+  ImportBlockReasonView sse_decode_import_block_reason_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ImportCommitOutcomeView sse_decode_import_commit_outcome_view(
     SseDeserializer deserializer,
   );
 
   @protected
-  ImportFormatView sse_decode_import_format_view(SseDeserializer deserializer);
+  ImportDestinationView sse_decode_import_destination_view(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ImportPhaseView sse_decode_import_phase_view(SseDeserializer deserializer);
+
+  @protected
+  ImportPickOutcomeView sse_decode_import_pick_outcome_view(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ImportPreviewView sse_decode_import_preview_view(
@@ -1933,14 +2010,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  ImportSourceHintView sse_decode_import_source_hint_view(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  ImportStepOutcomeView sse_decode_import_step_outcome_view(
-    SseDeserializer deserializer,
-  );
+  ImportSlotView sse_decode_import_slot_view(SseDeserializer deserializer);
 
   @protected
   LibrarySettingsEditView sse_decode_library_settings_edit_view(
@@ -2006,6 +2076,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<FieldAnomalyView> sse_decode_list_field_anomaly_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<FieldViewDto> sse_decode_list_field_view_dto(
     SseDeserializer deserializer,
   );
@@ -2017,6 +2092,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GroupNodeView> sse_decode_list_group_node_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ImportSlotView> sse_decode_list_import_slot_view(
     SseDeserializer deserializer,
   );
 
@@ -2055,6 +2135,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   List<SystemAutofillCandidateView>
   sse_decode_list_system_autofill_candidate_view(SseDeserializer deserializer);
+
+  @protected
+  List<TargetSlotView> sse_decode_list_target_slot_view(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<VaultSummary> sse_decode_list_vault_summary(
@@ -2190,6 +2275,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
+  ImportBlockReasonView? sse_decode_opt_box_autoadd_import_block_reason_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MenuItemActionView? sse_decode_opt_box_autoadd_menu_item_action_view(
     SseDeserializer deserializer,
   );
@@ -2256,11 +2346,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  TransferFailureView? sse_decode_opt_box_autoadd_transfer_failure_view(
-    SseDeserializer deserializer,
-  );
-
-  @protected
   int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
 
   @protected
@@ -2279,6 +2364,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnavailableReasonView? sse_decode_opt_box_autoadd_unavailable_reason_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  UnimportableReasonView? sse_decode_opt_box_autoadd_unimportable_reason_view(
     SseDeserializer deserializer,
   );
 
@@ -2588,6 +2678,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  TargetSlotView sse_decode_target_slot_view(SseDeserializer deserializer);
+
+  @protected
   TemplateFieldKindView sse_decode_template_field_kind_view(
     SseDeserializer deserializer,
   );
@@ -2655,6 +2748,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnavailableReasonView sse_decode_unavailable_reason_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  UnimportableReasonView sse_decode_unimportable_reason_view(
     SseDeserializer deserializer,
   );
 
@@ -3020,6 +3118,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_import_block_reason_view(
+    ImportBlockReasonView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_import_destination_view(
+    ImportDestinationView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_import_preview_view(
     ImportPreviewView self,
     SseSerializer serializer,
@@ -3184,6 +3294,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_unavailable_reason_view(
     UnavailableReasonView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_unimportable_reason_view(
+    UnimportableReasonView self,
     SseSerializer serializer,
   );
 
@@ -3554,6 +3670,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_export_audit_view(
+    ExportAuditView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_export_format_view(
     ExportFormatView self,
     SseSerializer serializer,
@@ -3567,6 +3689,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_field_anomaly_view(
+    FieldAnomalyView self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_field_role_view(FieldRoleView self, SseSerializer serializer);
@@ -3632,14 +3760,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_import_block_reason_view(
+    ImportBlockReasonView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_import_commit_outcome_view(
     ImportCommitOutcomeView self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_import_format_view(
-    ImportFormatView self,
+  void sse_encode_import_destination_view(
+    ImportDestinationView self,
     SseSerializer serializer,
   );
 
@@ -3650,20 +3784,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_import_pick_outcome_view(
+    ImportPickOutcomeView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_import_preview_view(
     ImportPreviewView self,
     SseSerializer serializer,
   );
 
   @protected
-  void sse_encode_import_source_hint_view(
-    ImportSourceHintView self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_import_step_outcome_view(
-    ImportStepOutcomeView self,
+  void sse_encode_import_slot_view(
+    ImportSlotView self,
     SseSerializer serializer,
   );
 
@@ -3743,6 +3877,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_field_anomaly_view(
+    List<FieldAnomalyView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_field_view_dto(
     List<FieldViewDto> self,
     SseSerializer serializer,
@@ -3757,6 +3897,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_group_node_view(
     List<GroupNodeView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_import_slot_view(
+    List<ImportSlotView> self,
     SseSerializer serializer,
   );
 
@@ -3805,6 +3951,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_system_autofill_candidate_view(
     List<SystemAutofillCandidateView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_target_slot_view(
+    List<TargetSlotView> self,
     SseSerializer serializer,
   );
 
@@ -3974,6 +4126,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_import_block_reason_view(
+    ImportBlockReasonView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_menu_item_action_view(
     MenuItemActionView? self,
     SseSerializer serializer,
@@ -4052,12 +4210,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_opt_box_autoadd_transfer_failure_view(
-    TransferFailureView? self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
 
   @protected
@@ -4078,6 +4230,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_unavailable_reason_view(
     UnavailableReasonView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_unimportable_reason_view(
+    UnimportableReasonView? self,
     SseSerializer serializer,
   );
 
@@ -4457,6 +4615,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_target_slot_view(
+    TargetSlotView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_template_field_kind_view(
     TemplateFieldKindView self,
     SseSerializer serializer,
@@ -4540,6 +4704,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_unavailable_reason_view(
     UnavailableReasonView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_unimportable_reason_view(
+    UnimportableReasonView self,
     SseSerializer serializer,
   );
 

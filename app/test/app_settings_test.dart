@@ -382,12 +382,19 @@ class _FakeApi implements RustLibApi {
   @override
   TransferStatusView crateApiWorkspaceTransferWorkspaceTransferStatus({
     required String session,
-  }) => const TransferStatusView(
-    importPhase: ImportPhaseView.idle(),
+  }) => TransferStatusView(
+    importPhase: const ImportPhaseView.idle(),
     exportPhase: ExportPhaseView.idle,
     canImport: true,
     canExport: true,
     exportBusy: false,
+    csvExportAudit: ExportAuditView(
+      exportableEntries: BigInt.zero,
+      omittedPasskeys: BigInt.zero,
+      omittedAttachments: BigInt.zero,
+      omittedExtendedEntries: BigInt.zero,
+      warningText: '所有密码将以明文保存。',
+    ),
   );
 
   @override

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2147232760;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1551901555;
 
 // Section: executor
 
@@ -3778,12 +3778,15 @@ fn wire__crate__api__workspace_transfer__workspace_commit_import_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_session = <String>::sse_decode(&mut deserializer);
+            let api_group_name_override = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::workspace_transfer::TransferApiErrorView>(
                     (move || {
-                        let output_ok =
-                            crate::api::workspace_transfer::workspace_commit_import(api_session)?;
+                        let output_ok = crate::api::workspace_transfer::workspace_commit_import(
+                            api_session,
+                            api_group_name_override,
+                        )?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -4534,41 +4537,6 @@ fn wire__crate__api__workspace_transfer__workspace_import_cancel_impl(
         },
     )
 }
-fn wire__crate__api__workspace_transfer__workspace_import_clear_key_file_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "workspace_import_clear_key_file",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_session = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, crate::api::workspace_transfer::TransferApiErrorView>(
-                (move || {
-                    let output_ok =
-                        crate::api::workspace_transfer::workspace_import_clear_key_file(
-                            api_session,
-                        )?;
-                    std::result::Result::Ok(output_ok)
-                })(),
-            )
-        },
-    )
-}
 fn wire__crate__api__workspace_transfer__workspace_import_pick_file_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -4606,7 +4574,7 @@ fn wire__crate__api__workspace_transfer__workspace_import_pick_file_impl(
         },
     )
 }
-fn wire__crate__api__workspace_transfer__workspace_import_pick_key_file_impl(
+fn wire__crate__api__workspace_transfer__workspace_import_reset_mappings_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -4614,7 +4582,7 @@ fn wire__crate__api__workspace_transfer__workspace_import_pick_key_file_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "workspace_import_pick_key_file",
+            debug_name: "workspace_import_reset_mappings",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -4634,7 +4602,7 @@ fn wire__crate__api__workspace_transfer__workspace_import_pick_key_file_impl(
                 transform_result_sse::<_, crate::api::workspace_transfer::TransferApiErrorView>(
                     (move || {
                         let output_ok =
-                            crate::api::workspace_transfer::workspace_import_pick_key_file(
+                            crate::api::workspace_transfer::workspace_import_reset_mappings(
                                 api_session,
                             )?;
                         std::result::Result::Ok(output_ok)
@@ -4644,7 +4612,7 @@ fn wire__crate__api__workspace_transfer__workspace_import_pick_key_file_impl(
         },
     )
 }
-fn wire__crate__api__workspace_transfer__workspace_import_unlock_kdbx_impl(
+fn wire__crate__api__workspace_transfer__workspace_import_set_csv_has_header_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -4652,7 +4620,7 @@ fn wire__crate__api__workspace_transfer__workspace_import_unlock_kdbx_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "workspace_import_unlock_kdbx",
+            debug_name: "workspace_import_set_csv_has_header",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -4667,15 +4635,103 @@ fn wire__crate__api__workspace_transfer__workspace_import_unlock_kdbx_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_session = <String>::sse_decode(&mut deserializer);
-            let api_password = <String>::sse_decode(&mut deserializer);
+            let api_has_header = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::workspace_transfer::TransferApiErrorView>(
                     (move || {
                         let output_ok =
-                            crate::api::workspace_transfer::workspace_import_unlock_kdbx(
+                            crate::api::workspace_transfer::workspace_import_set_csv_has_header(
                                 api_session,
-                                api_password,
+                                api_has_header,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__workspace_transfer__workspace_import_set_options_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "workspace_import_set_options",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_session = <String>::sse_decode(&mut deserializer);
+            let api_destination =
+                <crate::api::workspace_transfer::ImportDestinationView>::sse_decode(
+                    &mut deserializer,
+                );
+            let api_skip_exact_duplicates = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::workspace_transfer::TransferApiErrorView>(
+                    (move || {
+                        let output_ok =
+                            crate::api::workspace_transfer::workspace_import_set_options(
+                                api_session,
+                                api_destination,
+                                api_skip_exact_duplicates,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__workspace_transfer__workspace_import_set_slot_target_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "workspace_import_set_slot_target",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_session = <String>::sse_decode(&mut deserializer);
+            let api_slot_id = <u32>::sse_decode(&mut deserializer);
+            let api_target =
+                <crate::api::workspace_transfer::TargetSlotView>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::workspace_transfer::TransferApiErrorView>(
+                    (move || {
+                        let output_ok =
+                            crate::api::workspace_transfer::workspace_import_set_slot_target(
+                                api_session,
+                                api_slot_id,
+                                api_target,
                             )?;
                         std::result::Result::Ok(output_ok)
                     })(),
@@ -6954,6 +7010,24 @@ impl SseDecode for crate::api::totp::EntryTotpCodeView {
     }
 }
 
+impl SseDecode for crate::api::workspace_transfer::ExportAuditView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_exportableEntries = <u64>::sse_decode(deserializer);
+        let mut var_omittedPasskeys = <u64>::sse_decode(deserializer);
+        let mut var_omittedAttachments = <u64>::sse_decode(deserializer);
+        let mut var_omittedExtendedEntries = <u64>::sse_decode(deserializer);
+        let mut var_warningText = <String>::sse_decode(deserializer);
+        return crate::api::workspace_transfer::ExportAuditView {
+            exportable_entries: var_exportableEntries,
+            omitted_passkeys: var_omittedPasskeys,
+            omitted_attachments: var_omittedAttachments,
+            omitted_extended_entries: var_omittedExtendedEntries,
+            warning_text: var_warningText,
+        };
+    }
+}
+
 impl SseDecode for crate::api::workspace_transfer::ExportFormatView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6984,6 +7058,20 @@ impl SseDecode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_f64::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for crate::api::workspace_transfer::FieldAnomalyView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_recordLabel = <String>::sse_decode(deserializer);
+        let mut var_detail = <String>::sse_decode(deserializer);
+        let mut var_formatted = <String>::sse_decode(deserializer);
+        return crate::api::workspace_transfer::FieldAnomalyView {
+            record_label: var_recordLabel,
+            detail: var_detail,
+            formatted: var_formatted,
+        };
     }
 }
 
@@ -7258,6 +7346,20 @@ impl SseDecode for crate::api::vault::IdleTimeoutView {
     }
 }
 
+impl SseDecode for crate::api::workspace_transfer::ImportBlockReasonView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::workspace_transfer::ImportBlockReasonView::ReadOnly,
+            1 => crate::api::workspace_transfer::ImportBlockReasonView::SaveConflict,
+            2 => crate::api::workspace_transfer::ImportBlockReasonView::SaveInProgress,
+            3 => crate::api::workspace_transfer::ImportBlockReasonView::UnsavedEntryDraft,
+            _ => unreachable!("Invalid variant for ImportBlockReasonView: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::workspace_transfer::ImportCommitOutcomeView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7285,16 +7387,24 @@ impl SseDecode for crate::api::workspace_transfer::ImportCommitOutcomeView {
     }
 }
 
-impl SseDecode for crate::api::workspace_transfer::ImportFormatView {
+impl SseDecode for crate::api::workspace_transfer::ImportDestinationView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::api::workspace_transfer::ImportFormatView::Csv,
-            1 => crate::api::workspace_transfer::ImportFormatView::BitwardenJson,
-            2 => crate::api::workspace_transfer::ImportFormatView::Kdbx,
-            _ => unreachable!("Invalid variant for ImportFormatView: {}", inner),
-        };
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_name = <String>::sse_decode(deserializer);
+                return crate::api::workspace_transfer::ImportDestinationView::NewGroup {
+                    name: var_name,
+                };
+            }
+            1 => {
+                return crate::api::workspace_transfer::ImportDestinationView::ExistingHierarchy;
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -7313,33 +7423,43 @@ impl SseDecode for crate::api::workspace_transfer::ImportPhaseView {
                 return crate::api::workspace_transfer::ImportPhaseView::Reading;
             }
             3 => {
-                let mut var_fileName = <Option<String>>::sse_decode(deserializer);
-                let mut var_hasKeyFile = <bool>::sse_decode(deserializer);
-                let mut var_keyFileName = <Option<String>>::sse_decode(deserializer);
-                let mut var_error =
-                    <Option<crate::api::workspace_transfer::TransferFailureView>>::sse_decode(
-                        deserializer,
-                    );
-                return crate::api::workspace_transfer::ImportPhaseView::NeedsCredentials {
-                    file_name: var_fileName,
-                    has_key_file: var_hasKeyFile,
-                    key_file_name: var_keyFileName,
-                    error: var_error,
+                let mut var_preview =
+                    <crate::api::workspace_transfer::ImportPreviewView>::sse_decode(deserializer);
+                return crate::api::workspace_transfer::ImportPhaseView::Staged {
+                    preview: var_preview,
                 };
             }
             4 => {
-                let mut var_fileName = <Option<String>>::sse_decode(deserializer);
+                return crate::api::workspace_transfer::ImportPhaseView::Saving;
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::workspace_transfer::ImportPickOutcomeView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
                 let mut var_preview =
                     <crate::api::workspace_transfer::ImportPreviewView>::sse_decode(deserializer);
-                let mut var_targetGroupName = <String>::sse_decode(deserializer);
-                return crate::api::workspace_transfer::ImportPhaseView::Ready {
-                    file_name: var_fileName,
+                return crate::api::workspace_transfer::ImportPickOutcomeView::Staged {
                     preview: var_preview,
-                    target_group_name: var_targetGroupName,
                 };
             }
-            5 => {
-                return crate::api::workspace_transfer::ImportPhaseView::Saving;
+            1 => {
+                return crate::api::workspace_transfer::ImportPickOutcomeView::Cancelled;
+            }
+            2 => {
+                let mut var_error =
+                    <crate::api::workspace_transfer::TransferFailureView>::sse_decode(deserializer);
+                return crate::api::workspace_transfer::ImportPickOutcomeView::Failed {
+                    error: var_error,
+                };
             }
             _ => {
                 unimplemented!("");
@@ -7351,62 +7471,65 @@ impl SseDecode for crate::api::workspace_transfer::ImportPhaseView {
 impl SseDecode for crate::api::workspace_transfer::ImportPreviewView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_format =
-            <crate::api::workspace_transfer::ImportFormatView>::sse_decode(deserializer);
-        let mut var_hint =
-            <crate::api::workspace_transfer::ImportSourceHintView>::sse_decode(deserializer);
-        let mut var_entryCount = <u64>::sse_decode(deserializer);
-        let mut var_groupCount = <u64>::sse_decode(deserializer);
-        let mut var_attachmentCount = <u64>::sse_decode(deserializer);
-        let mut var_skippedRows = <u64>::sse_decode(deserializer);
+        let mut var_fileName = <String>::sse_decode(deserializer);
+        let mut var_isCsv = <bool>::sse_decode(deserializer);
+        let mut var_csvHasHeader = <bool>::sse_decode(deserializer);
+        let mut var_mappingModified = <bool>::sse_decode(deserializer);
+        let mut var_slots =
+            <Vec<crate::api::workspace_transfer::ImportSlotView>>::sse_decode(deserializer);
+        let mut var_destination =
+            <crate::api::workspace_transfer::ImportDestinationView>::sse_decode(deserializer);
+        let mut var_defaultNewGroupName = <String>::sse_decode(deserializer);
+        let mut var_skipExactDuplicates = <bool>::sse_decode(deserializer);
+        let mut var_duplicateCount = <u64>::sse_decode(deserializer);
+        let mut var_importableEntries = <u64>::sse_decode(deserializer);
+        let mut var_importableAttachments = <u64>::sse_decode(deserializer);
+        let mut var_noFieldsSelected = <bool>::sse_decode(deserializer);
+        let mut var_anomalies =
+            <Vec<crate::api::workspace_transfer::FieldAnomalyView>>::sse_decode(deserializer);
         return crate::api::workspace_transfer::ImportPreviewView {
-            format: var_format,
-            hint: var_hint,
-            entry_count: var_entryCount,
-            group_count: var_groupCount,
-            attachment_count: var_attachmentCount,
-            skipped_rows: var_skippedRows,
+            file_name: var_fileName,
+            is_csv: var_isCsv,
+            csv_has_header: var_csvHasHeader,
+            mapping_modified: var_mappingModified,
+            slots: var_slots,
+            destination: var_destination,
+            default_new_group_name: var_defaultNewGroupName,
+            skip_exact_duplicates: var_skipExactDuplicates,
+            duplicate_count: var_duplicateCount,
+            importable_entries: var_importableEntries,
+            importable_attachments: var_importableAttachments,
+            no_fields_selected: var_noFieldsSelected,
+            anomalies: var_anomalies,
         };
     }
 }
 
-impl SseDecode for crate::api::workspace_transfer::ImportSourceHintView {
+impl SseDecode for crate::api::workspace_transfer::ImportSlotView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <i32>::sse_decode(deserializer);
-        return match inner {
-            0 => crate::api::workspace_transfer::ImportSourceHintView::Generic,
-            1 => crate::api::workspace_transfer::ImportSourceHintView::KeePassXc,
-            2 => crate::api::workspace_transfer::ImportSourceHintView::Bitwarden,
-            3 => crate::api::workspace_transfer::ImportSourceHintView::OnePassword,
-            4 => crate::api::workspace_transfer::ImportSourceHintView::Safari,
-            5 => crate::api::workspace_transfer::ImportSourceHintView::Chrome,
-            6 => crate::api::workspace_transfer::ImportSourceHintView::Firefox,
-            7 => crate::api::workspace_transfer::ImportSourceHintView::Kdbx,
-            _ => unreachable!("Invalid variant for ImportSourceHintView: {}", inner),
+        let mut var_slotId = <u32>::sse_decode(deserializer);
+        let mut var_label = <String>::sse_decode(deserializer);
+        let mut var_sample = <Option<String>>::sse_decode(deserializer);
+        let mut var_target =
+            <crate::api::workspace_transfer::TargetSlotView>::sse_decode(deserializer);
+        let mut var_defaultTarget =
+            <crate::api::workspace_transfer::TargetSlotView>::sse_decode(deserializer);
+        let mut var_allowedTargets =
+            <Vec<crate::api::workspace_transfer::TargetSlotView>>::sse_decode(deserializer);
+        let mut var_unimportable =
+            <Option<crate::api::workspace_transfer::UnimportableReasonView>>::sse_decode(
+                deserializer,
+            );
+        return crate::api::workspace_transfer::ImportSlotView {
+            slot_id: var_slotId,
+            label: var_label,
+            sample: var_sample,
+            target: var_target,
+            default_target: var_defaultTarget,
+            allowed_targets: var_allowedTargets,
+            unimportable: var_unimportable,
         };
-    }
-}
-
-impl SseDecode for crate::api::workspace_transfer::ImportStepOutcomeView {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut tag_ = <i32>::sse_decode(deserializer);
-        match tag_ {
-            0 => {
-                return crate::api::workspace_transfer::ImportStepOutcomeView::Changed;
-            }
-            1 => {
-                let mut var_error =
-                    <crate::api::workspace_transfer::TransferFailureView>::sse_decode(deserializer);
-                return crate::api::workspace_transfer::ImportStepOutcomeView::Failed {
-                    error: var_error,
-                };
-            }
-            _ => {
-                unimplemented!("");
-            }
-        }
     }
 }
 
@@ -7598,6 +7721,18 @@ impl SseDecode for Vec<crate::api::totp::EntryTotpCodeView> {
     }
 }
 
+impl SseDecode for Vec<crate::api::workspace_transfer::FieldAnomalyView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::workspace_transfer::FieldAnomalyView>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::vault::FieldViewDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7629,6 +7764,18 @@ impl SseDecode for Vec<crate::api::vault::GroupNodeView> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::vault::GroupNodeView>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::workspace_transfer::ImportSlotView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::workspace_transfer::ImportSlotView>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -7737,6 +7884,18 @@ impl SseDecode for Vec<crate::api::autofill::SystemAutofillCandidateView> {
             ans_.push(
                 <crate::api::autofill::SystemAutofillCandidateView>::sse_decode(deserializer),
             );
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::workspace_transfer::TargetSlotView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::workspace_transfer::TargetSlotView>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -8166,6 +8325,19 @@ impl SseDecode for Option<i64> {
     }
 }
 
+impl SseDecode for Option<crate::api::workspace_transfer::ImportBlockReasonView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(
+                <crate::api::workspace_transfer::ImportBlockReasonView>::sse_decode(deserializer),
+            );
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::menu::MenuItemActionView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8335,19 +8507,6 @@ impl SseDecode for Option<crate::api::totp::TotpCodeView> {
     }
 }
 
-impl SseDecode for Option<crate::api::workspace_transfer::TransferFailureView> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(
-                <crate::api::workspace_transfer::TransferFailureView>::sse_decode(deserializer),
-            );
-        } else {
-            return None;
-        }
-    }
-}
-
 impl SseDecode for Option<u16> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8412,6 +8571,19 @@ impl SseDecode for Option<crate::api::vault::UnavailableReasonView> {
             return Some(<crate::api::vault::UnavailableReasonView>::sse_decode(
                 deserializer,
             ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::workspace_transfer::UnimportableReasonView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(
+                <crate::api::workspace_transfer::UnimportableReasonView>::sse_decode(deserializer),
+            );
         } else {
             return None;
         }
@@ -9655,6 +9827,32 @@ impl SseDecode for crate::api::autofill::SystemAutofillTargetView {
     }
 }
 
+impl SseDecode for crate::api::workspace_transfer::TargetSlotView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::workspace_transfer::TargetSlotView::Title,
+            1 => crate::api::workspace_transfer::TargetSlotView::Username,
+            2 => crate::api::workspace_transfer::TargetSlotView::Password,
+            3 => crate::api::workspace_transfer::TargetSlotView::Url,
+            4 => crate::api::workspace_transfer::TargetSlotView::Totp,
+            5 => crate::api::workspace_transfer::TargetSlotView::GroupPath,
+            6 => crate::api::workspace_transfer::TargetSlotView::Notes,
+            7 => crate::api::workspace_transfer::TargetSlotView::Tags,
+            8 => crate::api::workspace_transfer::TargetSlotView::BankCardFields,
+            9 => crate::api::workspace_transfer::TargetSlotView::IdentityFields,
+            10 => crate::api::workspace_transfer::TargetSlotView::ServerFields,
+            11 => crate::api::workspace_transfer::TargetSlotView::PasskeyBundle,
+            12 => crate::api::workspace_transfer::TargetSlotView::AttachmentBundle,
+            13 => crate::api::workspace_transfer::TargetSlotView::CustomPlain,
+            14 => crate::api::workspace_transfer::TargetSlotView::CustomProtected,
+            15 => crate::api::workspace_transfer::TargetSlotView::Ignore,
+            _ => unreachable!("Invalid variant for TargetSlotView: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::workspace_draft::TemplateFieldKindView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9811,9 +10009,11 @@ impl SseDecode for crate::api::workspace_transfer::TransferApiErrorView {
             1 => crate::api::workspace_transfer::TransferApiErrorView::Busy,
             2 => crate::api::workspace_transfer::TransferApiErrorView::ReadOnly,
             3 => crate::api::workspace_transfer::TransferApiErrorView::SaveBlocked,
-            4 => crate::api::workspace_transfer::TransferApiErrorView::NotReady,
-            5 => crate::api::workspace_transfer::TransferApiErrorView::WrongPassword,
-            6 => crate::api::workspace_transfer::TransferApiErrorView::Unsupported,
+            4 => crate::api::workspace_transfer::TransferApiErrorView::UnsavedDraft,
+            5 => crate::api::workspace_transfer::TransferApiErrorView::NotReady,
+            6 => crate::api::workspace_transfer::TransferApiErrorView::WrongPassword,
+            7 => crate::api::workspace_transfer::TransferApiErrorView::InvalidSlot,
+            8 => crate::api::workspace_transfer::TransferApiErrorView::Unsupported,
             _ => unreachable!("Invalid variant for TransferApiErrorView: {}", inner),
         };
     }
@@ -9824,18 +10024,19 @@ impl SseDecode for crate::api::workspace_transfer::TransferErrorView {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <i32>::sse_decode(deserializer);
         return match inner {
-            0 => crate::api::workspace_transfer::TransferErrorView::UnrecognizedFormat,
-            1 => crate::api::workspace_transfer::TransferErrorView::EmptySource,
-            2 => crate::api::workspace_transfer::TransferErrorView::EncryptedJsonUnsupported,
-            3 => crate::api::workspace_transfer::TransferErrorView::TooLarge,
-            4 => crate::api::workspace_transfer::TransferErrorView::TooManyItems,
-            5 => crate::api::workspace_transfer::TransferErrorView::Corrupted,
-            6 => crate::api::workspace_transfer::TransferErrorView::NotUtf8,
-            7 => crate::api::workspace_transfer::TransferErrorView::WrongPassword,
-            8 => crate::api::workspace_transfer::TransferErrorView::InvalidKeyFile,
-            9 => crate::api::workspace_transfer::TransferErrorView::UnsupportedVersion,
-            10 => crate::api::workspace_transfer::TransferErrorView::ResourceLimit,
-            11 => crate::api::workspace_transfer::TransferErrorView::EncodeFailed,
+            0 => crate::api::workspace_transfer::TransferErrorView::KdbxFileUseVaultOpen,
+            1 => crate::api::workspace_transfer::TransferErrorView::EncryptedExportUnsupported,
+            2 => crate::api::workspace_transfer::TransferErrorView::EmptySource,
+            3 => crate::api::workspace_transfer::TransferErrorView::UnrecognizedFormat,
+            4 => crate::api::workspace_transfer::TransferErrorView::Corrupted,
+            5 => crate::api::workspace_transfer::TransferErrorView::NotUtf8,
+            6 => crate::api::workspace_transfer::TransferErrorView::TooLarge,
+            7 => crate::api::workspace_transfer::TransferErrorView::TooManyItems,
+            8 => crate::api::workspace_transfer::TransferErrorView::ResourceLimit,
+            9 => crate::api::workspace_transfer::TransferErrorView::WrongPassword,
+            10 => crate::api::workspace_transfer::TransferErrorView::InvalidKeyFile,
+            11 => crate::api::workspace_transfer::TransferErrorView::UnsupportedVersion,
+            12 => crate::api::workspace_transfer::TransferErrorView::EncodeFailed,
             _ => unreachable!("Invalid variant for TransferErrorView: {}", inner),
         };
     }
@@ -9870,15 +10071,23 @@ impl SseDecode for crate::api::workspace_transfer::TransferStatusView {
             <crate::api::workspace_transfer::ImportPhaseView>::sse_decode(deserializer);
         let mut var_exportPhase =
             <crate::api::workspace_transfer::ExportPhaseView>::sse_decode(deserializer);
+        let mut var_importBlock =
+            <Option<crate::api::workspace_transfer::ImportBlockReasonView>>::sse_decode(
+                deserializer,
+            );
         let mut var_canImport = <bool>::sse_decode(deserializer);
         let mut var_canExport = <bool>::sse_decode(deserializer);
         let mut var_exportBusy = <bool>::sse_decode(deserializer);
+        let mut var_csvExportAudit =
+            <crate::api::workspace_transfer::ExportAuditView>::sse_decode(deserializer);
         return crate::api::workspace_transfer::TransferStatusView {
             import_phase: var_importPhase,
             export_phase: var_exportPhase,
+            import_block: var_importBlock,
             can_import: var_canImport,
             can_export: var_canExport,
             export_busy: var_exportBusy,
+            csv_export_audit: var_csvExportAudit,
         };
     }
 }
@@ -9976,6 +10185,26 @@ impl SseDecode for crate::api::vault::UnavailableReasonView {
             4 => crate::api::vault::UnavailableReasonView::NetworkUnavailable,
             _ => unreachable!("Invalid variant for UnavailableReasonView: {}", inner),
         };
+    }
+}
+
+impl SseDecode for crate::api::workspace_transfer::UnimportableReasonView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_count = <u64>::sse_decode(deserializer);
+                return crate::api::workspace_transfer::UnimportableReasonView::PasskeyMissingPrivateKey{count: var_count};
+            }
+            1 => {
+                let mut var_count = <u64>::sse_decode(deserializer);
+                return crate::api::workspace_transfer::UnimportableReasonView::AttachmentNotBundled{count: var_count};
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -10851,70 +11080,82 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        131 => wire__crate__api__workspace_transfer__workspace_import_pick_file_impl(
+        130 => wire__crate__api__workspace_transfer__workspace_import_pick_file_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        132 => wire__crate__api__workspace_transfer__workspace_import_pick_key_file_impl(
+        131 => wire__crate__api__workspace_transfer__workspace_import_reset_mappings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        133 => wire__crate__api__workspace_transfer__workspace_import_unlock_kdbx_impl(
+        132 => wire__crate__api__workspace_transfer__workspace_import_set_csv_has_header_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__workspace_save__workspace_pick_credential_key_file_impl(
+        133 => wire__crate__api__workspace_transfer__workspace_import_set_options_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        137 => wire__crate__api__workspace_draft__workspace_pick_draft_attachment_impl(
+        134 => wire__crate__api__workspace_transfer__workspace_import_set_slot_target_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        144 => wire__crate__api__workspace_save__workspace_reload_after_save_block_impl(
+        137 => wire__crate__api__workspace_save__workspace_pick_credential_key_file_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        145 => {
+        138 => wire__crate__api__workspace_draft__workspace_pick_draft_attachment_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        145 => wire__crate__api__workspace_save__workspace_reload_after_save_block_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        146 => {
             wire__crate__api__workspace__workspace_remember_impl(port, ptr, rust_vec_len, data_len)
         }
-        147 => wire__crate__api__workspace_save__workspace_retry_credentials_readback_impl(
+        148 => wire__crate__api__workspace_save__workspace_retry_credentials_readback_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        148 => wire__crate__api__workspace_save__workspace_retry_web_totp_readback_impl(
+        149 => wire__crate__api__workspace_save__workspace_retry_web_totp_readback_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        150 => wire__crate__api__workspace_save__workspace_save_draft_impl(
+        151 => wire__crate__api__workspace_save__workspace_save_draft_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        151 => wire__crate__api__workspace_save__workspace_save_library_settings_impl(
+        152 => wire__crate__api__workspace_save__workspace_save_library_settings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        156 => wire__crate__api__workspace_save__workspace_undo_structure_impl(
+        157 => wire__crate__api__workspace_save__workspace_undo_structure_impl(
             port,
             ptr,
             rust_vec_len,
@@ -11132,69 +11373,64 @@ fn pde_ffi_dispatcher_sync_impl(
             rust_vec_len,
             data_len,
         ),
-        130 => wire__crate__api__workspace_transfer__workspace_import_clear_key_file_impl(
+        135 => wire__crate__api__workspace_save__workspace_library_settings_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        134 => wire__crate__api__workspace_save__workspace_library_settings_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        135 => {
+        136 => {
             wire__crate__api__workspace__workspace_open_website_impl(ptr, rust_vec_len, data_len)
         }
-        138 => wire__crate__api__workspace_draft__workspace_preview_draft_totp_manual_impl(
+        139 => wire__crate__api__workspace_draft__workspace_preview_draft_totp_manual_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        139 => wire__crate__api__workspace_save__workspace_preview_library_settings_impl(
+        140 => wire__crate__api__workspace_save__workspace_preview_library_settings_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        140 => wire__crate__api__workspace_structure__workspace_preview_structure_impl(
+        141 => wire__crate__api__workspace_structure__workspace_preview_structure_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        141 => wire__crate__api__totp__workspace_read_totp_impl(ptr, rust_vec_len, data_len),
-        142 => wire__crate__api__totp__workspace_read_totp_codes_impl(ptr, rust_vec_len, data_len),
-        143 => wire__crate__api__workspace_draft__workspace_refresh_draft_totp_preview_impl(
+        142 => wire__crate__api__totp__workspace_read_totp_impl(ptr, rust_vec_len, data_len),
+        143 => wire__crate__api__totp__workspace_read_totp_codes_impl(ptr, rust_vec_len, data_len),
+        144 => wire__crate__api__workspace_draft__workspace_refresh_draft_totp_preview_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        146 => wire__crate__api__workspace_draft__workspace_resume_draft_impl(
+        147 => wire__crate__api__workspace_draft__workspace_resume_draft_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        149 => wire__crate__api__workspace__workspace_reveal_impl(ptr, rust_vec_len, data_len),
-        152 => wire__crate__api__workspace__workspace_start_impl(ptr, rust_vec_len, data_len),
-        153 => wire__crate__api__workspace_structure__workspace_structure_destinations_impl(
+        150 => wire__crate__api__workspace__workspace_reveal_impl(ptr, rust_vec_len, data_len),
+        153 => wire__crate__api__workspace__workspace_start_impl(ptr, rust_vec_len, data_len),
+        154 => wire__crate__api__workspace_structure__workspace_structure_destinations_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        154 => wire__crate__api__workspace_structure__workspace_structure_undo_state_impl(
+        155 => wire__crate__api__workspace_structure__workspace_structure_undo_state_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        155 => wire__crate__api__workspace_transfer__workspace_transfer_status_impl(
+        156 => wire__crate__api__workspace_transfer__workspace_transfer_status_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        157 => wire__crate__api__workspace_draft__workspace_update_draft_impl(
+        158 => wire__crate__api__workspace_draft__workspace_update_draft_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        158 => wire__crate__api__workspace_save__workspace_validate_credentials_detail_impl(
+        159 => wire__crate__api__workspace_save__workspace_validate_credentials_detail_impl(
             ptr,
             rust_vec_len,
             data_len,
@@ -12908,6 +13144,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::totp::EntryTotpCodeView>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ExportAuditView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.exportable_entries.into_into_dart().into_dart(),
+            self.omitted_passkeys.into_into_dart().into_dart(),
+            self.omitted_attachments.into_into_dart().into_dart(),
+            self.omitted_extended_entries.into_into_dart().into_dart(),
+            self.warning_text.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::workspace_transfer::ExportAuditView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ExportAuditView>
+    for crate::api::workspace_transfer::ExportAuditView
+{
+    fn into_into_dart(self) -> crate::api::workspace_transfer::ExportAuditView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ExportFormatView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -12948,6 +13208,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ExportPha
     for crate::api::workspace_transfer::ExportPhaseView
 {
     fn into_into_dart(self) -> crate::api::workspace_transfer::ExportPhaseView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::FieldAnomalyView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.record_label.into_into_dart().into_dart(),
+            self.detail.into_into_dart().into_dart(),
+            self.formatted.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::workspace_transfer::FieldAnomalyView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::FieldAnomalyView>
+    for crate::api::workspace_transfer::FieldAnomalyView
+{
+    fn into_into_dart(self) -> crate::api::workspace_transfer::FieldAnomalyView {
         self
     }
 }
@@ -13274,6 +13556,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::vault::IdleTimeoutView>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportBlockReasonView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::ReadOnly => 0.into_dart(),
+            Self::SaveConflict => 1.into_dart(),
+            Self::SaveInProgress => 2.into_dart(),
+            Self::UnsavedEntryDraft => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::workspace_transfer::ImportBlockReasonView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportBlockReasonView>
+    for crate::api::workspace_transfer::ImportBlockReasonView
+{
+    fn into_into_dart(self) -> crate::api::workspace_transfer::ImportBlockReasonView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportCommitOutcomeView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -13307,24 +13612,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportCom
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportFormatView {
+impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportDestinationView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            Self::Csv => 0.into_dart(),
-            Self::BitwardenJson => 1.into_dart(),
-            Self::Kdbx => 2.into_dart(),
-            _ => unreachable!(),
+            crate::api::workspace_transfer::ImportDestinationView::NewGroup { name } => {
+                [0.into_dart(), name.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::workspace_transfer::ImportDestinationView::ExistingHierarchy => {
+                [1.into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
         }
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::workspace_transfer::ImportFormatView
+    for crate::api::workspace_transfer::ImportDestinationView
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportFormatView>
-    for crate::api::workspace_transfer::ImportFormatView
+impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportDestinationView>
+    for crate::api::workspace_transfer::ImportDestinationView
 {
-    fn into_into_dart(self) -> crate::api::workspace_transfer::ImportFormatView {
+    fn into_into_dart(self) -> crate::api::workspace_transfer::ImportDestinationView {
         self
     }
 }
@@ -13337,31 +13647,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportPha
                 [1.into_dart()].into_dart()
             }
             crate::api::workspace_transfer::ImportPhaseView::Reading => [2.into_dart()].into_dart(),
-            crate::api::workspace_transfer::ImportPhaseView::NeedsCredentials {
-                file_name,
-                has_key_file,
-                key_file_name,
-                error,
-            } => [
-                3.into_dart(),
-                file_name.into_into_dart().into_dart(),
-                has_key_file.into_into_dart().into_dart(),
-                key_file_name.into_into_dart().into_dart(),
-                error.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::api::workspace_transfer::ImportPhaseView::Ready {
-                file_name,
-                preview,
-                target_group_name,
-            } => [
-                4.into_dart(),
-                file_name.into_into_dart().into_dart(),
-                preview.into_into_dart().into_dart(),
-                target_group_name.into_into_dart().into_dart(),
-            ]
-            .into_dart(),
-            crate::api::workspace_transfer::ImportPhaseView::Saving => [5.into_dart()].into_dart(),
+            crate::api::workspace_transfer::ImportPhaseView::Staged { preview } => {
+                [3.into_dart(), preview.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::workspace_transfer::ImportPhaseView::Saving => [4.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -13380,15 +13669,52 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportPha
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportPickOutcomeView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::workspace_transfer::ImportPickOutcomeView::Staged { preview } => {
+                [0.into_dart(), preview.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::workspace_transfer::ImportPickOutcomeView::Cancelled => {
+                [1.into_dart()].into_dart()
+            }
+            crate::api::workspace_transfer::ImportPickOutcomeView::Failed { error } => {
+                [2.into_dart(), error.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::workspace_transfer::ImportPickOutcomeView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportPickOutcomeView>
+    for crate::api::workspace_transfer::ImportPickOutcomeView
+{
+    fn into_into_dart(self) -> crate::api::workspace_transfer::ImportPickOutcomeView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportPreviewView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.format.into_into_dart().into_dart(),
-            self.hint.into_into_dart().into_dart(),
-            self.entry_count.into_into_dart().into_dart(),
-            self.group_count.into_into_dart().into_dart(),
-            self.attachment_count.into_into_dart().into_dart(),
-            self.skipped_rows.into_into_dart().into_dart(),
+            self.file_name.into_into_dart().into_dart(),
+            self.is_csv.into_into_dart().into_dart(),
+            self.csv_has_header.into_into_dart().into_dart(),
+            self.mapping_modified.into_into_dart().into_dart(),
+            self.slots.into_into_dart().into_dart(),
+            self.destination.into_into_dart().into_dart(),
+            self.default_new_group_name.into_into_dart().into_dart(),
+            self.skip_exact_duplicates.into_into_dart().into_dart(),
+            self.duplicate_count.into_into_dart().into_dart(),
+            self.importable_entries.into_into_dart().into_dart(),
+            self.importable_attachments.into_into_dart().into_dart(),
+            self.no_fields_selected.into_into_dart().into_dart(),
+            self.anomalies.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -13405,56 +13731,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportPre
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportSourceHintView {
+impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportSlotView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::Generic => 0.into_dart(),
-            Self::KeePassXc => 1.into_dart(),
-            Self::Bitwarden => 2.into_dart(),
-            Self::OnePassword => 3.into_dart(),
-            Self::Safari => 4.into_dart(),
-            Self::Chrome => 5.into_dart(),
-            Self::Firefox => 6.into_dart(),
-            Self::Kdbx => 7.into_dart(),
-            _ => unreachable!(),
-        }
+        [
+            self.slot_id.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
+            self.sample.into_into_dart().into_dart(),
+            self.target.into_into_dart().into_dart(),
+            self.default_target.into_into_dart().into_dart(),
+            self.allowed_targets.into_into_dart().into_dart(),
+            self.unimportable.into_into_dart().into_dart(),
+        ]
+        .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::workspace_transfer::ImportSourceHintView
+    for crate::api::workspace_transfer::ImportSlotView
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportSourceHintView>
-    for crate::api::workspace_transfer::ImportSourceHintView
+impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportSlotView>
+    for crate::api::workspace_transfer::ImportSlotView
 {
-    fn into_into_dart(self) -> crate::api::workspace_transfer::ImportSourceHintView {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::ImportStepOutcomeView {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            crate::api::workspace_transfer::ImportStepOutcomeView::Changed => {
-                [0.into_dart()].into_dart()
-            }
-            crate::api::workspace_transfer::ImportStepOutcomeView::Failed { error } => {
-                [1.into_dart(), error.into_into_dart().into_dart()].into_dart()
-            }
-            _ => {
-                unimplemented!("");
-            }
-        }
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::workspace_transfer::ImportStepOutcomeView
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::ImportStepOutcomeView>
-    for crate::api::workspace_transfer::ImportStepOutcomeView
-{
-    fn into_into_dart(self) -> crate::api::workspace_transfer::ImportStepOutcomeView {
+    fn into_into_dart(self) -> crate::api::workspace_transfer::ImportSlotView {
         self
     }
 }
@@ -15167,6 +15465,41 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::autofill::SystemAutofillTarge
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::TargetSlotView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Title => 0.into_dart(),
+            Self::Username => 1.into_dart(),
+            Self::Password => 2.into_dart(),
+            Self::Url => 3.into_dart(),
+            Self::Totp => 4.into_dart(),
+            Self::GroupPath => 5.into_dart(),
+            Self::Notes => 6.into_dart(),
+            Self::Tags => 7.into_dart(),
+            Self::BankCardFields => 8.into_dart(),
+            Self::IdentityFields => 9.into_dart(),
+            Self::ServerFields => 10.into_dart(),
+            Self::PasskeyBundle => 11.into_dart(),
+            Self::AttachmentBundle => 12.into_dart(),
+            Self::CustomPlain => 13.into_dart(),
+            Self::CustomProtected => 14.into_dart(),
+            Self::Ignore => 15.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::workspace_transfer::TargetSlotView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::TargetSlotView>
+    for crate::api::workspace_transfer::TargetSlotView
+{
+    fn into_into_dart(self) -> crate::api::workspace_transfer::TargetSlotView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::workspace_draft::TemplateFieldKindView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -15357,9 +15690,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::TransferA
             Self::Busy => 1.into_dart(),
             Self::ReadOnly => 2.into_dart(),
             Self::SaveBlocked => 3.into_dart(),
-            Self::NotReady => 4.into_dart(),
-            Self::WrongPassword => 5.into_dart(),
-            Self::Unsupported => 6.into_dart(),
+            Self::UnsavedDraft => 4.into_dart(),
+            Self::NotReady => 5.into_dart(),
+            Self::WrongPassword => 6.into_dart(),
+            Self::InvalidSlot => 7.into_dart(),
+            Self::Unsupported => 8.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -15379,18 +15714,19 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::TransferA
 impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::TransferErrorView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            Self::UnrecognizedFormat => 0.into_dart(),
-            Self::EmptySource => 1.into_dart(),
-            Self::EncryptedJsonUnsupported => 2.into_dart(),
-            Self::TooLarge => 3.into_dart(),
-            Self::TooManyItems => 4.into_dart(),
-            Self::Corrupted => 5.into_dart(),
-            Self::NotUtf8 => 6.into_dart(),
-            Self::WrongPassword => 7.into_dart(),
-            Self::InvalidKeyFile => 8.into_dart(),
-            Self::UnsupportedVersion => 9.into_dart(),
-            Self::ResourceLimit => 10.into_dart(),
-            Self::EncodeFailed => 11.into_dart(),
+            Self::KdbxFileUseVaultOpen => 0.into_dart(),
+            Self::EncryptedExportUnsupported => 1.into_dart(),
+            Self::EmptySource => 2.into_dart(),
+            Self::UnrecognizedFormat => 3.into_dart(),
+            Self::Corrupted => 4.into_dart(),
+            Self::NotUtf8 => 5.into_dart(),
+            Self::TooLarge => 6.into_dart(),
+            Self::TooManyItems => 7.into_dart(),
+            Self::ResourceLimit => 8.into_dart(),
+            Self::WrongPassword => 9.into_dart(),
+            Self::InvalidKeyFile => 10.into_dart(),
+            Self::UnsupportedVersion => 11.into_dart(),
+            Self::EncodeFailed => 12.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -15439,9 +15775,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::TransferS
         [
             self.import_phase.into_into_dart().into_dart(),
             self.export_phase.into_into_dart().into_dart(),
+            self.import_block.into_into_dart().into_dart(),
             self.can_import.into_into_dart().into_dart(),
             self.can_export.into_into_dart().into_dart(),
             self.export_busy.into_into_dart().into_dart(),
+            self.csv_export_audit.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -15545,6 +15883,33 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::vault::UnavailableReasonView>
     for crate::api::vault::UnavailableReasonView
 {
     fn into_into_dart(self) -> crate::api::vault::UnavailableReasonView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::workspace_transfer::UnimportableReasonView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::workspace_transfer::UnimportableReasonView::PasskeyMissingPrivateKey {
+                count,
+            } => [0.into_dart(), count.into_into_dart().into_dart()].into_dart(),
+            crate::api::workspace_transfer::UnimportableReasonView::AttachmentNotBundled {
+                count,
+            } => [1.into_dart(), count.into_into_dart().into_dart()].into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::workspace_transfer::UnimportableReasonView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::workspace_transfer::UnimportableReasonView>
+    for crate::api::workspace_transfer::UnimportableReasonView
+{
+    fn into_into_dart(self) -> crate::api::workspace_transfer::UnimportableReasonView {
         self
     }
 }
@@ -17482,6 +17847,17 @@ impl SseEncode for crate::api::totp::EntryTotpCodeView {
     }
 }
 
+impl SseEncode for crate::api::workspace_transfer::ExportAuditView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.exportable_entries, serializer);
+        <u64>::sse_encode(self.omitted_passkeys, serializer);
+        <u64>::sse_encode(self.omitted_attachments, serializer);
+        <u64>::sse_encode(self.omitted_extended_entries, serializer);
+        <String>::sse_encode(self.warning_text, serializer);
+    }
+}
+
 impl SseEncode for crate::api::workspace_transfer::ExportFormatView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -17520,6 +17896,15 @@ impl SseEncode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_f64::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::workspace_transfer::FieldAnomalyView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.record_label, serializer);
+        <String>::sse_encode(self.detail, serializer);
+        <String>::sse_encode(self.formatted, serializer);
     }
 }
 
@@ -17779,6 +18164,24 @@ impl SseEncode for crate::api::vault::IdleTimeoutView {
     }
 }
 
+impl SseEncode for crate::api::workspace_transfer::ImportBlockReasonView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::workspace_transfer::ImportBlockReasonView::ReadOnly => 0,
+                crate::api::workspace_transfer::ImportBlockReasonView::SaveConflict => 1,
+                crate::api::workspace_transfer::ImportBlockReasonView::SaveInProgress => 2,
+                crate::api::workspace_transfer::ImportBlockReasonView::UnsavedEntryDraft => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::workspace_transfer::ImportCommitOutcomeView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -17802,20 +18205,21 @@ impl SseEncode for crate::api::workspace_transfer::ImportCommitOutcomeView {
     }
 }
 
-impl SseEncode for crate::api::workspace_transfer::ImportFormatView {
+impl SseEncode for crate::api::workspace_transfer::ImportDestinationView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(
-            match self {
-                crate::api::workspace_transfer::ImportFormatView::Csv => 0,
-                crate::api::workspace_transfer::ImportFormatView::BitwardenJson => 1,
-                crate::api::workspace_transfer::ImportFormatView::Kdbx => 2,
-                _ => {
-                    unimplemented!("");
-                }
-            },
-            serializer,
-        );
+        match self {
+            crate::api::workspace_transfer::ImportDestinationView::NewGroup { name } => {
+                <i32>::sse_encode(0, serializer);
+                <String>::sse_encode(name, serializer);
+            }
+            crate::api::workspace_transfer::ImportDestinationView::ExistingHierarchy => {
+                <i32>::sse_encode(1, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -17832,34 +18236,40 @@ impl SseEncode for crate::api::workspace_transfer::ImportPhaseView {
             crate::api::workspace_transfer::ImportPhaseView::Reading => {
                 <i32>::sse_encode(2, serializer);
             }
-            crate::api::workspace_transfer::ImportPhaseView::NeedsCredentials {
-                file_name,
-                has_key_file,
-                key_file_name,
-                error,
-            } => {
+            crate::api::workspace_transfer::ImportPhaseView::Staged { preview } => {
                 <i32>::sse_encode(3, serializer);
-                <Option<String>>::sse_encode(file_name, serializer);
-                <bool>::sse_encode(has_key_file, serializer);
-                <Option<String>>::sse_encode(key_file_name, serializer);
-                <Option<crate::api::workspace_transfer::TransferFailureView>>::sse_encode(
-                    error, serializer,
-                );
-            }
-            crate::api::workspace_transfer::ImportPhaseView::Ready {
-                file_name,
-                preview,
-                target_group_name,
-            } => {
-                <i32>::sse_encode(4, serializer);
-                <Option<String>>::sse_encode(file_name, serializer);
                 <crate::api::workspace_transfer::ImportPreviewView>::sse_encode(
                     preview, serializer,
                 );
-                <String>::sse_encode(target_group_name, serializer);
             }
             crate::api::workspace_transfer::ImportPhaseView::Saving => {
-                <i32>::sse_encode(5, serializer);
+                <i32>::sse_encode(4, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::workspace_transfer::ImportPickOutcomeView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::workspace_transfer::ImportPickOutcomeView::Staged { preview } => {
+                <i32>::sse_encode(0, serializer);
+                <crate::api::workspace_transfer::ImportPreviewView>::sse_encode(
+                    preview, serializer,
+                );
+            }
+            crate::api::workspace_transfer::ImportPickOutcomeView::Cancelled => {
+                <i32>::sse_encode(1, serializer);
+            }
+            crate::api::workspace_transfer::ImportPickOutcomeView::Failed { error } => {
+                <i32>::sse_encode(2, serializer);
+                <crate::api::workspace_transfer::TransferFailureView>::sse_encode(
+                    error, serializer,
+                );
             }
             _ => {
                 unimplemented!("");
@@ -17871,54 +18281,47 @@ impl SseEncode for crate::api::workspace_transfer::ImportPhaseView {
 impl SseEncode for crate::api::workspace_transfer::ImportPreviewView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <crate::api::workspace_transfer::ImportFormatView>::sse_encode(self.format, serializer);
-        <crate::api::workspace_transfer::ImportSourceHintView>::sse_encode(self.hint, serializer);
-        <u64>::sse_encode(self.entry_count, serializer);
-        <u64>::sse_encode(self.group_count, serializer);
-        <u64>::sse_encode(self.attachment_count, serializer);
-        <u64>::sse_encode(self.skipped_rows, serializer);
-    }
-}
-
-impl SseEncode for crate::api::workspace_transfer::ImportSourceHintView {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i32>::sse_encode(
-            match self {
-                crate::api::workspace_transfer::ImportSourceHintView::Generic => 0,
-                crate::api::workspace_transfer::ImportSourceHintView::KeePassXc => 1,
-                crate::api::workspace_transfer::ImportSourceHintView::Bitwarden => 2,
-                crate::api::workspace_transfer::ImportSourceHintView::OnePassword => 3,
-                crate::api::workspace_transfer::ImportSourceHintView::Safari => 4,
-                crate::api::workspace_transfer::ImportSourceHintView::Chrome => 5,
-                crate::api::workspace_transfer::ImportSourceHintView::Firefox => 6,
-                crate::api::workspace_transfer::ImportSourceHintView::Kdbx => 7,
-                _ => {
-                    unimplemented!("");
-                }
-            },
+        <String>::sse_encode(self.file_name, serializer);
+        <bool>::sse_encode(self.is_csv, serializer);
+        <bool>::sse_encode(self.csv_has_header, serializer);
+        <bool>::sse_encode(self.mapping_modified, serializer);
+        <Vec<crate::api::workspace_transfer::ImportSlotView>>::sse_encode(self.slots, serializer);
+        <crate::api::workspace_transfer::ImportDestinationView>::sse_encode(
+            self.destination,
+            serializer,
+        );
+        <String>::sse_encode(self.default_new_group_name, serializer);
+        <bool>::sse_encode(self.skip_exact_duplicates, serializer);
+        <u64>::sse_encode(self.duplicate_count, serializer);
+        <u64>::sse_encode(self.importable_entries, serializer);
+        <u64>::sse_encode(self.importable_attachments, serializer);
+        <bool>::sse_encode(self.no_fields_selected, serializer);
+        <Vec<crate::api::workspace_transfer::FieldAnomalyView>>::sse_encode(
+            self.anomalies,
             serializer,
         );
     }
 }
 
-impl SseEncode for crate::api::workspace_transfer::ImportStepOutcomeView {
+impl SseEncode for crate::api::workspace_transfer::ImportSlotView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        match self {
-            crate::api::workspace_transfer::ImportStepOutcomeView::Changed => {
-                <i32>::sse_encode(0, serializer);
-            }
-            crate::api::workspace_transfer::ImportStepOutcomeView::Failed { error } => {
-                <i32>::sse_encode(1, serializer);
-                <crate::api::workspace_transfer::TransferFailureView>::sse_encode(
-                    error, serializer,
-                );
-            }
-            _ => {
-                unimplemented!("");
-            }
-        }
+        <u32>::sse_encode(self.slot_id, serializer);
+        <String>::sse_encode(self.label, serializer);
+        <Option<String>>::sse_encode(self.sample, serializer);
+        <crate::api::workspace_transfer::TargetSlotView>::sse_encode(self.target, serializer);
+        <crate::api::workspace_transfer::TargetSlotView>::sse_encode(
+            self.default_target,
+            serializer,
+        );
+        <Vec<crate::api::workspace_transfer::TargetSlotView>>::sse_encode(
+            self.allowed_targets,
+            serializer,
+        );
+        <Option<crate::api::workspace_transfer::UnimportableReasonView>>::sse_encode(
+            self.unimportable,
+            serializer,
+        );
     }
 }
 
@@ -18055,6 +18458,16 @@ impl SseEncode for Vec<crate::api::totp::EntryTotpCodeView> {
     }
 }
 
+impl SseEncode for Vec<crate::api::workspace_transfer::FieldAnomalyView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::workspace_transfer::FieldAnomalyView>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::vault::FieldViewDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -18081,6 +18494,16 @@ impl SseEncode for Vec<crate::api::vault::GroupNodeView> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::vault::GroupNodeView>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::workspace_transfer::ImportSlotView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::workspace_transfer::ImportSlotView>::sse_encode(item, serializer);
         }
     }
 }
@@ -18163,6 +18586,16 @@ impl SseEncode for Vec<crate::api::autofill::SystemAutofillCandidateView> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::autofill::SystemAutofillCandidateView>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::workspace_transfer::TargetSlotView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::workspace_transfer::TargetSlotView>::sse_encode(item, serializer);
         }
     }
 }
@@ -18522,6 +18955,16 @@ impl SseEncode for Option<i64> {
     }
 }
 
+impl SseEncode for Option<crate::api::workspace_transfer::ImportBlockReasonView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::workspace_transfer::ImportBlockReasonView>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::menu::MenuItemActionView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -18654,16 +19097,6 @@ impl SseEncode for Option<crate::api::totp::TotpCodeView> {
     }
 }
 
-impl SseEncode for Option<crate::api::workspace_transfer::TransferFailureView> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <crate::api::workspace_transfer::TransferFailureView>::sse_encode(value, serializer);
-        }
-    }
-}
-
 impl SseEncode for Option<u16> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -18720,6 +19153,16 @@ impl SseEncode for Option<crate::api::vault::UnavailableReasonView> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::vault::UnavailableReasonView>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::workspace_transfer::UnimportableReasonView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::workspace_transfer::UnimportableReasonView>::sse_encode(value, serializer);
         }
     }
 }
@@ -19784,6 +20227,36 @@ impl SseEncode for crate::api::autofill::SystemAutofillTargetView {
     }
 }
 
+impl SseEncode for crate::api::workspace_transfer::TargetSlotView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::workspace_transfer::TargetSlotView::Title => 0,
+                crate::api::workspace_transfer::TargetSlotView::Username => 1,
+                crate::api::workspace_transfer::TargetSlotView::Password => 2,
+                crate::api::workspace_transfer::TargetSlotView::Url => 3,
+                crate::api::workspace_transfer::TargetSlotView::Totp => 4,
+                crate::api::workspace_transfer::TargetSlotView::GroupPath => 5,
+                crate::api::workspace_transfer::TargetSlotView::Notes => 6,
+                crate::api::workspace_transfer::TargetSlotView::Tags => 7,
+                crate::api::workspace_transfer::TargetSlotView::BankCardFields => 8,
+                crate::api::workspace_transfer::TargetSlotView::IdentityFields => 9,
+                crate::api::workspace_transfer::TargetSlotView::ServerFields => 10,
+                crate::api::workspace_transfer::TargetSlotView::PasskeyBundle => 11,
+                crate::api::workspace_transfer::TargetSlotView::AttachmentBundle => 12,
+                crate::api::workspace_transfer::TargetSlotView::CustomPlain => 13,
+                crate::api::workspace_transfer::TargetSlotView::CustomProtected => 14,
+                crate::api::workspace_transfer::TargetSlotView::Ignore => 15,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::workspace_draft::TemplateFieldKindView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19925,9 +20398,11 @@ impl SseEncode for crate::api::workspace_transfer::TransferApiErrorView {
                 crate::api::workspace_transfer::TransferApiErrorView::Busy => 1,
                 crate::api::workspace_transfer::TransferApiErrorView::ReadOnly => 2,
                 crate::api::workspace_transfer::TransferApiErrorView::SaveBlocked => 3,
-                crate::api::workspace_transfer::TransferApiErrorView::NotReady => 4,
-                crate::api::workspace_transfer::TransferApiErrorView::WrongPassword => 5,
-                crate::api::workspace_transfer::TransferApiErrorView::Unsupported => 6,
+                crate::api::workspace_transfer::TransferApiErrorView::UnsavedDraft => 4,
+                crate::api::workspace_transfer::TransferApiErrorView::NotReady => 5,
+                crate::api::workspace_transfer::TransferApiErrorView::WrongPassword => 6,
+                crate::api::workspace_transfer::TransferApiErrorView::InvalidSlot => 7,
+                crate::api::workspace_transfer::TransferApiErrorView::Unsupported => 8,
                 _ => {
                     unimplemented!("");
                 }
@@ -19942,18 +20417,19 @@ impl SseEncode for crate::api::workspace_transfer::TransferErrorView {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(
             match self {
-                crate::api::workspace_transfer::TransferErrorView::UnrecognizedFormat => 0,
-                crate::api::workspace_transfer::TransferErrorView::EmptySource => 1,
-                crate::api::workspace_transfer::TransferErrorView::EncryptedJsonUnsupported => 2,
-                crate::api::workspace_transfer::TransferErrorView::TooLarge => 3,
-                crate::api::workspace_transfer::TransferErrorView::TooManyItems => 4,
-                crate::api::workspace_transfer::TransferErrorView::Corrupted => 5,
-                crate::api::workspace_transfer::TransferErrorView::NotUtf8 => 6,
-                crate::api::workspace_transfer::TransferErrorView::WrongPassword => 7,
-                crate::api::workspace_transfer::TransferErrorView::InvalidKeyFile => 8,
-                crate::api::workspace_transfer::TransferErrorView::UnsupportedVersion => 9,
-                crate::api::workspace_transfer::TransferErrorView::ResourceLimit => 10,
-                crate::api::workspace_transfer::TransferErrorView::EncodeFailed => 11,
+                crate::api::workspace_transfer::TransferErrorView::KdbxFileUseVaultOpen => 0,
+                crate::api::workspace_transfer::TransferErrorView::EncryptedExportUnsupported => 1,
+                crate::api::workspace_transfer::TransferErrorView::EmptySource => 2,
+                crate::api::workspace_transfer::TransferErrorView::UnrecognizedFormat => 3,
+                crate::api::workspace_transfer::TransferErrorView::Corrupted => 4,
+                crate::api::workspace_transfer::TransferErrorView::NotUtf8 => 5,
+                crate::api::workspace_transfer::TransferErrorView::TooLarge => 6,
+                crate::api::workspace_transfer::TransferErrorView::TooManyItems => 7,
+                crate::api::workspace_transfer::TransferErrorView::ResourceLimit => 8,
+                crate::api::workspace_transfer::TransferErrorView::WrongPassword => 9,
+                crate::api::workspace_transfer::TransferErrorView::InvalidKeyFile => 10,
+                crate::api::workspace_transfer::TransferErrorView::UnsupportedVersion => 11,
+                crate::api::workspace_transfer::TransferErrorView::EncodeFailed => 12,
                 _ => {
                     unimplemented!("");
                 }
@@ -19993,9 +20469,17 @@ impl SseEncode for crate::api::workspace_transfer::TransferStatusView {
             self.export_phase,
             serializer,
         );
+        <Option<crate::api::workspace_transfer::ImportBlockReasonView>>::sse_encode(
+            self.import_block,
+            serializer,
+        );
         <bool>::sse_encode(self.can_import, serializer);
         <bool>::sse_encode(self.can_export, serializer);
         <bool>::sse_encode(self.export_busy, serializer);
+        <crate::api::workspace_transfer::ExportAuditView>::sse_encode(
+            self.csv_export_audit,
+            serializer,
+        );
     }
 }
 
@@ -20096,6 +20580,29 @@ impl SseEncode for crate::api::vault::UnavailableReasonView {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::workspace_transfer::UnimportableReasonView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::workspace_transfer::UnimportableReasonView::PasskeyMissingPrivateKey {
+                count,
+            } => {
+                <i32>::sse_encode(0, serializer);
+                <u64>::sse_encode(count, serializer);
+            }
+            crate::api::workspace_transfer::UnimportableReasonView::AttachmentNotBundled {
+                count,
+            } => {
+                <i32>::sse_encode(1, serializer);
+                <u64>::sse_encode(count, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 

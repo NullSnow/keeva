@@ -16,6 +16,7 @@ import 'package:keeva/src/rust/api/ui.dart';
 import 'package:keeva/src/rust/api/update.dart';
 import 'package:keeva/src/rust/api/vault.dart';
 import 'package:keeva/src/rust/api/workspace_save.dart';
+import 'package:keeva/src/rust/api/workspace_transfer.dart';
 import 'package:keeva/src/rust/frb_generated.dart';
 
 import 'ui_push_fixture.dart';
@@ -894,6 +895,34 @@ class AccessFixture with WorkspaceFixtureResponses implements RustLibApi {
       issue == DraftSaveIssueView.externalModification ||
       issue == DraftSaveIssueView.conflict ||
       issue == DraftSaveIssueView.outcomeUncertain;
+
+  @override
+  TransferStatusView crateApiWorkspaceTransferWorkspaceTransferStatus({
+    required String session,
+  }) => TransferStatusView(
+    importPhase: const ImportPhaseView.idle(),
+    exportPhase: ExportPhaseView.idle,
+    importBlock: workspaceWriteRestriction != null
+        ? ImportBlockReasonView.readOnly
+        : saveBlock != null
+        ? ImportBlockReasonView.saveConflict
+        : null,
+    canImport: workspaceWriteRestriction == null && saveBlock == null,
+    canExport: true,
+    exportBusy: false,
+    csvExportAudit: ExportAuditView(
+      exportableEntries: BigInt.zero,
+      omittedPasskeys: BigInt.zero,
+      omittedAttachments: BigInt.zero,
+      omittedExtendedEntries: BigInt.zero,
+      warningText: '所有密码将以明文保存。',
+    ),
+  );
+
+  @override
+  void crateApiWorkspaceTransferWorkspaceImportCancel({
+    required String session,
+  }) {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
