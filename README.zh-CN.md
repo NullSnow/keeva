@@ -28,12 +28,12 @@
 
 | 核心价值 | 你可以获得 |
 | --- | --- |
-| **跨平台** | 覆盖 macOS、Windows、Linux、Android 与 Chrome 桌面端，体验一致。 |
-| **本地缓存** | 远端库在本地保留加密只读缓存，断网照常搜索、复制密码与查看验证码。 |
-| **个人掌控** | 无账号、无订阅、无开发者服务器，标准 KDBX 文件随时迁移不绑定。 |
-| **液态玻璃** | 六套浅深双色主题、标准材质切换、四套图标包与单色雕塑感图标。 |
+| **全平台覆盖** | macOS、Windows、Linux、Android，以及 Chrome、Edge、Firefox 扩展。 |
+| **本地缓存** | 远端库保留本地加密只读缓存，断网照常查密码和验证码。 |
+| **个人掌控** | 无账号、无订阅、无服务器，标准 KDBX 文件随时迁移。 |
+| **液态玻璃** | 六套深浅主题、四套图标包、单色图标与 Geist Mono 字体。 |
 
-## 独立 TOTP 视图（v1.1.0）
+## 独立 TOTP 视图
 
 实时批量刷码、常用置顶、临期红色提醒、纯验证码条目、扫码快速录入，可设为解锁后默认首页。
 
@@ -46,9 +46,9 @@
 ![Keeva macOS 与 Windows 11 六套液态玻璃主题预览](docs/screenshots/themes-showcase.png)
 
 <details>
-<summary>查看更多截图：macOS / Windows 11 核心工作流与 Android 端</summary>
+<summary>查看更多截图：核心工作流与 Android 移动端</summary>
 
-![macOS 快速解锁、Windows 11 远端密码库与 macOS 密码生成器](docs/screenshots/features-workflow.png)
+![快速解锁与密钥文件、远端密码库浏览与密码生成器](docs/screenshots/features-workflow.png)
 
 ![Keeva Android 移动端：指纹解锁、验证码与通行密钥、Emerald 浅色列表](docs/screenshots/mobile-showcase.png)
 
@@ -56,10 +56,11 @@
 
 ## 日常能力
 
-- **无损 KDBX 4.0 / 4.1。** 多级分组、多标签筛选、中文拼音搜索、收藏、回收站、历史版本、内存附件预览与撤销重做，保存时保留未知字段与元数据。
-- **本机、WebDAV 与 Dropbox。** 同一入口浏览多源密码库，全程 HTTPS 与冲突检查防误覆盖，远端库自动维护本地加密只读缓存。
-- **快速解锁与自动填充。** 支持生物识别、系统钥匙串与密钥文件（可生成 `.keyx`）。桌面关窗后保持低内存解锁，从托盘或 Dock 秒开。Chrome 与 Android 支持密码、验证码和通行密钥填充。
-- **生成器与数据迁移。** 在解锁页、托盘或编辑器随时生成随机密码与易记短语。支持导入 CSV、未加密 Bitwarden JSON 和 KDBX；支持导出加密 KDBX 4.1 或主密码确认后的明文 CSV。
+- **无损 KDBX 4.0 / 4.1。** 多级分组、标签筛选、拼音搜索、历史版本、内存预览、撤销重做，以及独立验证码与通行密钥视图。
+- **本机、WebDAV 与 Dropbox。** 密码库与云存储分离管理，全程 HTTPS 与冲突校验，远端库自动保留本地加密只读缓存。
+- **快速解锁与签名更新。** 支持生物识别、钥匙串与密钥文件，桌面关窗低内存常驻并秒开，设置使用独立窗口，内置签名自动更新。
+- **三浏览器与 Android 填充。** Chrome、Edge、Firefox 扩展支持加密配对、网页保存与更新密码、内联通行密钥，Android 集成系统填充与通行密钥。
+- **生成器与多格式迁移。** 随时生成密码与短语。支持导入 1Password `.1pux`、Enpass JSON、Bitwarden JSON 与 CSV，支持导出 KDBX 4.1 或明文 CSV。
 
 ## 下载
 
@@ -68,26 +69,29 @@
 | 平台 | 最低要求 | 安装包 |
 | --- | --- | --- |
 | macOS | 15.0+（`arm64`） | `Keeva-<version>-macos-arm64.dmg` |
-| Windows | 11 22H2+（`x64`） | `Keeva-<version>-x64-setup.exe` |
-| Linux | `x64` 桌面端 | `Keeva-<version>-linux-x64.deb`、`Keeva-<version>-linux-x64.tar.gz` |
+| Windows | 11 22H2+（`x64`） | `Keeva-<version>-windows-x64-setup.exe` |
+| Linux | `x64` 桌面端 | `Keeva-<version>-linux-x64.deb`、`Keeva-<version>-linux-x64.tar.gz`，Arch Linux 可见 [本地 AUR 安装](packaging/aur/README.md) |
 | Android | 12 / API 31+（`arm64-v8a`） | `Keeva-<version>-android-arm64.apk` |
 | Chrome | 桌面版 Chrome | `Keeva-<version>-chrome-extension.zip` |
+| Edge | 桌面版 Microsoft Edge | `Keeva-<version>-edge-extension.zip` |
+| Firefox | 桌面版 Firefox 128+ | `Keeva-<version>-firefox-extension.xpi` |
 
 <details>
-<summary>校验文件完整性与安装 Chrome 扩展</summary>
+<summary>校验文件完整性与安装浏览器扩展</summary>
 
-1. 使用发布页的 `SHA256SUMS.txt` 校验下载文件哈希。
-2. 解压 `Keeva-<version>-chrome-extension.zip`，打开 `chrome://extensions`，开启**开发者模式**并选择**加载已解压的扩展程序**。
-3. 在同一台电脑上保持 Keeva 桌面版已安装，即可使用本地加密配对填充。
+1. 用 `SHA256SUMS.txt` 校验下载文件。
+2. Chrome 在 `chrome://extensions`、Edge 在 `edge://extensions` 开启开发者模式并加载解压目录。
+3. Firefox 在 `about:debugging#/runtime/this-firefox` 临时载入 `.xpi` 文件。
+4. 同机安装 Keeva 桌面版以启用本地加密配对。
 
 </details>
 
 ## 隐私与安全
 
-- **保存有核验。** 写入前检查外部修改，写入后重新读回解密确认成功。
-- **锁定即清理。** 锁定、切库、睡眠或退出时清理内存敏感数据并丢弃过期回调。
-- **剪贴板与防截屏。** 定时清除仅删除 Keeva 写入的内容，支持平台开启系统防截屏。
-- **零遥测。** 无账号、无追踪、无开发者后端；可选诊断日志默认关闭且仅存本地。
+- **保存有核验。** 写前查冲突，写后读回解密确认。
+- **锁定即清理。** 锁定、切库、睡眠或退出时清理内存敏感数据。
+- **剪贴板与防截屏。** 定时清除仅删 Keeva 写入内容，支持平台防截屏。
+- **零遥测与签名更新。** 更新直连 GitHub Releases 并校验签名。诊断日志默认关闭且仅存本地。
 
 分层架构、安全实现与源码构建见 [docs/ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md)。
 
@@ -105,6 +109,6 @@
 
 反馈问题或建议请前往 [GitHub Issues](https://github.com/iamdennisme/keeva/issues)。安全漏洞按 [SECURITY.md](.github/SECURITY.md) 私密提交，请勿附带真实密码库或凭据。
 
-源代码采用 [Apache-2.0](LICENSE)。第三方署名、随包资源与 vendored 代码见 [NOTICE](NOTICE) 与[第三方声明](docs/THIRD_PARTY_NOTICES.md)。MiSans 字体保留小米字体协议。
+源代码采用 [Apache-2.0](LICENSE)。第三方署名、随包资源与 vendored 代码见 [NOTICE](NOTICE) 与[第三方声明](docs/THIRD_PARTY_NOTICES.md)。Geist Mono 采用 SIL OFL，MiSans 字体保留小米字体协议。
 
 友情链接：[LINUX DO](https://linux.do/)

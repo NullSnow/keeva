@@ -40,11 +40,21 @@ Future<void> _loadBundledHan() => _loadOnce('bundled:han', () async {
       .load();
 });
 
+Future<void> _loadBundledMono() => _loadOnce('bundled:mono', () async {
+  const dir = 'assets/fonts/geist_mono';
+  await (FontLoader(kBundledMonoFontFamily)
+        ..addFont(rootBundle.load('$dir/GeistMono_Regular.ttf'))
+        ..addFont(rootBundle.load('$dir/GeistMono_Medium.ttf'))
+        ..addFont(rootBundle.load('$dir/GeistMono_Semibold.ttf')))
+      .load();
+});
+
 /// Loads screenshot fonts once per test isolate.
 Future<void> loadShotFonts({
   bool includeMenlo = false,
   bool includeBundledLatin = false,
   bool includeBundledHan = false,
+  bool includeBundledMono = false,
   String errorMessage = 'FONT_LATIN / FONT_HAN 未设置；请用 make shots 运行。',
 }) async {
   if (_latinPath.isEmpty || _hanPath.isEmpty) {
@@ -60,6 +70,9 @@ Future<void> loadShotFonts({
   }
   if (includeBundledHan) {
     await _loadBundledHan();
+  }
+  if (includeBundledMono) {
+    await _loadBundledMono();
   }
 }
 

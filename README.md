@@ -28,12 +28,12 @@
 
 | Pillar | What you get |
 | --- | --- |
-| **Cross-platform** | One consistent workspace across macOS, Windows, Linux, Android, and Chrome Desktop. |
-| **Local cache** | Verified remote vaults stay encrypted locally for offline lookup, search, copy, and TOTP codes. |
-| **Personal ownership** | No accounts, no subscriptions, no developer servers. Standard KDBX files move anywhere. |
-| **Liquid Glass UI** | Six light and dark themes, standard material switch, four icon packs, and a monochrome app icon. |
+| **Cross-platform** | macOS, Windows, Linux, Android, plus Chrome, Edge, and Firefox extensions. |
+| **Local cache** | Encrypted offline cache keeps remote vaults and codes readable. |
+| **Personal ownership** | No accounts, subscriptions, or servers. Standard KDBX moves anywhere. |
+| **Liquid Glass UI** | Six light and dark themes, four icon packs, and Geist Mono font. |
 
-## Dedicated TOTP view (v1.1.0)
+## Dedicated TOTP view
 
 Live batch codes, pinned favorites, expiry warnings, standalone TOTP-only entries, quick QR setup, and optional unlock landing.
 
@@ -46,9 +46,9 @@ Native immersive titlebars on macOS and Windows 11, paired with six light and da
 ![Keeva six Liquid Glass themes across macOS and Windows 11](docs/screenshots/themes-showcase.png)
 
 <details>
-<summary>More screenshots: macOS &amp; Windows 11 workflows and Android</summary>
+<summary>More screenshots: core workflows and Android mobile</summary>
 
-![Quick unlock on macOS, remote vault browser on Windows 11, and password generator on macOS](docs/screenshots/features-workflow.png)
+![Quick unlock with keyfiles, remote vault browser, and password generator](docs/screenshots/features-workflow.png)
 
 ![Keeva Android interface: biometric unlock, TOTP and passkeys, and Emerald light list](docs/screenshots/mobile-showcase.png)
 
@@ -56,10 +56,11 @@ Native immersive titlebars on macOS and Windows 11, paired with six light and da
 
 ## Everyday capabilities
 
-- **Lossless KDBX 4.0 / 4.1.** Nested groups, multi-tag filters, Chinese Pinyin search, favorites, recycle bin, version history, in-memory previews, undo and redo, and write guards that preserve unknown fields.
-- **Local, WebDAV, and Dropbox.** Manage every source in one picker with strict HTTPS, conflict checks, and an encrypted local read-only cache for offline use.
-- **Quick unlock and autofill.** Biometrics, system keyrings, and KeePass keyfiles (plus local `.keyx` creation). Closing the desktop window keeps the vault unlocked with low memory and restores immediately from the tray or Dock. Chrome and Android autofill support passwords, TOTP codes, and passkeys.
-- **Generator and migration.** Built-in random password and passphrase generator on the unlock screen, tray, and editor. Import CSV, unencrypted Bitwarden JSON, or KDBX; export encrypted KDBX 4.1 or master-password-confirmed CSV.
+- **Lossless KDBX 4.0 / 4.1.** Nested groups, tag filters, Pinyin search, version history, in-memory previews, undo and redo, and dedicated TOTP and Passkeys views.
+- **Local, WebDAV, and Dropbox.** Separate vault and cloud storage management with strict HTTPS, conflict checks, and an encrypted offline cache.
+- **Quick unlock and signed updates.** Biometrics, keyrings, and keyfiles. Closing desktop windows keeps vaults unlocked in low memory. Settings opens separately, and updates verify signatures locally.
+- **Browser and Android autofill.** Chrome, Edge, and Firefox pair locally, save or update passwords from web forms, and handle inline passkeys. Android uses system autofill and Credential Provider.
+- **Generator and migration.** Built-in password and passphrase generator. Import 1Password `.1pux`, Enpass JSON, Bitwarden JSON, and CSV. Export KDBX 4.1 backups or plaintext CSV.
 
 ## Download
 
@@ -68,26 +69,29 @@ Get the latest installers from [GitHub Releases](https://github.com/iamdennisme/
 | Platform | Requirement | Package |
 | --- | --- | --- |
 | macOS | 15.0+ (`arm64`) | `Keeva-<version>-macos-arm64.dmg` |
-| Windows | 11 22H2+ (`x64`) | `Keeva-<version>-x64-setup.exe` |
-| Linux | `x64` desktop | `Keeva-<version>-linux-x64.deb`, `Keeva-<version>-linux-x64.tar.gz` |
+| Windows | 11 22H2+ (`x64`) | `Keeva-<version>-windows-x64-setup.exe` |
+| Linux | `x64` desktop | `Keeva-<version>-linux-x64.deb`, `Keeva-<version>-linux-x64.tar.gz`, and local Arch Linux [AUR PKGBUILD](packaging/aur/README.md) |
 | Android | 12 / API 31+ (`arm64-v8a`) | `Keeva-<version>-android-arm64.apk` |
 | Chrome | Desktop Chrome | `Keeva-<version>-chrome-extension.zip` |
+| Edge | Desktop Microsoft Edge | `Keeva-<version>-edge-extension.zip` |
+| Firefox | Desktop Firefox 128+ | `Keeva-<version>-firefox-extension.xpi` |
 
 <details>
-<summary>Verify checksums and install the Chrome extension</summary>
+<summary>Verify checksums and install browser extensions</summary>
 
-1. Verify every downloaded archive against `SHA256SUMS.txt` on the release page.
-2. Extract `Keeva-<version>-chrome-extension.zip`, open `chrome://extensions`, enable **Developer mode**, and select **Load unpacked**.
-3. Keep Keeva desktop installed on the same computer for encrypted local pairing.
+1. Verify downloads against `SHA256SUMS.txt`.
+2. Load extracted Chrome folders at `chrome://extensions` and Edge folders at `edge://extensions` with Developer mode enabled.
+3. Load the `.xpi` file in Firefox at `about:debugging#/runtime/this-firefox`.
+4. Install Keeva desktop on the same computer for local pairing.
 
 </details>
 
 ## Privacy and security
 
-- **Verified saves.** Checks for external changes before writing and decrypts the vault back to confirm success.
-- **Clean locks.** Locking, switching vaults, sleep, or quitting clears sensitive memory and drops stale callbacks.
-- **Clipboard and screen defense.** Timed clipboard clears remove only Keeva's copy; supported platforms block screen capture.
-- **Zero telemetry.** No accounts, no tracking, and no developer servers. Diagnostic logs stay off and local.
+- **Verified saves.** Checks conflicts before writing and decrypts back after saving.
+- **Clean locks.** Locking, switching vaults, sleep, or quitting clears sensitive memory.
+- **Clipboard and screen defense.** Timed clears remove only Keeva copies. Supported platforms block capture.
+- **Zero telemetry, signed updates.** Updates verify signatures from GitHub Releases. Diagnostic logs stay off and local.
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for layer boundaries, security internals, and source build instructions.
 
@@ -105,6 +109,6 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for layer boundaries, security
 
 Report bugs or request features in [GitHub Issues](https://github.com/iamdennisme/keeva/issues). Report security vulnerabilities privately via [SECURITY.md](.github/SECURITY.md) without real vaults or credentials.
 
-Source code is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](docs/THIRD_PARTY_NOTICES.md) for bundled assets and vendored code. MiSans fonts retain Xiaomi's font license.
+Source code is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](docs/THIRD_PARTY_NOTICES.md) for bundled assets and vendored code. Geist Mono uses SIL OFL, and MiSans fonts retain Xiaomi's font license.
 
 Friend link: [LINUX DO](https://linux.do/)

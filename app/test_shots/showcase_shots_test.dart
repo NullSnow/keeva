@@ -10,6 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show PlatformInt64Util;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keeva/pages/unlock_page.dart';
+import 'package:keeva/platform/platform_channel.dart';
 import 'package:keeva/src/rust/api/access.dart';
 import 'package:keeva/src/rust/api/generator.dart';
 import 'package:keeva/src/rust/api/remote.dart';
@@ -18,7 +19,8 @@ import 'package:keeva/src/rust/api/vault.dart';
 import 'package:keeva/src/rust/api/workspace.dart';
 import 'package:keeva/src/rust/frb_generated.dart';
 import 'package:keeva/theme/theme.dart';
-import 'package:keeva/ui/ui.dart' show KAmbientCanvas, KFocusVisibility;
+import 'package:keeva/ui/ui.dart'
+    show KAmbientCanvas, KFocusVisibility, KWindowChrome;
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/credentials_fixture.dart';
@@ -42,10 +44,31 @@ final _isEnglishShowcase = _showcaseLocaleArg.toLowerCase().startsWith('en');
 final _showcaseLocale = _isEnglishShowcase ? kTestLocaleEn : kTestLocaleZh;
 String _sc(String zh, String en) => _isEnglishShowcase ? en : zh;
 
+const _desktopSize = Size(1240, 760);
+const _mobileSize = Size(412, 915);
+
+const _macosInsets = WindowInsets(
+  topInset: 28,
+  extendsIntoTitlebar: true,
+  controlRects: [
+    Rect.fromLTWH(12, 8, 12, 12),
+    Rect.fromLTWH(32, 8, 12, 12),
+    Rect.fromLTWH(52, 8, 12, 12),
+  ],
+);
+
+const _winInsets = WindowInsets(
+  topInset: 32,
+  extendsIntoTitlebar: true,
+  isMaximized: false,
+  controlRects: [Rect.fromLTWH(1240 - 138, 0, 138, 32)],
+);
+
 Future<void> _loadFonts() => loadShotFonts(
   includeMenlo: true,
   includeBundledLatin: true,
   includeBundledHan: true,
+  includeBundledMono: true,
   errorMessage: 'FONT_LATIN / FONT_HAN 未设置；请用 make showcase 运行。',
 );
 
@@ -105,6 +128,7 @@ Future<GlobalKey> _mountUnlock(
   required ThemeData theme,
   required AccessView view,
   String? passwordText,
+  WindowInsets? insets,
 }) async {
   tester.view
     ..devicePixelRatio = 2
@@ -120,7 +144,11 @@ Future<GlobalKey> _mountUnlock(
         locale: _showcaseLocale,
         debugShowCheckedModeBanner: false,
         theme: theme,
-        builder: (context, child) => KFocusVisibility(child: child!),
+        builder: (context, child) {
+          final inner = KFocusVisibility(child: child!);
+          if (insets == null) return inner;
+          return KWindowChrome.host(insets: insets, child: inner);
+        },
         home: Scaffold(
           body: KAmbientCanvas(
             child: SafeArea(
@@ -136,6 +164,79 @@ Future<GlobalKey> _mountUnlock(
     await tester.enterText(find.byKey(const Key('password')), passwordText);
     await tester.pumpAndSettle();
   }
+  return boundary;
+}
+
+Future<GlobalKey> _mountShowcaseWorkspace(
+  WidgetTester tester,
+  _ShowcaseWorkspaceApi api, {
+  required Size size,
+  required ThemeData theme,
+  TargetPlatform? inputPlatform,
+  WindowInsets? insets,
+  bool windowsChrome = false,
+}) async {
+  tester.view
+    ..devicePixelRatio = 2
+    ..physicalSize = size * 2;
+  addTearDown(tester.view.reset);
+  final row = VaultSummary(
+    sourceKind: VaultSourceKindView.local,
+    id: 'workspace-a',
+    displayName: _sc('个人密码库', 'Personal Vault'),
+    fileName: 'workspace.kdbx',
+    directory: '/synthetic',
+    kdbxMinor: 1,
+    readOnly: false,
+    canRevealInFileManager: true,
+  );
+  api
+    ..recent = [row]
+    ..startup = row.id
+    ..phase = AccessPhase.unlocked;
+  tester.binding.defaultBinaryMessenger.setMockStreamHandler(
+    const EventChannel('keeva/ui/events'),
+    MockStreamHandler.inline(onListen: (_, _) {}),
+  );
+  const platform = PlatformChannel();
+  final host = EffectHost(
+    platform,
+    observeSystemEvents: true,
+    observeFileDrops: false,
+    attachUiFn: api.uiHub.attach,
+    detachUiFn: api.uiHub.detach,
+  );
+  addTearDown(host.dispose);
+  final boundary = GlobalKey();
+  final effectivePlatform =
+      inputPlatform ??
+      (windowsChrome ? TargetPlatform.windows : TargetPlatform.macOS);
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: boundary,
+      child: MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: _showcaseLocale,
+        debugShowCheckedModeBanner: false,
+        theme: theme.copyWith(platform: effectivePlatform),
+        builder: (context, child) {
+          final inner = KFocusVisibility(child: child!);
+          if (insets == null) return inner;
+          if (windowsChrome) {
+            return KWindowChrome.host(
+              insets: insets,
+              onWindowControl: (_) {},
+              child: inner,
+            );
+          }
+          return KWindowChrome.host(insets: insets, child: inner);
+        },
+        home: AppShell(host: host, platform: platform),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
   return boundary;
 }
 
@@ -200,7 +301,7 @@ final _showcaseEntries = [
     glyph: EntryGlyphKindView.terminal,
     toneSlot: 0,
     removeMenu: RemoveMenuKindView.moveToRecycle,
-    hasPasskey: false,
+    hasPasskey: true,
   ),
   BrowseEntryView(
     id: 'cloudflare',
@@ -234,7 +335,7 @@ final _showcaseEntries = [
     glyph: EntryGlyphKindView.key,
     toneSlot: 2,
     removeMenu: RemoveMenuKindView.moveToRecycle,
-    hasPasskey: false,
+    hasPasskey: true,
   ),
   BrowseEntryView(
     id: 'stripe',
@@ -327,7 +428,7 @@ final _totpShowcaseEntries = [
     glyph: EntryGlyphKindView.terminal,
     toneSlot: 0,
     removeMenu: RemoveMenuKindView.moveToRecycle,
-    hasPasskey: false,
+    hasPasskey: true,
   ),
   BrowseEntryView(
     id: 'cloudflare',
@@ -442,7 +543,7 @@ class _ShowcaseWorkspaceApi extends CredentialsFixture {
         writeRestriction: null,
         totalEntries: _showcaseEntries.length,
         favoriteEntries: 3,
-        passkeyEntries: 0,
+        passkeyEntries: 2,
       );
 
   @override
@@ -470,7 +571,7 @@ class _ShowcaseWorkspaceApi extends CredentialsFixture {
       favoriteEntries: 3,
       showSections: !isTotp,
       removeMenu: RemoveMenuKindView.moveToRecycle,
-      passkeyEntries: 0,
+      passkeyEntries: 2,
     );
   }
 
@@ -729,7 +830,12 @@ class _ShowcaseRemoteApi extends RemoteFixture {
       connectionId: connectionId,
       folderPath: folderPath,
       displayPath: folderPath,
-      breadcrumbs: const [RemoteBreadcrumbView(label: 'Demo', path: '/')],
+      breadcrumbs: folderPath == '/'
+          ? const [RemoteBreadcrumbView(label: '根目录', path: '/')]
+          : const [
+              RemoteBreadcrumbView(label: '根目录', path: '/'),
+              RemoteBreadcrumbView(label: '团队', path: '/团队'),
+            ],
       entries: folderPath == '/'
           ? const [
               RemoteEntryView(
@@ -751,6 +857,11 @@ class _ShowcaseRemoteApi extends RemoteFixture {
                 kind: RemoteEntryKindView.folder,
               ),
               RemoteEntryView(
+                path: '/团队/备份',
+                displayName: '备份',
+                kind: RemoteEntryKindView.folder,
+              ),
+              RemoteEntryView(
                 path: '/团队/Personal.kdbx',
                 displayName: 'Personal.kdbx',
                 kind: RemoteEntryKindView.vault,
@@ -761,6 +872,42 @@ class _ShowcaseRemoteApi extends RemoteFixture {
                 displayName: 'Team-Infra.kdbx',
                 kind: RemoteEntryKindView.vault,
                 fileId: 'demo-team-infra-kdbx',
+              ),
+              RemoteEntryView(
+                path: '/团队/Security-Ops.kdbx',
+                displayName: 'Security-Ops.kdbx',
+                kind: RemoteEntryKindView.vault,
+                fileId: 'demo-team-security-ops-kdbx',
+              ),
+              RemoteEntryView(
+                path: '/团队/Shared-Clients.kdbx',
+                displayName: 'Shared-Clients.kdbx',
+                kind: RemoteEntryKindView.vault,
+                fileId: 'demo-team-shared-clients-kdbx',
+              ),
+              RemoteEntryView(
+                path: '/团队/Finance-2026.kdbx',
+                displayName: 'Finance-2026.kdbx',
+                kind: RemoteEntryKindView.vault,
+                fileId: 'demo-team-finance-2026-kdbx',
+              ),
+              RemoteEntryView(
+                path: '/团队/Cloud-Keys.kdbx',
+                displayName: 'Cloud-Keys.kdbx',
+                kind: RemoteEntryKindView.vault,
+                fileId: 'demo-team-cloud-keys-kdbx',
+              ),
+              RemoteEntryView(
+                path: '/团队/Release-Signing.kdbx',
+                displayName: 'Release-Signing.kdbx',
+                kind: RemoteEntryKindView.vault,
+                fileId: 'demo-team-release-signing-kdbx',
+              ),
+              RemoteEntryView(
+                path: '/团队/Staging-DB.kdbx',
+                displayName: 'Staging-DB.kdbx',
+                kind: RemoteEntryKindView.vault,
+                fileId: 'demo-team-staging-db-kdbx',
               ),
             ],
     );
@@ -799,12 +946,11 @@ void main() {
       ('desktop-ocean-light', Brightness.light),
       ('desktop-ocean-dark', Brightness.dark),
     ]) {
-      final boundary = await mountWorkspace(
+      final boundary = await _mountShowcaseWorkspace(
         t,
         workspaceApi,
-        size: const Size(1280, 800),
-        locale: _showcaseLocale,
-        vaultDisplayName: _sc('个人密码库', 'Personal Vault'),
+        size: _desktopSize,
+        insets: _macosInsets,
         theme: _appearance(KColorStyle.ocean, brightness),
       );
       await tapWorkspace(t, 'entry-github');
@@ -827,12 +973,10 @@ void main() {
       ('phone-reader-light', Brightness.light),
       ('phone-reader-dark', Brightness.dark),
     ]) {
-      final boundary = await mountWorkspace(
+      final boundary = await _mountShowcaseWorkspace(
         t,
         workspaceApi,
-        size: const Size(390, 844),
-        locale: _showcaseLocale,
-        vaultDisplayName: _sc('个人密码库', 'Personal Vault'),
+        size: _mobileSize,
         inputPlatform: TargetPlatform.android,
         theme: _appearance(
           KColorStyle.ocean,
@@ -846,12 +990,10 @@ void main() {
       await _unmount(t);
     }
 
-    final listBoundary = await mountWorkspace(
+    final listBoundary = await _mountShowcaseWorkspace(
       t,
       workspaceApi,
-      size: const Size(390, 844),
-      locale: _showcaseLocale,
-      vaultDisplayName: _sc('个人密码库', 'Personal Vault'),
+      size: _mobileSize,
       inputPlatform: TargetPlatform.android,
       theme: _appearance(
         KColorStyle.emerald,
@@ -904,7 +1046,7 @@ void main() {
     );
     final unlockBoundary = await _mountUnlock(
       t,
-      size: const Size(390, 844),
+      size: _mobileSize,
       theme: _appearance(
         KColorStyle.ocean,
         Brightness.light,
@@ -920,21 +1062,25 @@ void main() {
   testWidgets('六套液态玻璃主题预览', (t) async {
     await t.runAsync(_loadFonts);
     const presets = [
-      ('theme-ocean-light', KColorStyle.ocean, Brightness.light),
-      ('theme-violet-dark', KColorStyle.violet, Brightness.dark),
-      ('theme-emerald-light', KColorStyle.emerald, Brightness.light),
-      ('theme-terracotta-dark', KColorStyle.terracotta, Brightness.dark),
-      ('theme-amber-light', KColorStyle.amber, Brightness.light),
-      ('theme-berry-dark', KColorStyle.berry, Brightness.dark),
+      ('theme-ocean-light', KColorStyle.ocean, Brightness.light, false),
+      ('theme-violet-dark', KColorStyle.violet, Brightness.dark, false),
+      ('theme-emerald-light', KColorStyle.emerald, Brightness.light, false),
+      ('theme-terracotta-dark', KColorStyle.terracotta, Brightness.dark, true),
+      ('theme-amber-light', KColorStyle.amber, Brightness.light, true),
+      ('theme-berry-dark', KColorStyle.berry, Brightness.dark, true),
     ];
-    for (final (name, style, brightness) in presets) {
-      final boundary = await mountWorkspace(
+    for (final (name, style, brightness, windowsChrome) in presets) {
+      final platform = windowsChrome
+          ? TargetPlatform.windows
+          : TargetPlatform.macOS;
+      final boundary = await _mountShowcaseWorkspace(
         t,
         workspaceApi,
-        size: const Size(1220, 760),
-        locale: _showcaseLocale,
-        vaultDisplayName: _sc('个人密码库', 'Personal Vault'),
-        theme: _appearance(style, brightness),
+        size: _desktopSize,
+        inputPlatform: platform,
+        insets: windowsChrome ? _winInsets : _macosInsets,
+        windowsChrome: windowsChrome,
+        theme: _appearance(style, brightness, platform: platform),
       );
       await tapWorkspace(t, 'entry-github');
       await t.ensureVisible(workspaceKey('workspace-copy-totp'));
@@ -1035,7 +1181,8 @@ void main() {
     );
     final unlockBoundary = await _mountUnlock(
       t,
-      size: const Size(960, 660),
+      size: _desktopSize,
+      insets: _macosInsets,
       theme: _appearance(KColorStyle.ocean, Brightness.dark),
       view: unlockView,
       passwordText: 'demo-only-master-pass',
@@ -1044,12 +1191,11 @@ void main() {
     await _unmount(t);
 
     // 2. Built-in CSPRNG password generator modal on dark workspace.
-    final genBoundary = await mountWorkspace(
+    final genBoundary = await _mountShowcaseWorkspace(
       t,
       workspaceApi,
-      size: const Size(960, 660),
-      locale: _showcaseLocale,
-      vaultDisplayName: _sc('个人密码库', 'Personal Vault'),
+      size: _desktopSize,
+      insets: _macosInsets,
       theme: _appearance(KColorStyle.ocean, Brightness.dark),
     );
     await tapWorkspace(t, 'workspace-generator');
@@ -1062,8 +1208,8 @@ void main() {
       ..startup = null
       ..phase = AccessPhase.welcome;
     t.view
-      ..devicePixelRatio = 1
-      ..physicalSize = const Size(960, 660);
+      ..devicePixelRatio = 2
+      ..physicalSize = _desktopSize * 2;
     addTearDown(t.view.reset);
     const platform = RemoteTestPlatform();
     final host = EffectHost(platform, clock: () => BigInt.from(424242));
@@ -1078,7 +1224,10 @@ void main() {
           locale: _showcaseLocale,
           debugShowCheckedModeBanner: false,
           theme: _appearance(KColorStyle.ocean, Brightness.light),
-          builder: (context, child) => KFocusVisibility(child: child!),
+          builder: (context, child) => KWindowChrome.host(
+            insets: _macosInsets,
+            child: KFocusVisibility(child: child!),
+          ),
           home: AppShell(host: host, platform: platform),
         ),
       ),
@@ -1101,12 +1250,11 @@ void main() {
     });
     workspaceApi.totpMode = true;
 
-    final desktopBoundary = await mountWorkspace(
+    final desktopBoundary = await _mountShowcaseWorkspace(
       t,
       workspaceApi,
-      size: const Size(1280, 800),
-      locale: _showcaseLocale,
-      vaultDisplayName: _sc('个人密码库', 'Personal Vault'),
+      size: _desktopSize,
+      insets: _macosInsets,
       theme: _appearance(KColorStyle.ocean, Brightness.dark),
     );
     await tapWorkspace(t, 'entry-github');
@@ -1114,12 +1262,10 @@ void main() {
     await _capture(t, desktopBoundary, 'totp-desktop-dark');
     await _unmount(t);
 
-    final phoneBoundary = await mountWorkspace(
+    final phoneBoundary = await _mountShowcaseWorkspace(
       t,
       workspaceApi,
-      size: const Size(390, 844),
-      locale: _showcaseLocale,
-      vaultDisplayName: _sc('个人密码库', 'Personal Vault'),
+      size: _mobileSize,
       inputPlatform: TargetPlatform.android,
       theme: _appearance(
         KColorStyle.ocean,

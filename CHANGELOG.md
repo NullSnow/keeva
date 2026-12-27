@@ -2,103 +2,59 @@
 
 All notable changes to Keeva are documented in this file.
 
-## [1.1.1] - 2026-12-25
+## [1.2.0] - 2026-12-27
 
-Full diff: https://github.com/iamdennisme/keeva/compare/v1.1.0...v1.1.1
-
-### 中文
-
-#### 体验优化
-
-- **桌面设置融入主窗口**：macOS、Windows、Linux 的设置界面统一在主窗口内打开，不再启动独立设置窗口，降低内存占用。从系统托盘打开设置可直接回到主窗口设置页，并记住主窗口位置与大小。
-- **大密码库与多核解锁提速**：恢复多线程 Argon2id 密钥派生，优化大库批量导入、历史清理与导出快照，并将大文件读写与刷新移出主界面线程，大库浏览、搜索、编辑与滚动更流畅。
-- **验证码列表与界面刷新减负**：隔离验证码列表每秒倒计时刷新，减少空闲界面与长菜单开销，消除重新锁定后的多余开屏等待。
-- **Chrome 扩展与移动端更轻快**：Chrome 扩展与 Android 共享同一套 Rust/WASM 表单识别与二维码识别逻辑，移除多余全页面监听与滚动遍历，新增 macOS 快捷键 `Command+Shift+K`。Android 将大库读取、图片选择、安全存储回调与初始化移出主线程。
-
-#### 安全与互操作加固
-
-- **统一加密封装与安全存储**：四端统一由 Rust 负责本地敏感数据加密封装与防篡改校验。macOS 正式版严禁将密钥明文写入本地文件，Chrome 扩展移除明文二维码识别路径并增强内存清零与网页脚本隔离。
-- **统一桌面浏览器通信助手**：macOS、Windows、Linux 共享同一套 Rust 原生消息助手与身份校验，统一消息队列背压与断连处理。
-- **标准 KDBX 跨语言键名与打包校验**：新建模板字段、导入项与回收站使用语言无关的标准英文键名，老密码库中的中文自定义字段保持原样无损读写。Android 正式包强制检查 16 KB 页对齐，完善 Windows 安装包签名与 Linux `.deb` 卸载清理。
-
-#### 问题修复
-
-- 修复 Dropbox 新建或读写含中文等非 ASCII 名称的密码库时请求失败的问题。
-- 修复从 Bitwarden JSON/CSV 导入裸 Base32 验证码后无法算码且无法编辑，以及银行卡/证件条目丢失模板类型的问题。
-- 修复多项底层稳定性问题：Linux 托盘菜单点击释放竞争、旧版 GNOME 主题读取崩溃、退出漏排空与剪贴板大图异常，Android 通行密钥创建取消误报为不支持、外链 URL 校验不一致，Windows 退出卸载动态库与本地目录刷盘失败。
-- 修复设置文件单个字段损坏导致清空全部配置、编辑草稿放弃后附件选择卡死、CSV 导出双击重复提交、诊断页卸载竞态、自动填充搜索乱序覆盖与弹窗报错被吞等问题。
-- 修复 Chrome 扩展离线失败后缓存卡死、只读密码库验证码操作不一致与部分界面多语言缺失问题。
-
-### English
-
-#### Improvements
-
-- **In-Window Settings on Desktop**: Settings on macOS, Windows, and Linux now open inside the main window instead of spawning a separate window, reducing memory usage. Opening Settings from the system tray focuses the main window on the Settings view and restores saved window bounds.
-- **Faster Large Vaults and Multi-Core Unlock**: Restored multi-threaded Argon2id key derivation, sped up batch import, history pruning, and export snapshots, and moved heavy file I/O and refreshes off the UI thread for smoother browsing, search, editing, and scrolling.
-- **Lighter TOTP and UI Updates**: Isolated per-second countdown rebuilds in the authenticator list, reduced idle rendering and long-menu overhead, and skipped redundant cold-start splash delays after re-locking.
-- **Leaner Chrome Extension and Android Startup**: Shared the Rust/WASM form classifier and QR decoder between Chrome and Android, removed global style/class DOM observers and scroll-time full-DOM walks, and added the macOS `Command+Shift+K` shortcut. Moved Android large-vault reads, image picks, secure-store callbacks, and runtime initialization off the main thread.
-
-#### Security & Compatibility
-
-- **Unified Encrypted Storage Envelope**: All four platforms now use one Rust-owned encrypted envelope with tamper verification. Signed macOS releases never fall back to plaintext key files on disk. The Chrome extension removed the plaintext QR decoder path and hardened memory zeroization and MAIN-world script isolation.
-- **Shared Desktop Native Messaging Helper**: macOS, Windows, and Linux now share one Rust Native Messaging helper with unified peer verification, bounded backpressure, and disconnect ordering.
-- **Canonical KDBX Keys and Packaging Checks**: Newly created templates, imports, and recycle bins use language-neutral English keys while existing custom fields in older vaults round-trip unchanged. Added mandatory 16 KB ELF page-alignment checks for Android releases, Windows installer signing upload support, and safer Linux `.deb` uninstall cleanup.
-
-#### Bug Fixes
-
-- Fixed Dropbox failures when creating or accessing vaults with Chinese or other non-ASCII names.
-- Fixed Bitwarden JSON/CSV imports leaving raw Base32 TOTP seeds unusable and uneditable, and preserving missing template types for card and identity items.
-- Fixed platform-specific stability issues: Linux tray menu click use-after-free, crashes on older GNOME schemas lacking `color-scheme`, skipped shutdown drain, and clipboard image handling; Android passkey creation cancellation reporting unsupported and URL validation drift; Windows DLL unload on exit and directory flush failures.
-- Fixed single corrupt settings fields resetting the entire config, leaked attachment pickers after discarding drafts, duplicate CSV export submissions, diagnostics dispose races, out-of-order autofill search results, and swallowed modal errors.
-- Fixed Chrome extension offline cache poisoning, read-only vault TOTP inconsistencies, and missing localization entries.
-
-## [1.1.0] - 2026-12-24
-
-Full diff: https://github.com/iamdennisme/keeva/compare/v1.0.0...v1.1.0
+Full diff: https://github.com/iamdennisme/keeva/compare/v1.0.0...v1.2.0
 
 ### 中文
 
 #### 新增功能
 
-- **独立 TOTP 验证码视图**：侧边栏新增验证码专区，集中实时批量刷码，支持常用置顶、临期红色提醒与纯验证码条目；新建条目时可直接扫码或录入，并可在设置中将验证码列表设为解锁后的默认首页。
-- **Linux 桌面端正式支持**：新增 Linux `x64` / `arm64` 桌面版，支持系统钥匙串、屏幕扫码、系统托盘、Chrome 扩展本地配对自动填充，提供 `.deb` 与 `.tar.gz` 安装包。
-- **扩大 Android 系统覆盖**：最低系统要求降至 Android 12，覆盖更多在用设备。
+- **Linux 桌面端与 Android 12+**：新增 Linux `x64`（另有 `arm64` 构建）桌面版，支持钥匙串、屏幕扫码、托盘与浏览器填充，提供 `.deb`、`.tar.gz` 与本地 AUR `PKGBUILD`。Android 最低要求降至 Android 12 并校验 16 KB 页对齐。
+- **Edge 与 Firefox 扩展及网页保存**：新增 Edge（`.zip`）与 Firefox 128+（`.xpi`）扩展。提交登录、注册或改密表单时可直接新建或更新密码（旧密码留存历史），解锁后自动刷新，支持客户端指纹核对与 macOS `Command+Shift+K`。
+- **独立验证码与通行密钥视图**：侧边栏新增独立 TOTP 验证码区（批量刷码、置顶、临期红标、扫码即录、可设默认首页）与独立通行密钥视图。浏览器支持内联通行密钥填充与保存。
+- **签名自动更新**：内置版本检查、签名校验与更新日志预览，支持跳过版本与稍后提醒。覆盖 macOS、Windows、Android 安装与 Linux 发布页跳转。
+- **重写导入与导出**：支持 1Password `.1pux`（含附件）、Enpass JSON（含附件）、Bitwarden JSON（含通行密钥）及 8 种方言 CSV，支持列映射、去重与目标分组选择。导出支持 KDBX 4.1 备份与省略项审计后的明文 CSV。
+- **云存储、安装器与界面升级**：分离密码库与云存储管理，支持三步建库与 Windows/Linux Dropbox 回环登录。桌面关窗保持低内存解锁，设置页改用独立窗口。重做原生 Direct2D Windows 安装器与 macOS DMG。换装单色 `K` 图标、液态玻璃导航与 Geist Mono 等宽字体，补齐全端中英双语与关于页开源许可。
 
-#### 体验优化
+#### 性能与包体积
 
-- **桌面关窗后台保持解锁**：关闭主窗口后密码库保持解锁并降低后台内存占用，从托盘或 Dock 点击即可立刻恢复使用。
-- **冷启动与解锁更顺滑**：消除启动闪屏与首帧卡顿，密码库解锁和切换响应更连贯。
-- **全新单色图标与界面打磨**：换装单色雕塑感 `K` 应用图标；重设计解锁页居中密码库选择器，新增凭据实时校验与不阻塞界面的密钥文件选择；统一全端提示条、警告和空状态视觉反馈。
+- **解锁与大库提速**：恢复多核并行 Argon2id 解锁并及时归还内存。大库导出移至后台不阻塞浏览搜索，大条目打字、批量导入与历史清理均提速。
+- **更低功耗与更轻前台**：验证码列表仅每秒局部刷新倒计时。macOS 扩展通信取消定时轮询。Android 大文件读取与填充查询移出主线程。浏览器扩展减少页面监听与扫码开销。
+- **安装包瘦身**：macOS `arm64` DMG 从 `21.9 MiB` 降至 `11.3 MiB`（`-48.5%`）。Windows（Zstd 压缩、移除 WebView2）、Linux（`data.tar.xz` 与符号裁剪）与 Android（压缩 `.so`）同步减重。
 
 #### 问题修复
 
-- 修复远端密码库在启动和快速解锁时可能长时间卡住的问题。
-- 修复部分 WebDAV 服务同步失败的问题，并在新建远端密码库前检查同名文件以防误覆盖。
-- 提升打开其他 KeePass 客户端生成的 KDBX 4 文件的兼容性。
-- 修复部分 Android 设备生物识别状态识别不准确，以及点击解锁后缺少加载提示的问题。
-- 修复 macOS 与 Windows 上 Chrome 扩展本地配对的偶发连接异常。
+- 修复第三方 KDBX 4 非空 `EndOfHeader`（#28）、非标准 `otpauth://` 与连字符 Base32（#29），以及 Bitwarden 裸 Base32 验证码和卡片/证件类型导入问题。
+- 修复 Dropbox 非 ASCII 库名失败、WebDAV 非引号 `ETag` 与同名覆盖风险、远端库启动/解锁卡死，以及 Android SAF 误判只读。
+- 修复 macOS 盒盖后 Touch ID 失效、后台误弹生物识别、单字段损坏清空全部配置，以及桌面更新安装前弹窗未收起。
+- 修复 Firefox 通行密钥跨世界克隆、通行密钥双弹窗、MV3 动态导入与离线缓存卡死。
+- 修复 Linux 托盘崩溃、旧版 GNOME 崩溃、阴影跳变与剪贴板大图，Windows 退出排空与卸载异常，Android 生物识别状态与取消误报，以及草稿附件、CSV 重复提交与只读库验证码收藏问题。
 
 ### English
 
-#### New Features
+#### New features
 
-- **Dedicated TOTP Authenticator View**: Added a sidebar authenticator section with live batch codes, pinned favorites, urgent expiry red alerts, and standalone TOTP-only entries. Set up codes by scanning or typing before opening the editor, and optionally land directly on the authenticator view after unlock.
-- **Linux Desktop Support**: Added Linux `x64` and `arm64` desktop builds with system keyring integration, screen QR scan, system tray, Chrome extension local pairing, and `.deb` / `.tar.gz` packages.
-- **Broader Android Support**: Lowered the minimum OS requirement to Android 12 to support more devices.
+- **Linux desktop and Android 12+**: Added Linux `x64` desktop builds (with `arm64` build support), keyring integration, screen QR scan, tray, and browser autofill. Ships `.deb`, `.tar.gz`, and a local AUR `PKGBUILD`. Lowered minimum Android support to Android 12 with 16 KB page alignment checks.
+- **Edge and Firefox extensions with form save**: Added Edge (`.zip`) and Firefox 128+ (`.xpi`) extensions. Submitting login, signup, or password-change forms prompts to save or update entries (old passwords stay in history). Extensions refresh after unlock, show client fingerprints, and add `Command+Shift+K` on macOS.
+- **Dedicated TOTP and passkey views**: Added a sidebar TOTP view (live codes, pins, expiry warnings, QR setup, optional unlock landing) and a dedicated Passkeys view. Browsers support inline passkey autofill and saving.
+- **Signed auto-update**: Added update checks, signature verification, signed release notes, skip version, and remind later. Covers macOS, Windows, and Android installs plus Linux release page links.
+- **Rebuilt import and export**: Supports 1Password `.1pux` (with attachments), Enpass JSON (with attachments), Bitwarden JSON (with passkeys), and 8-dialect CSV with column mapping, duplicate skipping, and group selection. Exports KDBX 4.1 backups and audited plaintext CSV.
+- **Storage, installers, and UI polish**: Separated Vaults and Cloud Storage, added 3-step vault creation, and added Dropbox loopback OAuth on Windows and Linux. Closing desktop windows keeps vaults unlocked in low memory; Settings uses an independent window. Rebuilt the Windows installer in native Direct2D and redesigned the macOS DMG. Added the monochrome `K` icon, Liquid Glass navigation, Geist Mono font, full bilingual localization, and About license lists.
 
-#### Improvements
+#### Performance and package size
 
-- **Background Keep-Unlocked on Desktop**: Closing the main window keeps your vault unlocked in the background with lower memory usage and restores immediately from the tray or Dock.
-- **Faster, Cleaner Startup**: Eliminated cold-start splash flicker and first-frame jank for smoother launching and vault switching.
-- **Monochrome Icon and UI Polish**: Introduced the monochrome sculptural `K` app icon, redesigned the unlock screen with a centered vault switcher, added live credential validation and non-blocking key-file selection, and unified status notices and empty states across platforms.
+- **Faster unlock and large vaults**: Restored multi-core Argon2id unlock with immediate memory release. Background export keeps browse and search responsive; large-entry typing, imports, and history pruning run faster.
+- **Lower idle work**: TOTP rows refresh only countdown text each second. macOS extension IPC dropped periodic polling. Android moved large reads and autofill queries off the main thread. Browser extensions cut style observers and QR probing overhead.
+- **Smaller packages**: macOS `arm64` DMG dropped from `21.9 MiB` to `11.3 MiB` (`-48.5%`). Windows (Zstd payload, no WebView2), Linux (`data.tar.xz`, stripped binaries), and Android (compressed `.so` libraries) apply matching reductions.
 
-#### Bug Fixes
+#### Bug fixes
 
-- Fixed remote vault startup and quick-unlock hangs.
-- Fixed WebDAV sync failures with certain servers and added a pre-create filename check to avoid accidental overwrites.
-- Improved compatibility when opening KDBX 4 files created by other KeePass apps.
-- Fixed inaccurate biometric capability detection on Android and missing loading feedback after starting an unlock.
-- Fixed occasional local pairing errors between desktop apps and the Chrome extension on macOS and Windows.
+- Fixed third-party KDBX 4 non-empty `EndOfHeader` (#28), non-standard `otpauth://` URIs and hyphenated Base32 (#29), and Bitwarden bare Base32 TOTP and card or identity imports.
+- Fixed Dropbox non-ASCII vault names, WebDAV unquoted `ETag` and overwrite checks, remote startup or unlock hangs, and Android SAF read-only misdetection.
+- Fixed macOS Touch ID recovery after clamshell switches, unfocused biometric prompts, single corrupt settings wiping the config, and update overlays staying open during install.
+- Fixed Firefox passkey cross-world cloning, passkey double popups, MV3 dynamic imports, and offline cache stalls.
+- Fixed Linux tray crashes, older GNOME crashes, shadow jumps, and clipboard images. Fixed Windows shutdown drain and DLL unload, Android biometric detection and cancel errors, leaked draft attachment pickers, duplicate CSV submits, and read-only TOTP favorites.
 
 ## [1.0.0] - 2026-12-22
 
