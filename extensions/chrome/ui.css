@@ -358,13 +358,36 @@ body.kl-popup { margin: 0; inline-size: 304px; background: var(--kl-container); 
 .kl-username { font-size: 12px; }
 .kl-title, .kl-username, .kl-destination, .kl-state-title { overflow-wrap: anywhere; }
 .kl-icon { display: block; width: 18px; height: 18px; flex: none; }
-.kl-panel .kl-close {
+.kl-panel .kl-close, .kl-panel .kl-info-btn {
   display: inline-grid; place-items: center; flex: none;
   width: 26px; height: 26px; min-width: 26px; min-height: 26px; padding: 0;
   border-radius: 50%; color: var(--kl-muted);
 }
 .kl-close .kl-icon { width: 14px; height: 14px; }
-.kl-panel :is(.kl-close,.kl-candidate,.kl-action):hover { background: var(--kl-hover); }
+.kl-info-btn .kl-icon { width: 15px; height: 15px; }
+.kl-panel .kl-info-btn[aria-expanded="true"] { background: var(--kl-tint); color: var(--kl-on-tint); }
+.kl-panel :is(.kl-close,.kl-info-btn,.kl-candidate,.kl-action):hover { background: var(--kl-hover); }
+.kl-panel .kl-info-btn[aria-expanded="true"]:hover { background: var(--kl-tint); }
+.kl-id-bar {
+  display: flex; align-items: center; gap: 8px;
+  margin: 2px 10px 4px; padding: 6px 10px;
+  background: var(--kl-surface); border: 1px solid var(--kl-line); border-radius: 10px;
+}
+.kl-id-bar[hidden] { display: none; }
+.kl-id-browser { font-size: 11px; font-weight: 500; color: var(--kl-muted); white-space: nowrap; }
+.kl-id-code {
+  flex: 1; min-width: 0;
+  font: 600 12.5px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: .04em; color: var(--kl-ink); user-select: all;
+}
+.kl-panel .kl-id-copy {
+  flex: none; padding: 3px 9px; min-height: 24px;
+  border-radius: 999px; border: 1px solid var(--kl-line);
+  background: var(--kl-container); color: var(--kl-ink);
+  font-size: 11px; font-weight: 500; white-space: nowrap;
+}
+.kl-panel .kl-id-copy[hidden] { display: none; }
+.kl-panel .kl-id-copy:hover { background: var(--kl-hover); }
 .kl-body { padding: 4px 10px 10px; }
 .kl-card {
   background: var(--kl-surface);

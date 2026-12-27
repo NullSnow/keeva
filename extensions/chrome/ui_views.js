@@ -154,6 +154,7 @@
     check: 'M5 12l4 4L19 6',
     warning: 'M12 3L2 21h20L12 3ZM12 9v5M12 17h.01',
     error: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v6M12 17h.01',
+    exclamation: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8v5M12 16.5h.01',
     clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2',
     qr: 'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6z',
     globeOff: 'M2 2l20 20M12 3a9 9 0 0 1 8.48 12M5.64 5.64A9 9 0 0 0 18.36 18.36M3 12h6M15 12h6M12 3c2.2 2.4 3.4 5.6 3.5 9M8.5 12c.1 3.4 1.3 6.6 3.5 9',
@@ -275,14 +276,46 @@
     close.type = 'button';
     close.setAttribute('aria-label', '关闭菜单');
     close.addEventListener('click', (event) => { if (event.isTrusted) handlers.onClose(); });
+    let infoBtn = null;
+    let idBar = null;
+    let idCode = null;
+    let idCopy = null;
+    if (handlers.onToggleId) {
+      infoBtn = createNode(doc, 'button', 'kl-info-btn');
+      infoBtn.append(createIcon(doc, 'exclamation'));
+      infoBtn.type = 'button';
+      infoBtn.setAttribute('aria-label', '查看标识');
+      infoBtn.setAttribute('title', '查看标识');
+      infoBtn.setAttribute('aria-expanded', 'false');
+      infoBtn.addEventListener('click', (event) => {
+        if (event.isTrusted && !handlers.isDisposed()) handlers.onToggleId();
+      });
+      idBar = createNode(doc, 'div', 'kl-id-bar');
+      idBar.hidden = true;
+      idBar.setAttribute('role', 'region');
+      idBar.setAttribute('aria-label', '连接标识');
+      const idBrowser = createNode(doc, 'span', 'kl-id-browser', browserLabel);
+      idCode = createNode(doc, 'code', 'kl-id-code', '…');
+      idCode.dir = 'ltr';
+      idCopy = createNode(doc, 'button', 'kl-id-copy', '复制');
+      idCopy.type = 'button';
+      idCopy.hidden = idCopy.disabled = true;
+      idCopy.addEventListener('click', (event) => {
+        if (event.isTrusted && !handlers.isDisposed()) handlers.onCopyId?.();
+      });
+      idBar.append(idBrowser, idCode, idCopy);
+    }
     const header = createNode(doc, 'header', 'kl-header');
     if (options.surface === 'popup') {
-      header.append(brand, labels);
+      if (infoBtn) header.append(brand, labels, infoBtn);
+      else header.append(brand, labels);
     } else {
-      header.append(brand, labels, close);
+      if (infoBtn) header.append(brand, labels, infoBtn, close);
+      else header.append(brand, labels, close);
     }
     const body = createNode(doc, 'div', 'kl-body');
-    panel.append(header, body);
+    if (idBar) panel.append(header, idBar, body);
+    else panel.append(header, body);
     container.append(panel);
     panel.addEventListener('keydown', (event) => {
       if (!handlers.isDisposed()) handlePanelKeydown(event, panel, handlers.onClose);
@@ -307,7 +340,7 @@
     searchBox.append(searchIcon, input, clearSearch);
     const results = createNode(doc, 'div', 'kl-results');
     results.setAttribute('aria-live', 'polite');
-    return { panel, theme, heading, source, close, body, input, searchBox, clearSearch, results };
+    return { panel, theme, heading, source, close, infoBtn, idBar, idCode, idCopy, body, input, searchBox, clearSearch, results };
   }
 
   function updateClearSearch({ input, clearSearch }) {

@@ -43,6 +43,10 @@
       this.relayCard = true;
       this.pageCanWebTotp = true;
       this.selectedEntry = null;
+      this.idOpen = false;
+      this.clientId = null;
+      this.clientIdLoading = false;
+      this.copyTimer = undefined;
       this.dom = this.views.buildPanelShell(this.doc, container, options, {
         applyAppearance,
         onClose: () => { if (!this.disposed) this.closeMenu(); },
@@ -52,6 +56,8 @@
           this.changeSearch({ isTrusted: true });
           this.views.focusElement(this.dom.input);
         },
+        onToggleId: typeof options.getClientId === 'function' ? () => this.toggleClientId() : null,
+        onCopyId: typeof options.getClientId === 'function' ? () => this.copyClientId() : null,
         isDisposed: () => this.disposed,
       });
     }
@@ -143,11 +149,57 @@
       if (this.pendingPairingId === result.pairingId) this.show(result);
     }
 
+    async toggleClientId() {
+      if (this.disposed || !this.dom.idBar || !this.dom.infoBtn) return;
+      this.idOpen = !this.idOpen;
+      this.dom.idBar.hidden = !this.idOpen;
+      this.dom.infoBtn.setAttribute('aria-expanded', String(this.idOpen));
+      if (!this.idOpen) return;
+      if (this.clientId) {
+        this.dom.idCode.textContent = this.clientId;
+        this.dom.idCopy.hidden = this.dom.idCopy.disabled = false;
+        return;
+      }
+      if (this.clientIdLoading) return;
+      this.clientIdLoading = true;
+      this.dom.idCode.textContent = '…';
+      this.dom.idCopy.hidden = this.dom.idCopy.disabled = true;
+      try {
+        const value = await this.options.getClientId();
+        if (this.disposed) return;
+        this.clientId = typeof value === 'string' && value.trim() ? value.trim() : null;
+        this.dom.idCode.textContent = this.clientId || '不可用';
+        this.dom.idCopy.hidden = this.dom.idCopy.disabled = !this.clientId;
+      } catch {
+        if (this.disposed) return;
+        this.dom.idCode.textContent = '不可用';
+        this.dom.idCopy.hidden = this.dom.idCopy.disabled = true;
+      } finally {
+        this.clientIdLoading = false;
+      }
+    }
+
+    async copyClientId() {
+      if (this.disposed || !this.clientId || !this.dom.idCopy) return;
+      try {
+        await globalThis.navigator?.clipboard?.writeText?.(this.clientId);
+        if (this.disposed) return;
+        this.dom.idCopy.textContent = '已复制';
+        clearTimeout(this.copyTimer);
+        this.copyTimer = setTimeout(() => {
+          if (!this.disposed && this.dom.idCopy) this.dom.idCopy.textContent = '复制';
+        }, 1600);
+      } catch {
+        /* Clipboard unavailable on non-secure origins. */
+      }
+    }
+
     destroy() {
       this.selectedEntry = null;
       this.disposed = true;
       this.version++;
       clearTimeout(this.timer);
+      clearTimeout(this.copyTimer);
       this.dom.input.value = '';
       this.dom.results.replaceChildren();
       this.clearBody();

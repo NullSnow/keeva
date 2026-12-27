@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { createHash, createPrivateKey, createPublicKey } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
 import test from 'node:test';
 import '../forms.js';
-import { inspectWebCaptureForm, inspectWebForms, probeTotpQr } from '../crypto/noise.mjs';
+import { computeClientFingerprint, inspectWebCaptureForm, inspectWebForms, probeTotpQr } from '../crypto/noise.mjs';
 import * as protocol from '../protocol.mjs';
 import { initTestProtocol, installWasmFetch } from './helpers/wasm.mjs';
 
@@ -431,4 +432,39 @@ test('real WASM probe_totp_qr and probeTotpQr accept TOTP QR, reject URL/HOTP/bl
   assert.equal(await probeTotpQr(totp.luma, 321, 64), false);
   assert.equal(await probeTotpQr(totp.luma.subarray(0, 10), totp.width, totp.height), false);
   assert.equal(await probeTotpQr(Array.from(blank.luma), 64, 64), false);
+});
+
+test('real WASM client_fingerprint matches SHA-256(domain || X25519 pubkey) and zeroes input buffer', async (t) => {
+  const restore = installWasmFetch();
+  t.after(restore);
+
+  const privateKey = new Uint8Array(32).fill(11);
+  const pkcs8Header = Buffer.from('302e020100300506032b656e04220420', 'hex');
+  const privKeyObj = createPrivateKey({
+    key: Buffer.concat([pkcs8Header, Buffer.from(privateKey)]),
+    format: 'der',
+    type: 'pkcs8',
+  });
+  const spki = createPublicKey(privKeyObj).export({ format: 'der', type: 'spki' });
+  const rawPub = spki.subarray(spki.length - 32);
+  const digest = createHash('sha256')
+    .update(Buffer.from('Keeva/ClientFingerprint/v1\n', 'utf8'))
+    .update(rawPub)
+    .digest();
+  const expected = `${digest.subarray(0, 2).toString('hex').toUpperCase()}-${digest.subarray(2, 4).toString('hex').toUpperCase()}`;
+
+  const api = await instantiateWasm();
+  const inPtr = api.noise_input();
+  new Uint8Array(api.memory.buffer, inPtr, 32).set(privateKey);
+  assert.equal(api.client_fingerprint(32), 9);
+  assert.equal(
+    new Uint8Array(api.memory.buffer, inPtr, 32).every((b) => b === 0),
+    true,
+  );
+  assert.equal(api.client_fingerprint(31), -1);
+
+  const fp = await computeClientFingerprint(privateKey);
+  assert.equal(fp, expected);
+  assert.match(fp, /^[0-9A-F]{4}-[0-9A-F]{4}$/);
+  await assert.rejects(() => computeClientFingerprint(new Uint8Array(16)), TypeError);
 });

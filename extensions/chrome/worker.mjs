@@ -228,7 +228,7 @@ if (globalThis.chrome?.runtime?.onMessage) {
     if (!router.connect(port)) { try { port.disconnect(); } catch { /* Port closed. */ } }
   });
   chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-    if (!['field', 'popup', 'appearance', 'focus', 'identity', 'probeQr', 'webTotpElement', 'classifyForms', 'classifyCaptureForm', 'webCredential', 'webCredentialReady'].includes(msg?.action)) return;
+    if (!['field', 'popup', 'appearance', 'focus', 'identity', 'clientId', 'probeQr', 'webTotpElement', 'classifyForms', 'classifyCaptureForm', 'webCredential', 'webCredentialReady'].includes(msg?.action)) return;
     const pending = msg.action === 'webTotpElement'
       ? handlers.webTotpElement(msg, sender, router)
       : router.message(msg, sender);

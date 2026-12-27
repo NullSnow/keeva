@@ -53,6 +53,14 @@
     unlock: () => send('unlock'),
     cancelPairing: params => send('cancelPairing', params),
     retry: params => send('retry', params),
+    getClientId: async () => {
+      try {
+        const res = await chrome.runtime.sendMessage({ action: 'clientId' });
+        return typeof res?.clientId === 'string' ? res.clientId : null;
+      } catch {
+        return null;
+      }
+    },
     close() { dismiss(); window.close(); },
   });
   function changed(message, sender) {

@@ -688,6 +688,10 @@
       unlock: () => operate('unlock'),
       retry: (params) => operate('retry', params),
       cancelPairing: (params) => operate('cancelPairing', params),
+      getClientId: async () => {
+        const res = await send({ action: 'clientId' });
+        return typeof res?.clientId === 'string' ? res.clientId : null;
+      },
       close: () => close(true),
     });
     placeQrBadge();

@@ -1,10 +1,11 @@
 import { ensureProtocolConfig, protocolConfig } from '../protocol.mjs';
 import {EncryptedConnection} from './connection.mjs';
 import {loadIdentity, pinHost, resetIdentity} from './identity.mjs';
-import {openNoise} from './noise.mjs';
+import {computeClientFingerprint, openNoise} from './noise.mjs';
 
 export class NativeChannel {
   #attempt;
+  #clientId;
   #state = Object.freeze({status: 'offline'});
   #onState;
   #onEvent;
@@ -15,6 +16,17 @@ export class NativeChannel {
   }
 
   get state() { return this.#state; }
+
+  async getClientId() {
+    if (this.#clientId) return this.#clientId;
+    const identity = await loadIdentity();
+    try {
+      this.#clientId = await computeClientFingerprint(identity.privateKey);
+      return this.#clientId;
+    } finally {
+      identity.privateKey.fill(0);
+    }
+  }
 
   async connect({pair = false, resetHost = false, launch = false} = {}) {
     const current = this.#attempt;
@@ -57,6 +69,7 @@ export class NativeChannel {
     await chrome.storage.local.setAccessLevel?.({accessLevel: 'TRUSTED_CONTEXTS'});
     if (this.#attempt !== attempt) return;
     if (attempt.resetHost) {
+      this.#clientId = undefined;
       attempt.resetAbort = new AbortController();
       await resetIdentity(attempt.resetAbort.signal);
       if (this.#attempt !== attempt) return;

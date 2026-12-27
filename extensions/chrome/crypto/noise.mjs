@@ -282,6 +282,28 @@ export async function probeTotpQr(luma, width, height) {
   }
 }
 
+export async function computeClientFingerprint(privateKey) {
+  if (!(privateKey instanceof Uint8Array) || privateKey.length !== 32) {
+    throw new TypeError('Fingerprint requires a 32-byte private key');
+  }
+  const api = await loadUtilityInstance();
+  if (typeof api.client_fingerprint !== 'function') {
+    throw new Error('WASM module missing client_fingerprint export; rebuild noise.wasm');
+  }
+  const inputPtr = api.noise_input();
+  const outputPtr = api.noise_output();
+  let outLen = -1;
+  try {
+    new Uint8Array(api.memory.buffer, inputPtr, 32).set(privateKey);
+    outLen = api.client_fingerprint(32);
+    if (outLen <= 0) throw new Error('Client fingerprint unavailable');
+    return decodeUtf8.decode(new Uint8Array(api.memory.buffer, outputPtr, outLen));
+  } finally {
+    new Uint8Array(api.memory.buffer, inputPtr, 32).fill(0);
+    new Uint8Array(api.memory.buffer, outputPtr, outLen > 0 ? outLen : 0).fill(0);
+  }
+}
+
 // Each connection owns its Wasm memory, handshake transcript and transport nonces.
 export async function openNoise(privateKey) {
   if (!(privateKey instanceof Uint8Array) || privateKey.length !== 32) {

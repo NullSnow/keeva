@@ -1,11 +1,14 @@
 use super::form_classifier::{self, WebFormFieldInput};
 use super::protocol_constants::{self, EXTENSION_ORIGIN, MAX_NOISE_BYTES};
+use snow::params::{DHChoice, HashChoice};
+use snow::resolvers::CryptoResolver;
 use snow::{HandshakeState, TransportState};
 use std::cell::RefCell;
 use std::fmt::Write as _;
 use zeroize::Zeroize;
 
 const PROTOCOL: &str = "Noise_XX_25519_AESGCM_SHA256";
+const CLIENT_FINGERPRINT_DOMAIN: &[u8] = b"Keeva/ClientFingerprint/v1\n";
 const MAX_PACKET: usize = MAX_NOISE_BYTES;
 const MAX_QR_EDGE: usize = 320;
 const MAX_QR_LUMA: usize = MAX_QR_EDGE * MAX_QR_EDGE;
@@ -376,6 +379,42 @@ pub extern "C" fn protocol_config() -> i32 {
         return ERROR;
     }
     OUTPUT.with_borrow_mut(|out| out[..bytes.len()].copy_from_slice(bytes));
+    bytes.len() as i32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn client_fingerprint(len: usize) -> i32 {
+    if len != 32 {
+        return ERROR;
+    }
+    let resolver = super::provider::ContributoryResolver;
+    let Some(mut dh) = resolver.resolve_dh(&DHChoice::Curve25519) else {
+        return ERROR;
+    };
+    let Some(mut hash) = resolver.resolve_hash(&HashChoice::SHA256) else {
+        return ERROR;
+    };
+    INPUT.with_borrow_mut(|input| {
+        dh.set(&input[..32]);
+        input[..32].zeroize();
+    });
+    let pubkey = dh.pubkey();
+    if pubkey.len() != 32 {
+        return ERROR;
+    }
+    hash.reset();
+    hash.input(CLIENT_FINGERPRINT_DOMAIN);
+    hash.input(pubkey);
+    let mut digest = [0u8; 32];
+    hash.result(&mut digest);
+    let mut out = String::with_capacity(9);
+    let _ = write!(
+        out,
+        "{:02X}{:02X}-{:02X}{:02X}",
+        digest[0], digest[1], digest[2], digest[3]
+    );
+    let bytes = out.as_bytes();
+    OUTPUT.with_borrow_mut(|dst| dst[..bytes.len()].copy_from_slice(bytes));
     bytes.len() as i32
 }
 

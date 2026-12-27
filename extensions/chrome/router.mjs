@@ -346,6 +346,13 @@ export function createRouter(
         webCredentialErrors: protocolConfig().WEB_CREDENTIAL_ERRORS,
       };
     }
+    if (
+      msg.action === 'clientId' &&
+      (sender.tab || sender.url === browser.runtime.getURL('popup.html'))
+    ) {
+      const clientId = await channel.getClientId?.().catch(() => null);
+      return { clientId: typeof clientId === 'string' ? clientId : null };
+    }
     if (msg.action === 'classifyForms' && sender.tab) return handleClassifyForms(msg);
     if (msg.action === 'classifyCaptureForm' && sender.tab) return handleClassifyCaptureForm(msg);
     if (msg.action === 'webCredential' && sender.tab) return handleWebCredential(msg, sender);

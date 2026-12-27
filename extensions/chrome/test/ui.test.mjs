@@ -925,3 +925,41 @@ test('renderReadyView fuses D5 conditional passkey rows above password candidate
   await settle();
   assert.deepEqual(signed, ['pk-1']);
 });
+
+test('exclamation button toggles extension fingerprint strip and persists across status renders', async () => {
+  let fetches = 0;
+  const { menu, root, button } = fixture({
+    getClientId: async () => {
+      fetches++;
+      return 'A3F9-2C81';
+    },
+  });
+  menu.show({ status: 'unpaired' });
+  const infoBtn = button('查看标识');
+  assert.ok(infoBtn);
+  assert.equal(infoBtn.getAttribute('aria-expanded'), 'false');
+  const idBar = root.descendants().find(n => n.className === 'kl-id-bar');
+  assert.equal(idBar.hidden, true);
+
+  infoBtn.emit('click');
+  await settle();
+  assert.equal(fetches, 1);
+  assert.equal(infoBtn.getAttribute('aria-expanded'), 'true');
+  assert.equal(idBar.hidden, false);
+  assert.ok(idBar.text.includes('A3F9-2C81'));
+  assert.ok(!idBar.text.includes('扩展标识'));
+
+  // Re-rendering body into pairing state keeps ID visible for side-by-side comparison.
+  menu.show({ status: 'pairing', pairingId: 'p1' });
+  assert.equal(idBar.hidden, false);
+  assert.ok(idBar.text.includes('A3F9-2C81'));
+
+  // Clicking again collapses; reopening uses cached value without re-fetching.
+  infoBtn.emit('click');
+  assert.equal(idBar.hidden, true);
+  assert.equal(infoBtn.getAttribute('aria-expanded'), 'false');
+  infoBtn.emit('click');
+  await settle();
+  assert.equal(fetches, 1);
+  assert.equal(idBar.hidden, false);
+});
