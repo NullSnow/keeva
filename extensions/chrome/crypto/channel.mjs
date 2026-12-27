@@ -38,11 +38,23 @@ export class NativeChannel {
   }
 
   async #open(attempt) {
-    const { CONNECT_TIMEOUT_MS, EXTENSION_ORIGIN, NATIVE_HOST } = await ensureProtocolConfig();
+    const {
+      CONNECT_TIMEOUT_MS,
+      EXTENSION_ORIGIN,
+      FIREFOX_EXTENSION_ID,
+      NATIVE_HOST,
+    } = await ensureProtocolConfig();
     if (this.#attempt !== attempt) return;
     this.#timeout(attempt, CONNECT_TIMEOUT_MS);
-    if (chrome.runtime.getURL('') !== EXTENSION_ORIGIN) throw new Error('Unexpected extension origin');
-    await chrome.storage.local.setAccessLevel({accessLevel: 'TRUSTED_CONTEXTS'});
+    const runtimeUrl = chrome.runtime.getURL('');
+    const isChromeOrEdge = runtimeUrl === EXTENSION_ORIGIN;
+    const isFirefox =
+      typeof FIREFOX_EXTENSION_ID === 'string' &&
+      Boolean(FIREFOX_EXTENSION_ID) &&
+      chrome.runtime.id === FIREFOX_EXTENSION_ID &&
+      /^moz-extension:\/\/[0-9a-f-]+\/$/i.test(runtimeUrl);
+    if (!isChromeOrEdge && !isFirefox) throw new Error('Unexpected extension origin');
+    await chrome.storage.local.setAccessLevel?.({accessLevel: 'TRUSTED_CONTEXTS'});
     if (this.#attempt !== attempt) return;
     if (attempt.resetHost) {
       attempt.resetAbort = new AbortController();
@@ -69,16 +81,22 @@ export class NativeChannel {
       return;
     }
     attempt.port = port;
+    const nav = globalThis.navigator;
+    const brands = Array.isArray(nav?.userAgentData?.brands) ? nav.userAgentData.brands : [];
+    const isEdge =
+      brands.some(item => /Microsoft Edge/i.test(item?.brand || '')) ||
+      /\bEdg(?:A|iOS)?\//i.test(nav?.userAgent || '');
+    const browserKind = isFirefox ? 'firefox' : isEdge ? 'edge' : 'chrome';
     const connection = new EncryptedConnection({
-      noise, identity, pair: attempt.pair, send: frame => port.postMessage(frame), savePin: pinHost,
+      noise, identity, pair: attempt.pair, browser: browserKind, send: frame => port.postMessage(frame), savePin: pinHost,
       onState: state => this.#notify(attempt, state), onEvent: event => this.#onEvent(event),
       onFailure: () => this.#end(attempt, 'unavailable'),
     });
     attempt.connection = connection;
-    port.onDisconnect.addListener(() => {
-      // Chrome supplies lastError only for the lifetime of this callback.
-      const message = chrome.runtime.lastError?.message || '';
-      this.#end(attempt, !attempt.receivedNoiseFrame && /native messaging host not found/i.test(message)
+    port.onDisconnect.addListener(disconnectedPort => {
+      // Chrome exposes lastError in this callback; Firefox sets port.error.
+      const message = chrome.runtime.lastError?.message || disconnectedPort?.error?.message || port.error?.message || '';
+      this.#end(attempt, !attempt.receivedNoiseFrame && /native messaging host not found|no such native application/i.test(message)
         ? 'hostMissing' : 'offline');
     });
     port.onMessage.addListener(frame => {
@@ -175,6 +193,12 @@ export class NativeChannel {
   async passkeyCreateConfirm(payload) { return this.#readyConnection().passkeyCreateConfirm(payload); }
   async passkeyUnlock(payload) { return this.#readyConnection().passkeyUnlock(payload); }
   async awaitPasskey(requestId) { return this.#readyConnection().awaitPasskey(requestId); }
+  async webCredentialCheck(payload) { return this.#readyConnection().webCredentialCheck(payload); }
+  async webCredentialBegin(payload) { return this.#readyConnection().webCredentialBegin(payload); }
+  async webCredentialCommit(payload) { return this.#readyConnection().webCredentialCommit(payload); }
+  async webCredentialUnlock(payload) { return this.#readyConnection().webCredentialUnlock(payload); }
+  async webCredentialCancel(requestId) { this.#attempt?.connection?.webCredentialCancel(requestId); }
+  async awaitWebCredential(requestId) { return this.#readyConnection().awaitWebCredential(requestId); }
 
   async cancel(requestId) {
     this.#attempt?.connection?.cancel(requestId);

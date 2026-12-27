@@ -1,7 +1,15 @@
 import { cancelPairing, connectionView } from './broker.mjs';
-import { cancelled, origin } from './broker_context.mjs';
+import {
+  cancelled,
+  frameTargetOptions,
+  isFirefoxRuntime,
+  isFrameActive,
+  origin,
+  syntheticDocumentId,
+} from './broker_context.mjs';
 import { decodeBase64 } from './crypto/codec.mjs';
 import {
+  inspectWebCaptureForm as wasmInspectWebCaptureForm,
   inspectWebForms as wasmInspectWebForms,
   probeTotpQr as wasmProbeTotpQr,
 } from './crypto/noise.mjs';
@@ -11,7 +19,18 @@ const MAX_PROBE_EDGE = 320;
 const MAX_PROBE_BASE64_CHARS = Math.ceil(MAX_PROBE_EDGE * MAX_PROBE_EDGE * 4 / 3) + 4;
 const MAX_CLASSIFY_GROUPS = 64;
 
-export function createRouter(browser, broker, channel, readAppearance, { probeTotpQr, inspectWebForms } = {}) {
+export function createRouter(
+  browser,
+  broker,
+  channel,
+  readAppearance,
+  {
+    probeTotpQr,
+    inspectWebForms,
+    inspectWebCaptureForm,
+    ensureProtocolConfig: ensureConfig = ensureProtocolConfig,
+  } = {},
+) {
   const popups = new Map();
   const focused = new Map();
   const scans = new Map();
@@ -23,35 +42,47 @@ export function createRouter(browser, broker, channel, readAppearance, { probeTo
     if (inspectWebForms) return inspectWebForms(payload);
     return wasmInspectWebForms(payload);
   }
+  async function classifyCaptureForm(group) {
+    if (inspectWebCaptureForm) return inspectWebCaptureForm(group);
+    return wasmInspectWebCaptureForm(group);
+  }
   const activeTab = async () => (await browser.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
   const deliver = (target, command) =>
     browser.tabs.sendMessage(
       target.tabId,
       { action: 'document', ...command },
-      { documentId: target.documentId },
+      frameTargetOptions(browser, target),
     );
+
+  function frameDocId(tabId, frame) {
+    if (frame.documentId) return frame.documentId;
+    const frameOrigin = origin(frame.url);
+    return isFirefoxRuntime(browser) && frameOrigin
+      ? syntheticDocumentId(tabId, frame.frameId, frameOrigin)
+      : frame.documentId;
+  }
 
   async function activePageOrigin(tabId) {
     if (!Number.isInteger(tabId)) return null;
     const frames = await browser.webNavigation?.getAllFrames?.({ tabId });
-    const top = frames?.find(frame => frame.frameId === 0 && frame.documentLifecycle === 'active');
+    const top = frames?.find((frame) => frame.frameId === 0 && isFrameActive(browser, frame));
     return origin(top?.url);
   }
 
   async function chooseTarget(tabId) {
     if (!Number.isInteger(tabId)) return { target: null, classifierFailed: false };
     const frames = ((await browser.webNavigation.getAllFrames({ tabId })) || []).filter(
-      (frame) => frame.documentLifecycle === 'active' && /^https?:\/\//.test(frame.url),
+      (frame) => isFrameActive(browser, frame) && /^https?:\/\//.test(frame.url),
     );
     const preferred = focused.get(tabId);
     // A blurred action popup can still refer to the last field the user focused.
     const options = [
-      frames.find((frame) => frame.documentId === preferred),
+      frames.find((frame) => frameDocId(tabId, frame) === preferred),
       frames.find((frame) => frame.frameId === 0),
     ].filter(Boolean);
     let classifierFailed = false;
     async function describe(frame) {
-      const target = { tabId, frameId: frame.frameId, documentId: frame.documentId };
+      const target = { tabId, frameId: frame.frameId, documentId: frameDocId(tabId, frame) };
       const info = await deliver(target, { op: 'describe' }).catch(() => null);
       if (info?.classifierFailed) classifierFailed = true;
       return info?.supported ? { target, focused: info.focused } : null;
@@ -70,19 +101,25 @@ export function createRouter(browser, broker, channel, readAppearance, { probeTo
   async function chooseWebTotp(tabId, signal) {
     if (!Number.isInteger(tabId)) return null;
     const frames = ((await browser.webNavigation.getAllFrames({ tabId })) || []).filter(
-      frame => frame.documentLifecycle === 'active' && /^https?:\/\//.test(frame.url),
+      (frame) => isFrameActive(browser, frame) && /^https?:\/\//.test(frame.url),
     );
     if (signal?.aborted) return null;
     const top = frames.find(frame => frame.frameId === 0);
     if (!top) return null;
-    const targetFor = frame => ({ tabId, frameId: frame.frameId, documentId: frame.documentId });
+    const targetFor = (frame) => ({
+      tabId,
+      frameId: frame.frameId,
+      documentId: frameDocId(tabId, frame),
+    });
     const described = await Promise.all(frames.map(async frame => {
       if (signal?.aborted) return { frame, info: null };
       const info = await deliver(targetFor(frame), { op: 'describe' }).catch(() => null);
       return { frame, info: signal?.aborted ? null : info };
     }));
     if (signal?.aborted) return null;
-    const preferred = described.find(({ frame, info }) => frame.documentId === focused.get(tabId) && info?.hasTotp === true);
+    const preferred = described.find(
+      ({ frame, info }) => frameDocId(tabId, frame) === focused.get(tabId) && info?.hasTotp === true,
+    );
     const topTotp = described.find(({ frame, info }) => frame.frameId === 0 && info?.hasTotp === true);
     const children = described.filter(({ frame, info }) => frame.frameId !== 0 && info?.hasTotp === true);
     const uniqueChild = children.length === 1 && new URL(children[0].frame.url).origin === new URL(top.url).origin
@@ -235,6 +272,28 @@ export function createRouter(browser, broker, channel, readAppearance, { probeTo
     }
   }
 
+  async function handleClassifyCaptureForm(msg) {
+    if (!msg.group || typeof msg.group !== 'object') {
+      return { kind: 'none', username: null, currentPassword: null, newPassword: null, confirmPassword: null };
+    }
+    try {
+      return await classifyCaptureForm(msg.group);
+    } catch {
+      return { kind: 'none', username: null, currentPassword: null, newPassword: null, confirmPassword: null };
+    }
+  }
+
+  async function handleWebCredential(msg, sender) {
+    if (msg.op === 'offer') return broker.offerWebCredential(sender, msg);
+    if (msg.op === 'queryOffer' || msg.op === 'ready') return broker.queryWebCredentialOffer(sender);
+    if (msg.op === 'begin') return broker.beginWebCredential(sender, msg.offerId);
+    if (msg.op === 'commit') return broker.commitWebCredential(sender, msg);
+    if (msg.op === 'unlock') return broker.unlockWebCredential(sender, msg.offerId);
+    if (msg.op === 'cancel') return broker.cancelWebCredential(sender, msg.offerId);
+    if (msg.op === 'dismiss') return broker.dismissWebCredential(sender, msg.offerId);
+    return cancelled();
+  }
+
   async function handleWebTotpElement(msg, sender) {
     if (typeof msg.contextKey !== 'string' || !msg.contextKey || msg.contextKey.length > 128) {
       return cancelled();
@@ -248,40 +307,75 @@ export function createRouter(browser, broker, channel, readAppearance, { probeTo
     return cancelled();
   }
 
+  function isValidPopupSender(msg, sender) {
+    return (
+      msg.action === 'popup' &&
+      !sender.tab &&
+      sender.url === browser.runtime.getURL('popup.html') &&
+      typeof msg.contextKey === 'string' &&
+      Boolean(msg.contextKey) &&
+      msg.contextKey.length <= 128
+    );
+  }
+
   async function message(msg, sender) {
     if (!msg || sender.id !== browser.runtime.id) return cancelled();
-    await ensureProtocolConfig();
+    try {
+      await ensureConfig();
+    } catch {
+      if (msg.action === 'appearance') {
+        return { appearance: await readAppearance().catch(() => undefined) };
+      }
+      if (isValidPopupSender(msg, sender) && (msg.op === 'open' || msg.op === 'retry')) {
+        const tabId = await activeTab().catch(() => null);
+        const pageOrigin = await activePageOrigin(tabId).catch(() => null);
+        return {
+          status: 'classifierUnavailable',
+          canWebTotp: false,
+          ...(pageOrigin ? { origin: pageOrigin } : {}),
+          appearance: await readAppearance().catch(() => undefined),
+        };
+      }
+      if (msg.action === 'probeQr' && sender.tab) return { isTotp: false };
+      return cancelled();
+    }
     if (msg.action === 'appearance') {
       return {
         appearance: await readAppearance(),
         webTotpErrors: protocolConfig().WEB_TOTP_ERRORS,
+        webCredentialErrors: protocolConfig().WEB_CREDENTIAL_ERRORS,
       };
     }
     if (msg.action === 'classifyForms' && sender.tab) return handleClassifyForms(msg);
+    if (msg.action === 'classifyCaptureForm' && sender.tab) return handleClassifyCaptureForm(msg);
+    if (msg.action === 'webCredential' && sender.tab) return handleWebCredential(msg, sender);
+    if (msg.action === 'webCredentialReady' && sender.tab) {
+      return broker.queryWebCredentialOffer(sender, { push: true });
+    }
     if (msg.action === 'focus') {
       const context = await broker.context(sender);
       if (context) focused.set(context.tabId, context.documentId);
       return {};
     }
-    if (msg.action === 'identity' && sender.tab)
+    if (msg.action === 'identity' && sender.tab) {
+      const firefox = isFirefoxRuntime(browser);
+      const senderOrigin = sender.origin ?? (firefox ? origin(sender.url) : sender.origin);
+      const documentId =
+        sender.documentId ||
+        (firefox && senderOrigin
+          ? syntheticDocumentId(sender.tab.id, sender.frameId, senderOrigin)
+          : sender.documentId);
       return {
-        origin: sender.origin,
+        origin: senderOrigin,
         url: sender.url,
-        documentId: sender.documentId,
+        documentId,
         frameId: sender.frameId,
       };
+    }
     if (msg.action === 'probeQr' && sender.tab) return handleProbeQr(msg);
     if (msg.action === 'webTotpElement' && sender.tab) return handleWebTotpElement(msg, sender);
     if (msg.action === 'field') return broker.handle(sender, msg);
-    if (
-      msg.action !== 'popup' ||
-      sender.tab ||
-      sender.url !== browser.runtime.getURL('popup.html') ||
-      typeof msg.contextKey !== 'string' ||
-      !msg.contextKey ||
-      msg.contextKey.length > 128
-    )
-      return cancelled();
+    if (!isValidPopupSender(msg, sender)) return cancelled();
     return handlePopup(msg);
   }
 

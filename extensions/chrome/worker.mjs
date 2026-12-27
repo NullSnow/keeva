@@ -14,7 +14,9 @@ function enrichWebTotpView(view) {
 }
 
 export function createWorkerHandlers(browser, broker, appearanceSettingsOverride) {
-  const storageReady = browser.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+  const storageReady = Promise.resolve(
+    browser.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }),
+  );
   async function readAppearance() {
     await storageReady;
     return (await browser.storage.local.get('appearance')).appearance;
@@ -66,9 +68,12 @@ export function createWorkerHandlers(browser, broker, appearanceSettingsOverride
     'webTotpSaved', 'webTotpError', 'webTotpLocked', 'offline', 'unpaired', 'revoked', 'hostChanged',
   ]);
   function sendInlineStatus(attempt, view) {
-    if (!attempt || !Number.isInteger(attempt.tabId) || attempt.tabId < 0 || !attempt.documentId) return;
+    if (!attempt || !Number.isInteger(attempt.tabId) || attempt.tabId < 0) return;
+    const isFirefox = browser?.runtime?.getURL?.('')?.startsWith('moz-extension://');
+    if (!isFirefox && !attempt.documentId) return;
+    const opts = isFirefox ? { frameId: attempt.frameId ?? 0 } : { documentId: attempt.documentId };
     void browser.tabs
-      .sendMessage(attempt.tabId, { action: 'webTotpStatus', view }, { documentId: attempt.documentId })
+      .sendMessage(attempt.tabId, { action: 'webTotpStatus', view }, opts)
       .catch(() => {});
   }
   function toast(tabId, view) {
@@ -124,9 +129,11 @@ export function createWorkerHandlers(browser, broker, appearanceSettingsOverride
   async function webTotpElement(msg, sender, router) {
     if (msg.op !== 'begin') return router.message(msg, sender);
     const tabId = sender?.tab?.id;
+    const frameId = sender?.frameId ?? 0;
     const documentId = sender?.documentId;
-    const attempt = !inlineScan && Number.isInteger(tabId) && tabId >= 0 && documentId
-      ? { tabId, documentId, contextKey: msg.contextKey, phase: 'starting' }
+    const isFirefox = browser?.runtime?.getURL?.('')?.startsWith('moz-extension://');
+    const attempt = !inlineScan && Number.isInteger(tabId) && tabId >= 0 && (documentId || isFirefox)
+      ? { tabId, frameId, documentId, contextKey: msg.contextKey, phase: 'starting' }
       : undefined;
     if (attempt) inlineScan = attempt;
     let view;
@@ -137,9 +144,10 @@ export function createWorkerHandlers(browser, broker, appearanceSettingsOverride
       throw error;
     }
     if (!attempt) {
-      if (Number.isInteger(tabId) && tabId >= 0 && documentId) {
+      if (Number.isInteger(tabId) && tabId >= 0 && (documentId || isFirefox)) {
+        const opts = isFirefox ? { frameId } : { documentId };
         void browser.tabs
-          .sendMessage(tabId, { action: 'webTotpStatus', view }, { documentId })
+          .sendMessage(tabId, { action: 'webTotpStatus', view }, opts)
           .catch(() => {});
       }
       if (INLINE_ACTIONABLE.has(view?.status)) toast(tabId, view);
@@ -220,7 +228,7 @@ if (globalThis.chrome?.runtime?.onMessage) {
     if (!router.connect(port)) { try { port.disconnect(); } catch { /* Port closed. */ } }
   });
   chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-    if (!['field', 'popup', 'appearance', 'focus', 'identity', 'probeQr', 'webTotpElement', 'classifyForms'].includes(msg?.action)) return;
+    if (!['field', 'popup', 'appearance', 'focus', 'identity', 'probeQr', 'webTotpElement', 'classifyForms', 'classifyCaptureForm', 'webCredential', 'webCredentialReady'].includes(msg?.action)) return;
     const pending = msg.action === 'webTotpElement'
       ? handlers.webTotpElement(msg, sender, router)
       : router.message(msg, sender);

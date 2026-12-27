@@ -541,7 +541,8 @@ test('recognition becomes busy immediately and explicit cancellation discards it
   assert.deepEqual(calls, ['cancel']);
   finish({ status: 'webTotpPending' });
   await settle();
-  assert.ok(root.text.includes('本次请求已取消'));
+  assert.ok(root.text.includes('请求已失效'));
+  assert.ok(button('重新加载'));
   assert.ok(!button('取消识别'));
 });
 
@@ -834,7 +835,8 @@ test('unlockWebTotp enters webTotpUnlocking waiting state instead of recognition
   assert.deepEqual(calls, ['unlock', 'cancel']);
   resolveUnlock({ status: 'webTotpPending' });
   await settle();
-  assert.ok(root.text.includes('本次请求已取消'));
+  assert.ok(root.text.includes('请求已失效'));
+  assert.ok(button('重新加载'));
   assert.ok(!root.text.includes('请在 Keeva 主窗口确认保存'));
 
   menu.show({ status: 'webTotpLocked' });
@@ -851,7 +853,7 @@ test('reloadRequired instructs the user to refresh instead of showing a generic 
   menu.show({ status: 'reloadRequired' });
   assert.ok(root.text.includes('请刷新当前页面'));
   assert.ok(root.text.includes('刷新后即可自动填充'));
-  assert.ok(!root.text.includes('本次请求已取消'));
+  assert.ok(!root.text.includes('请求已失效'));
 });
 
 test('renderPasskeyPanel renders D1-D4 states with shared chrome and zero manual fallback button', () => {

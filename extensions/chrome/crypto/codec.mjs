@@ -222,12 +222,119 @@ export function isRetryablePasskeyError(message, stage) {
 
 export function requiredRequestCapabilities(payload) {
   const { type, fieldSet, intent } = payload;
+  if (
+    type === 'webCredentialCheck' ||
+    type === 'webCredentialBegin' ||
+    type === 'webCredentialCommit' ||
+    type === 'webCredentialUnlock' ||
+    type === 'webCredentialCancel'
+  ) {
+    return 128;
+  }
   if (type !== 'release' && type !== 'query' && type !== 'unlock') {
     throw invalidChannelMessage();
   }
   let needed = type === 'release' ? 2 : 1;
   if (fieldSet === 'totp' || intent === 'copyTotp') needed |= 4;
   return needed;
+}
+
+const WEB_CREDENTIAL_KINDS = new Set(['login', 'signup', 'changePassword']);
+const MAX_CREDENTIAL_USERNAME_BYTES = 2048;
+const MAX_CREDENTIAL_PASSWORD_BYTES = 4096;
+
+function hasControlChar(value) {
+  for (let i = 0; i < value.length; i++) {
+    const ch = value.charCodeAt(i);
+    if (ch <= 0x1f || (ch >= 0x7f && ch <= 0x9f)) return true;
+  }
+  return false;
+}
+
+function checkUtf8Limit(value, maxBytes, allowEmpty) {
+  if (typeof value !== 'string' || (!allowEmpty && value.length === 0)) {
+    throw invalidChannelMessage();
+  }
+  const encoded = utf8.encode(value);
+  try {
+    if ((!allowEmpty && encoded.length === 0) || encoded.length > maxBytes) {
+      throw invalidChannelMessage();
+    }
+  } finally {
+    encoded.fill(0);
+  }
+}
+
+export function validateWebCredentialPayload(payload, type) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw invalidChannelMessage();
+  }
+  const isUnlock = type === 'webCredentialUnlock';
+  const isCommit = type === 'webCredentialCommit';
+  const required = isUnlock
+    ? ['requestId', 'context']
+    : ['requestId', 'context', 'pageUrl', 'kind', 'username', 'password'];
+  const optional = isUnlock
+    ? []
+    : isCommit
+      ? ['currentPassword', 'targetMode', 'entryToken', 'title']
+      : ['currentPassword'];
+  const keys = Object.keys(payload);
+  if (
+    required.some((key) => !Object.hasOwn(payload, key)) ||
+    keys.some((key) => !required.includes(key) && !optional.includes(key))
+  ) {
+    throw invalidChannelMessage();
+  }
+  decodeBase64Url(payload.requestId, 16);
+  if (!payload.context || typeof payload.context !== 'object' || Array.isArray(payload.context)) {
+    throw invalidChannelMessage();
+  }
+  if (!isUnlock) {
+    if (!isValidPageUrl(payload.pageUrl) || new URL(payload.pageUrl).origin !== payload.context.frameOrigin) {
+      throw invalidChannelMessage();
+    }
+    if (!WEB_CREDENTIAL_KINDS.has(payload.kind)) {
+      throw invalidChannelMessage();
+    }
+    if (typeof payload.username !== 'string' || hasControlChar(payload.username)) {
+      throw invalidChannelMessage();
+    }
+    checkUtf8Limit(payload.username, MAX_CREDENTIAL_USERNAME_BYTES, true);
+    checkUtf8Limit(payload.password, MAX_CREDENTIAL_PASSWORD_BYTES, false);
+    if (Object.hasOwn(payload, 'currentPassword') && payload.currentPassword !== undefined) {
+      checkUtf8Limit(payload.currentPassword, MAX_CREDENTIAL_PASSWORD_BYTES, true);
+    }
+    if (isCommit) {
+      if (
+        Object.hasOwn(payload, 'targetMode') &&
+        payload.targetMode !== undefined &&
+        !['existing', 'newLogin'].includes(payload.targetMode)
+      ) {
+        throw invalidChannelMessage();
+      }
+      if (
+        Object.hasOwn(payload, 'entryToken') &&
+        payload.entryToken !== undefined &&
+        (typeof payload.entryToken !== 'string' || !payload.entryToken || payload.entryToken.length > 256)
+      ) {
+        throw invalidChannelMessage();
+      }
+      if (Object.hasOwn(payload, 'title') && payload.title !== undefined) {
+        if (typeof payload.title !== 'string' || hasControlChar(payload.title)) {
+          throw invalidChannelMessage();
+        }
+        checkUtf8Limit(payload.title, 1024, true);
+      }
+    }
+  }
+  const { MAX_NOISE_PLAINTEXT_BYTES } = protocolConfig();
+  const bytes = encodeJsonBytes({ type, ...payload });
+  try {
+    if (bytes.length > MAX_NOISE_PLAINTEXT_BYTES) throw invalidChannelMessage();
+  } finally {
+    bytes.fill(0);
+  }
 }
 
 export function nextWebTotpStage(request, message) {

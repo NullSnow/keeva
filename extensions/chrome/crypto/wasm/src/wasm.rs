@@ -314,6 +314,62 @@ pub extern "C" fn inspect_web_forms(len: usize) -> i32 {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn inspect_web_capture_form(len: usize) -> i32 {
+    if len > MAX_PACKET {
+        return ERROR;
+    }
+    INPUT.with_borrow(|input| {
+        let mut cursor = &input[..len];
+        let Some(path) = read_str_field(&mut cursor) else {
+            return ERROR;
+        };
+        let Some(control_labels) = read_str_list(&mut cursor, MAX_WEB_FIELDS) else {
+            return ERROR;
+        };
+        let Some(owner_meta) = read_str_list(&mut cursor, MAX_WEB_FIELDS) else {
+            return ERROR;
+        };
+        let Some(field_count) = read_u16_le(&mut cursor) else {
+            return ERROR;
+        };
+        if field_count > MAX_WEB_FIELDS {
+            return ERROR;
+        }
+        let mut fields = Vec::with_capacity(field_count);
+        for _ in 0..field_count {
+            let Some(field) = read_web_field(&mut cursor) else {
+                return ERROR;
+            };
+            fields.push(field);
+        }
+        if !cursor.is_empty() {
+            return ERROR;
+        }
+        let description =
+            form_classifier::build_form_description(path, &control_labels, &owner_meta);
+        let result = form_classifier::inspect_web_capture_form(&fields, &description);
+        let mut out = String::with_capacity(128);
+        out.push_str("{\"kind\":\"");
+        out.push_str(result.kind.as_str());
+        out.push_str("\",\"username\":");
+        push_opt_usize(&mut out, result.username);
+        out.push_str(",\"currentPassword\":");
+        push_opt_usize(&mut out, result.current_password);
+        out.push_str(",\"newPassword\":");
+        push_opt_usize(&mut out, result.new_password);
+        out.push_str(",\"confirmPassword\":");
+        push_opt_usize(&mut out, result.confirm_password);
+        out.push('}');
+        let bytes = out.as_bytes();
+        if bytes.len() > MAX_PACKET {
+            return ERROR;
+        }
+        OUTPUT.with_borrow_mut(|dst| dst[..bytes.len()].copy_from_slice(bytes));
+        bytes.len() as i32
+    })
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn protocol_config() -> i32 {
     let bytes = protocol_constants::protocol_config_json().as_bytes();
     if bytes.len() > MAX_PACKET {

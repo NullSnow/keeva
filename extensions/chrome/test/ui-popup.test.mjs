@@ -125,6 +125,8 @@ test('popup restores active webTotp on open and ignores preservation popupChange
     { action: 'popupChanged', view: { status: 'cancelled' }, preserveRequestId: 'req-1' },
     { id: 'fixture-extension' },
   );
+  await settle();
+  assert.equal(ordinary.messages.at(-1).op, 'retry');
   assert.equal(ordinary.views.at(-1).status, 'cancelled');
 });
 

@@ -115,14 +115,17 @@ function emptyInspection(groupCount) {
   };
 }
 
-export async function inspectWebForms({ groups = [], fallbackField = null } = {}) {
-  if (!Array.isArray(groups) || groups.length > MAX_WEB_GROUPS) {
-    return emptyInspection(0);
-  }
-  const api = await loadUtilityInstance();
-  const config = cachedConfig ?? readProtocolConfigFromApi(api);
-  const maxPacket = config.MAX_NOISE_BYTES;
+function emptyCaptureInspection() {
+  return {
+    kind: 'none',
+    username: null,
+    currentPassword: null,
+    newPassword: null,
+    confirmPassword: null,
+  };
+}
 
+function createFrameEncoder() {
   const chunks = [];
   let total = 0;
   const pushU16 = (val) => { chunks.push({ kind: 'u16', val }); total += 2; };
@@ -142,9 +145,7 @@ export async function inspectWebForms({ groups = [], fallbackField = null } = {}
     const maxLen = Number(field?.maxLength);
     pushI32(Number.isInteger(maxLen) ? maxLen : -1);
   };
-
-  pushU16(groups.length);
-  for (const group of groups) {
+  const pushGroup = (group) => {
     const labels = Array.isArray(group?.context?.controlLabels)
       ? group.context.controlLabels.slice(0, MAX_WEB_FIELDS)
       : [];
@@ -161,23 +162,10 @@ export async function inspectWebForms({ groups = [], fallbackField = null } = {}
     for (const item of meta) pushStr(item, 512);
     pushU16(fields.length);
     for (const field of fields) pushField(field);
-  }
-  if (fallbackField && typeof fallbackField === 'object') {
-    pushU8(1);
-    pushField(fallbackField);
-  } else {
-    pushU8(0);
-  }
-  if (total > maxPacket) {
-    return emptyInspection(groups.length);
-  }
-
-  const inputPtr = api.noise_input();
-  const outputPtr = api.noise_output();
-  let outLen = -1;
-  try {
-    const memoryBytes = new Uint8Array(api.memory.buffer);
-    const view = new DataView(api.memory.buffer);
+  };
+  const writeTo = (memory, inputPtr) => {
+    const memoryBytes = new Uint8Array(memory.buffer);
+    const view = new DataView(memory.buffer);
     let offset = inputPtr;
     for (const chunk of chunks) {
       if (chunk.kind === 'u16') {
@@ -196,11 +184,74 @@ export async function inspectWebForms({ groups = [], fallbackField = null } = {}
         offset += chunk.bytes.length;
       }
     }
+  };
+  return { pushU16, pushU8, pushField, pushGroup, writeTo, get total() { return total; } };
+}
+
+export async function inspectWebForms({ groups = [], fallbackField = null } = {}) {
+  if (!Array.isArray(groups) || groups.length > MAX_WEB_GROUPS) {
+    return emptyInspection(0);
+  }
+  const api = await loadUtilityInstance();
+  const config = cachedConfig ?? readProtocolConfigFromApi(api);
+  const maxPacket = config.MAX_NOISE_BYTES;
+
+  const encoder = createFrameEncoder();
+  encoder.pushU16(groups.length);
+  for (const group of groups) encoder.pushGroup(group);
+  if (fallbackField && typeof fallbackField === 'object') {
+    encoder.pushU8(1);
+    encoder.pushField(fallbackField);
+  } else {
+    encoder.pushU8(0);
+  }
+  const total = encoder.total;
+  if (total > maxPacket) {
+    return emptyInspection(groups.length);
+  }
+
+  const inputPtr = api.noise_input();
+  const outputPtr = api.noise_output();
+  let outLen = -1;
+  try {
+    encoder.writeTo(api.memory, inputPtr);
     if (typeof api.inspect_web_forms !== 'function') {
       throw new Error('WASM module missing inspect_web_forms export; rebuild noise.wasm');
     }
     outLen = api.inspect_web_forms(total);
     if (outLen <= 0) return emptyInspection(groups.length);
+    return JSON.parse(decodeUtf8.decode(new Uint8Array(api.memory.buffer, outputPtr, outLen)));
+  } finally {
+    new Uint8Array(api.memory.buffer, inputPtr, total).fill(0);
+    new Uint8Array(api.memory.buffer, outputPtr, outLen > 0 ? outLen : 0).fill(0);
+  }
+}
+
+export async function inspectWebCaptureForm(group) {
+  if (!group || typeof group !== 'object') {
+    return emptyCaptureInspection();
+  }
+  const api = await loadUtilityInstance();
+  const config = cachedConfig ?? readProtocolConfigFromApi(api);
+  const maxPacket = config.MAX_NOISE_BYTES;
+
+  const encoder = createFrameEncoder();
+  encoder.pushGroup(group);
+  const total = encoder.total;
+  if (total > maxPacket) {
+    return emptyCaptureInspection();
+  }
+
+  const inputPtr = api.noise_input();
+  const outputPtr = api.noise_output();
+  let outLen = -1;
+  try {
+    encoder.writeTo(api.memory, inputPtr);
+    if (typeof api.inspect_web_capture_form !== 'function') {
+      throw new Error('WASM module missing inspect_web_capture_form export; rebuild noise.wasm');
+    }
+    outLen = api.inspect_web_capture_form(total);
+    if (outLen <= 0) return emptyCaptureInspection();
     return JSON.parse(decodeUtf8.decode(new Uint8Array(api.memory.buffer, outputPtr, outLen)));
   } finally {
     new Uint8Array(api.memory.buffer, inputPtr, total).fill(0);

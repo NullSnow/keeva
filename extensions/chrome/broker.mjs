@@ -1,10 +1,12 @@
 import { ensureProtocolConfig, protocolConfig } from './protocol.mjs';
 import { WebTotpBroker } from './web_totp_broker.mjs';
+import { WebCredentialBroker } from './web_credential_broker.mjs';
 import { PasskeyBroker } from './passkey_broker.mjs';
 import {
   cancelPairing,
   cancelled,
   connectionView,
+  frameTargetOptions,
   origin,
   requestId,
   resolveSenderContext,
@@ -28,6 +30,10 @@ export class AutofillBroker {
       resolveContext: (sender, signal) => this.context(sender, signal),
       makeRequestId: requestId,
       connectionView,
+    });
+    this.webCredentialBroker = new WebCredentialBroker(browser, channel, {
+      resolveContext: (sender, signal) => this.context(sender, signal),
+      makeRequestId: requestId,
     });
   }
 
@@ -58,6 +64,7 @@ export class AutofillBroker {
 
   invalidate(preserveRequestId) {
     this.passkeyBroker.invalidate(preserveRequestId);
+    this.webCredentialBroker.invalidate(preserveRequestId);
     if (this.webTotp?.id !== preserveRequestId) this.cancelWebTotp();
     for (const req of this.requests.values()) this.drop(req);
     for (const hint of this.hints.values()) clearTimeout(hint.timer);
@@ -66,6 +73,7 @@ export class AutofillBroker {
 
   navigate(tabId, frameId, url) {
     this.passkeyBroker.navigate(tabId, frameId);
+    this.webCredentialBroker.navigate(tabId, frameId, url);
     const binding = this.webTotp;
     if (binding?.context.tabId === tabId && (!frameId || frameId === binding.context.frameId))
       this.cancelWebTotp();
@@ -101,6 +109,34 @@ export class AutofillBroker {
 
   unlockWebTotp(contextKey) {
     return this.webTotpBroker.unlock(contextKey);
+  }
+
+  offerWebCredential(sender, msg) {
+    return this.webCredentialBroker.offer(sender, msg);
+  }
+
+  queryWebCredentialOffer(sender, options) {
+    return this.webCredentialBroker.queryOffer(sender, options);
+  }
+
+  beginWebCredential(sender, offerId) {
+    return this.webCredentialBroker.begin(sender, offerId);
+  }
+
+  commitWebCredential(sender, msg) {
+    return this.webCredentialBroker.commit(sender, msg);
+  }
+
+  unlockWebCredential(sender, offerId) {
+    return this.webCredentialBroker.unlock(sender, offerId);
+  }
+
+  cancelWebCredential(sender, offerId) {
+    return this.webCredentialBroker.cancel(sender, offerId);
+  }
+
+  dismissWebCredential(sender, offerId) {
+    return this.webCredentialBroker.dismiss(sender, offerId);
   }
 
   remember(context, ref) {
@@ -233,7 +269,13 @@ export class AutofillBroker {
       (req.intent !== intent && !allowTotpCopy)
     )
       return null;
-    if (msg.op === 'unlock' && req.locked) return { req, payload: { type: 'unlock' } };
+    if (msg.op === 'unlock' && req.locked) {
+      clearTimeout(req.timer);
+      const { REQUEST_LIFETIME_MS } = protocolConfig();
+      req.timer = setTimeout(() => this.drop(req), REQUEST_LIFETIME_MS);
+      req.timer.unref?.();
+      return { req, payload: { type: 'unlock' } };
+    }
     if (msg.op === 'release' && req.tokens.has(msg.entryToken)) {
       if (
         msg.confirmationToken !== req.confirm?.token ||
@@ -264,7 +306,7 @@ export class AutofillBroker {
         this.browser.tabs.sendMessage(
           context.tabId,
           { action: 'document', op, marker: req.marker, fieldSet: req.fieldSet, ...extra },
-          { documentId: context.documentId },
+          frameTargetOptions(this.browser, context),
         );
       const valid = (await toDocument('validate'))?.valid && (await current());
       mark?.('validateMs');

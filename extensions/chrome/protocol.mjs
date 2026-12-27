@@ -5,6 +5,10 @@ const FALLBACK_WEB_TOTP_ERROR = Object.freeze({
   retry: false,
   tone: 'error',
 });
+const FALLBACK_WEB_CREDENTIAL_ERROR = Object.freeze({
+  retry: false,
+  tone: 'error',
+});
 
 export function ensureProtocolConfig() {
   return loadProtocolConfig();
@@ -17,6 +21,11 @@ export function protocolConfig() {
 export function resolveWebTotpError(code) {
   const errors = protocolConfig().WEB_TOTP_ERRORS;
   return (code && Object.hasOwn(errors, code)) ? errors[code] : FALLBACK_WEB_TOTP_ERROR;
+}
+
+export function resolveWebCredentialError(code) {
+  const errors = protocolConfig().WEB_CREDENTIAL_ERRORS;
+  return (code && Object.hasOwn(errors, code)) ? errors[code] : FALLBACK_WEB_CREDENTIAL_ERROR;
 }
 
 export function resolvePasskeyErrorDisposition(code) {

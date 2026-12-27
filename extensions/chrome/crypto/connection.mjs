@@ -3,12 +3,12 @@ import {
   decodeBase64Url, decodeJsonBytes, decodePacket, encodeBase64Url,
   encodeJsonBytes, encodePacket, equalBytes, invalidChannelMessage, isControl,
   nextWebTotpStage, requiredRequestCapabilities, validateWebTotpBegin, validateWebTotpChunk,
-  isRetryablePasskeyError, validatePasskeyPayload,
+  isRetryablePasskeyError, validatePasskeyPayload, validateWebCredentialPayload,
 } from './codec.mjs';
 
 export class EncryptedConnection {
-  constructor({ noise, identity, pair, send, savePin, onState, onEvent, onFailure }) {
-    Object.assign(this, { noise, identity, pair, send, savePin, onState, onEvent, onFailure });
+  constructor({ noise, identity, pair, browser, send, savePin, onState, onEvent, onFailure }) {
+    Object.assign(this, { noise, identity, pair, browser, send, savePin, onState, onEvent, onFailure });
     this.phase = 'new';
     this.pending = new Map();
     this.lifetime = new AbortController();
@@ -63,7 +63,11 @@ export class EncryptedConnection {
     this.write('handshake', new Uint8Array());
     this.binding = this.noise.finish();
     this.phase = 'auth';
-    this.sendJson({ type: 'auth', pinned: this.identity.pin !== null });
+    this.sendJson({
+      type: 'auth',
+      pinned: this.identity.pin !== null,
+      ...(this.browser ? { browser: this.browser } : {}),
+    });
   }
 
   async handleAuthControl(message) {
@@ -72,7 +76,10 @@ export class EncryptedConnection {
       if (!this.pair) throw new Error(this.identity.pin ? 'revoked' : 'unpaired');
       this.pairingId = encodeBase64Url(crypto.getRandomValues(new Uint8Array(16)));
       this.phase = 'pairing';
-      this.sendJson({ type: 'pairRequest' });
+      this.sendJson({
+        type: 'pairRequest',
+        ...(this.browser ? { browser: this.browser } : {}),
+      });
       this.onState({ status: 'pairing', pairingId: this.pairingId });
       return;
     }
@@ -112,6 +119,8 @@ export class EncryptedConnection {
     if (!request) return;
     if (request.kind === 'webTotp') return this.deliverWebTotp(request, message);
     if (request.kind === 'passkey') return this.deliverPasskey(request, message);
+    if (request.kind === 'webCredential') return this.deliverWebCredential(request, message);
+    if (request.kind === 'webCredentialCheck') return this.deliverWebCredentialCheck(request, message);
     if (!request.responses.includes(message.type) && message.type !== 'error') throw invalidChannelMessage();
     this.pending.delete(message.requestId);
     clearTimeout(request.timeout);
@@ -126,7 +135,8 @@ export class EncryptedConnection {
         const request = this.pending.get(message.preserveRequestId);
         if (request?.stage !== 'terminal' &&
             (((this.capabilities & 16) && request?.kind === 'webTotp') ||
-             ((this.capabilities & 32) && request?.kind === 'passkey'))) {
+             ((this.capabilities & 32) && request?.kind === 'passkey') ||
+             ((this.capabilities & 128) && request?.kind === 'webCredential'))) {
           preserve = message.preserveRequestId;
         }
       } catch { /* An invalid preservation token is a plain invalidation. */ }
@@ -142,7 +152,7 @@ export class EncryptedConnection {
     const { MAX_PENDING_REQUESTS } = protocolConfig();
     if (this.pending.size < MAX_PENDING_REQUESTS) return;
     for (const [id, entry] of this.pending) {
-      if (['webTotp', 'passkey'].includes(entry.kind) && entry.stage === 'terminal') {
+      if (['webTotp', 'passkey', 'webCredential'].includes(entry.kind) && entry.stage === 'terminal') {
         this.clearWebTotpTimer(entry);
         entry.terminal = undefined;
         this.pending.delete(id);
@@ -426,6 +436,246 @@ export class EncryptedConnection {
     if (!step && !waiters.length && stage !== 'terminal') request.update = message;
   }
 
+  webCredentialCheck(payload) {
+    if (this.phase !== 'ready') throw new Error('Native channel unavailable');
+    const clean = {
+      requestId: payload?.requestId,
+      context: payload?.context,
+      pageUrl: payload?.pageUrl,
+      kind: payload?.kind,
+      username: payload?.username,
+      password: payload?.password,
+      ...(payload?.currentPassword !== undefined && payload?.currentPassword !== ''
+        ? { currentPassword: payload.currentPassword }
+        : {}),
+    };
+    validateWebCredentialPayload(clean, 'webCredentialCheck');
+    const { requestId } = clean;
+    const needed = requiredRequestCapabilities({ type: 'webCredentialCheck' });
+    if ((this.capabilities & needed) !== needed) {
+      return Promise.resolve({ type: 'error', requestId, code: 'unsupported' });
+    }
+    this.pruneTerminalPending();
+    const { MAX_PENDING_REQUESTS, REQUEST_LIFETIME_MS } = protocolConfig();
+    if (this.pending.has(requestId) || this.pending.size >= MAX_PENDING_REQUESTS) {
+      throw new Error('Native channel busy');
+    }
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        try { this.webCredentialCancel(requestId); } catch { /* Transport closed by write. */ }
+      }, REQUEST_LIFETIME_MS);
+      timeout.unref?.();
+      this.pending.set(requestId, { kind: 'webCredentialCheck', resolve, reject, timeout });
+      try { this.sendJson({ type: 'webCredentialCheck', ...clean }); }
+      catch (error) { this.pending.delete(requestId); clearTimeout(timeout); reject(error); }
+    });
+  }
+
+  deliverWebCredentialCheck(request, message) {
+    const { type } = message;
+    const keys = Object.keys(message);
+    const allowedOfferKeys = [
+      'type',
+      'requestId',
+      'action',
+      'suggestedTitle',
+      'suggestedEntryToken',
+      'prefillTitle',
+      'entries',
+    ];
+    const validEntries =
+      !Object.hasOwn(message, 'entries') ||
+      (Array.isArray(message.entries) &&
+        message.entries.every(
+          (item) =>
+            item &&
+            typeof item === 'object' &&
+            typeof item.entryToken === 'string' &&
+            typeof item.title === 'string' &&
+            typeof item.username === 'string' &&
+            ['host', 'site'].includes(item.matchLevel) &&
+            typeof item.sameUsername === 'boolean',
+        ));
+    const valid =
+      (type === 'locked' && keys.length === 2) ||
+      (type === 'error' && keys.length === 3 && typeof message.code === 'string') ||
+      (type === 'webCredentialOffer' &&
+        ['noop', 'update', 'save'].includes(message.action) &&
+        keys.every((k) => allowedOfferKeys.includes(k)) &&
+        (!Object.hasOwn(message, 'suggestedTitle') || typeof message.suggestedTitle === 'string') &&
+        (!Object.hasOwn(message, 'suggestedEntryToken') ||
+          typeof message.suggestedEntryToken === 'string') &&
+        (!Object.hasOwn(message, 'prefillTitle') || typeof message.prefillTitle === 'string') &&
+        validEntries);
+    if (!valid) throw invalidChannelMessage();
+    this.pending.delete(message.requestId);
+    clearTimeout(request.timeout);
+    request.resolve(message);
+  }
+
+  webCredentialBegin(payload) {
+    if (this.phase !== 'ready') throw new Error('Native channel unavailable');
+    const clean = {
+      requestId: payload?.requestId,
+      context: payload?.context,
+      pageUrl: payload?.pageUrl,
+      kind: payload?.kind,
+      username: payload?.username,
+      password: payload?.password,
+      ...(payload?.currentPassword !== undefined && payload?.currentPassword !== ''
+        ? { currentPassword: payload.currentPassword }
+        : {}),
+    };
+    validateWebCredentialPayload(clean, 'webCredentialBegin');
+    const { requestId, context } = clean;
+    const needed = requiredRequestCapabilities({ type: 'webCredentialBegin' });
+    if ((this.capabilities & needed) !== needed) {
+      return Promise.resolve({ type: 'error', requestId, code: 'unsupported' });
+    }
+    this.pruneTerminalPending();
+    if (this.pending.has(requestId) || this.pending.size >= protocolConfig().MAX_PENDING_REQUESTS) {
+      throw new Error('Native channel busy');
+    }
+    const request = {
+      kind: 'webCredential',
+      requestId,
+      context,
+      stage: 'begin',
+      waiters: [],
+    };
+    this.armWebTotpTimer(request);
+    this.pending.set(requestId, request);
+    return this.webTotpStep(request, { type: 'webCredentialBegin', ...clean });
+  }
+
+  webCredentialCommit(payload) {
+    if (this.phase !== 'ready') throw new Error('Native channel unavailable');
+    const clean = {
+      requestId: payload?.requestId,
+      context: payload?.context,
+      pageUrl: payload?.pageUrl,
+      kind: payload?.kind,
+      username: payload?.username,
+      password: payload?.password,
+      ...(payload?.currentPassword !== undefined && payload?.currentPassword !== ''
+        ? { currentPassword: payload.currentPassword }
+        : {}),
+      ...(payload?.targetMode !== undefined ? { targetMode: payload.targetMode } : {}),
+      ...(payload?.entryToken !== undefined && payload?.entryToken !== ''
+        ? { entryToken: payload.entryToken }
+        : {}),
+      ...(payload?.title !== undefined ? { title: payload.title } : {}),
+    };
+    validateWebCredentialPayload(clean, 'webCredentialCommit');
+    const { requestId, context } = clean;
+    const needed = requiredRequestCapabilities({ type: 'webCredentialCommit' });
+    if ((this.capabilities & needed) !== needed) {
+      return Promise.resolve({ type: 'error', requestId, code: 'unsupported' });
+    }
+    this.pruneTerminalPending();
+    if (this.pending.has(requestId) || this.pending.size >= protocolConfig().MAX_PENDING_REQUESTS) {
+      throw new Error('Native channel busy');
+    }
+    const request = {
+      kind: 'webCredential',
+      requestId,
+      context,
+      stage: 'commit',
+      waiters: [],
+    };
+    this.armWebTotpTimer(request);
+    this.pending.set(requestId, request);
+    return this.webTotpStep(request, { type: 'webCredentialCommit', ...clean });
+  }
+
+  webCredentialUnlock(payload) {
+    const clean = { requestId: payload?.requestId, context: payload?.context };
+    validateWebCredentialPayload(clean, 'webCredentialUnlock');
+    const request = this.activeWebCredential(clean.requestId);
+    if (
+      request.stage !== 'locked' ||
+      request.step ||
+      Object.keys(request.context).some((key) => request.context[key] !== clean.context[key]) ||
+      Object.keys(request.context).length !== Object.keys(clean.context).length
+    ) {
+      throw invalidChannelMessage();
+    }
+    request.stage = 'unlock';
+    this.armWebTotpTimer(request);
+    return this.webTotpStep(request, { type: 'webCredentialUnlock', ...clean });
+  }
+
+  webCredentialCancel(requestId) {
+    decodeBase64Url(requestId, 16);
+    this.rejectRequest(requestId, new Error('Cancelled'));
+    if (this.phase === 'ready') this.sendJson({ type: 'webCredentialCancel', requestId });
+  }
+
+  activeWebCredential(requestId) {
+    decodeBase64Url(requestId, 16);
+    if (this.phase !== 'ready') throw new Error('Native channel unavailable');
+    const request = this.pending.get(requestId);
+    if (request?.kind !== 'webCredential') throw new Error('Connection request expired');
+    return request;
+  }
+
+  awaitWebCredential(requestId) {
+    const request = this.activeWebCredential(requestId);
+    if (request.terminal) {
+      const terminal = request.terminal;
+      this.clearWebTotpTimer(request);
+      this.pending.delete(requestId);
+      request.terminal = undefined;
+      return Promise.resolve(terminal);
+    }
+    return new Promise((resolve, reject) => request.waiters.push({ resolve, reject }));
+  }
+
+  deliverWebCredential(request, message) {
+    if (request.stage === 'terminal') return;
+    const { type } = message;
+    const keys = Object.keys(message);
+    const isError = type === 'error' && keys.length === 3 && typeof message.code === 'string';
+    const isLocked = type === 'locked' && keys.length === 2;
+    const isPending = type === 'webCredentialPending' && keys.length === 2;
+    const isNoop = type === 'webCredentialNoop' && keys.length === 2;
+    const isSaved =
+      type === 'webCredentialSaved' &&
+      keys.length === 3 &&
+      ['updated', 'created'].includes(message.mode);
+
+    if (
+      isError ||
+      (isNoop && ['begin', 'commit', 'unlock'].includes(request.stage)) ||
+      (isSaved && ['pending', 'commit', 'unlock'].includes(request.stage))
+    ) {
+      this.clearWebTotpTimer(request);
+      const hadWaiters = Boolean(request.step) || request.waiters.length > 0;
+      request.terminal = message;
+      request.stage = 'terminal';
+      request.step?.resolve(message);
+      request.step = undefined;
+      for (const waiter of request.waiters) waiter.resolve(message);
+      request.waiters = [];
+      if (hadWaiters) {
+        this.pending.delete(request.requestId);
+        request.terminal = undefined;
+      } else {
+        this.armWebTotpTimer(request, protocolConfig().REQUEST_LIFETIME_MS, true);
+      }
+      return;
+    }
+    if ((isLocked || isPending) && ['begin', 'commit', 'unlock'].includes(request.stage) && request.step) {
+      this.clearWebTotpTimer(request);
+      request.stage = isLocked ? 'locked' : 'pending';
+      const step = request.step;
+      request.step = undefined;
+      step.resolve(message);
+      return;
+    }
+    throw invalidChannelMessage();
+  }
+
   cancel(requestId) {
     decodeBase64Url(requestId, 16);
     this.rejectRequest(requestId, new Error('Cancelled'));
@@ -437,7 +687,7 @@ export class EncryptedConnection {
     if (!request) return;
     this.pending.delete(requestId);
     clearTimeout(request.timeout);
-    if (['webTotp', 'passkey'].includes(request.kind)) {
+    if (['webTotp', 'passkey', 'webCredential'].includes(request.kind)) {
       request.step?.reject(error);
       request.step = undefined;
       for (const waiter of request.waiters) waiter.reject(error);

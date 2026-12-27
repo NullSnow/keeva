@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { ensureProtocolConfig, protocolConfig } from '../../protocol.mjs';
-import { inspectWebForms } from '../../crypto/noise.mjs';
+import { inspectWebCaptureForm, inspectWebForms } from '../../crypto/noise.mjs';
 
 export const wasmUrl = new URL('../../crypto/noise.wasm', import.meta.url);
 
@@ -34,6 +34,16 @@ export async function inspectFormsWithWasm(payload) {
   try {
     await ensureProtocolConfig();
     return await inspectWebForms(payload);
+  } finally {
+    restore();
+  }
+}
+
+export async function inspectCaptureFormWithWasm(group) {
+  const restore = installWasmFetch();
+  try {
+    await ensureProtocolConfig();
+    return await inspectWebCaptureForm(group);
   } finally {
     restore();
   }

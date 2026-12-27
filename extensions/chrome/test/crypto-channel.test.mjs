@@ -194,7 +194,7 @@ const beginCapture = (requestId = id, totalBytes = 4) => ({
 test('web TOTP keeps its final response when it arrives before the caller waits', async () => {
   const {connection, sent} = await pinnedConnection(31);
   try {
-    assert.deepEqual(Array.from(Buffer.from(sent[0].body, 'base64url')), [0, 0, 0, 127]);
+    assert.deepEqual(Array.from(Buffer.from(sent[0].body, 'base64url')), [0, 0, 0, 255]);
     const begin = connection.webTotpBegin(beginCapture());
     await connection.receive(control({type: 'webTotpAck', requestId: id, nextIndex: 0}));
     assert.equal((await begin).nextIndex, 0);
@@ -547,7 +547,7 @@ async function createNoiseChannelHarness(t, {knownPeer = false} = {}) {
             } else if (step === 2) {
               step = 3;
               const req = JSON.parse(aead(false, clientSendKey, 0, Buffer.alloc(0), msg).toString('utf8'));
-              assert.deepEqual(req, {type: 'auth', pinned: knownPeer});
+              assert.deepEqual(req, {type: 'auth', pinned: knownPeer, browser: 'chrome'});
               const reply = aead(true, hostSendKey, 0, Buffer.alloc(0),
                 Buffer.from(JSON.stringify({type: 'auth', pinned: knownPeer})));
               queueMicrotask(() => {

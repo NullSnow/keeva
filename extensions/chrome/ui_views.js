@@ -31,6 +31,21 @@
     unsupportedFormat: Object.freeze({ title: '无法识别二维码', text: '无法读取此二维码图片' }),
   });
   const defaultWebTotpErrorCopy = Object.freeze({ title: '无法绑定验证码', text: '请在 Keeva 中检查本次请求' });
+  const webCredentialErrorCopy = Object.freeze({
+    readbackUncertain: Object.freeze({ title: '保存结果待确认', text: '无法确认保存结果，请在 Keeva 中检查' }),
+    readOnly: Object.freeze({ title: '无法保存密码', text: '密码库为只读，无法保存' }),
+    draftActive: Object.freeze({ title: '无法保存密码', text: '有未保存的编辑草稿，请先处理' }),
+    saveBlocked: Object.freeze({ title: '无法保存密码', text: '上次保存尚未恢复，请先处理' }),
+    saveFailed: Object.freeze({ title: '无法保存密码', text: '保存失败，修改未保存' }),
+    busy: Object.freeze({ title: 'Keeva 正忙', text: '正在处理，请稍后重试' }),
+    cancelled: Object.freeze({ title: '已取消保存', text: '' }),
+    denied: Object.freeze({ title: '无法保存密码', text: '没有权限保存密码' }),
+    unsupported: Object.freeze({ title: '无法保存密码', text: '当前版本不支持此操作' }),
+    timeout: Object.freeze({ title: '无法保存密码', text: '请求已超时，请重试' }),
+    unavailable: Object.freeze({ title: '无法保存密码', text: 'Keeva 暂不可用' }),
+    invalidCredential: Object.freeze({ title: '无法保存密码', text: '凭据格式无效' }),
+  });
+  const defaultWebCredentialErrorCopy = Object.freeze({ title: '无法保存密码', text: '请在 Keeva 中检查本次请求' });
   const webTotpToastStatuses = new Set([
     'webTotpLocked', 'offline', 'appNotRunning', 'serviceDisabled',
     'hostMissing', 'unpaired', 'revoked', 'hostChanged', 'cancelled',
@@ -46,6 +61,14 @@
       buttons: [['打开 Keeva', 'unlockWebTotp', 'kl-primary'], ['取消', 'cancelWebTotp']],
     },
   };
+  function extensionBrowserLabel() {
+    try {
+      if (globalThis.chrome?.runtime?.getURL?.('').startsWith('moz-extension://')) return 'Firefox';
+    } catch {}
+    if (/\bEdg\//i.test(globalThis.navigator?.userAgent || '')) return 'Edge';
+    return 'Chrome';
+  }
+  const browserLabel = extensionBrowserLabel();
   const statusSpecs = {
     appNotRunning: {
       title: 'Keeva 未启动', tone: 'info', icon: 'power',
@@ -65,12 +88,12 @@
       buttons: [['重试', 'retry', { pair: true }]],
     },
     unpaired: {
-      title: 'Chrome 扩展尚未连接',
+      title: `${browserLabel} 扩展尚未连接`,
       tone: 'warning', icon: 'link',
       text: '发起后请在 Keeva 中允许连接',
       button: ['连接 Keeva', 'retry', { pair: true }, 'kl-primary'],
     },
-    paired: { title: 'Chrome 扩展已连接', tone: 'success', icon: 'check', button: ['查看账号', 'retry', undefined, 'kl-primary'] },
+    paired: { title: `${browserLabel} 扩展已连接`, tone: 'success', icon: 'check', button: ['查看账号', 'retry', undefined, 'kl-primary'] },
     locked: { title: '密码库已锁定', tone: 'warning', icon: 'lock', button: ['打开 Keeva', 'unlock', undefined, 'kl-primary'] },
     revoked: {
       title: '连接授权已撤销',
@@ -99,7 +122,13 @@
       tone: 'warning',
       icon: 'warning',
     },
-    cancelled: { title: '本次请求已取消', text: '请重新打开菜单' },
+    cancelled: {
+      title: '请求已失效',
+      text: '页面或密码库状态已更新，点击下方重新加载',
+      tone: 'info',
+      icon: 'clock',
+      button: ['重新加载', 'retry', undefined, 'kl-primary'],
+    },
     copied: { title: '已复制验证码', text: '已复制验证码，稍后自动清除', tone: 'success', icon: 'check' },
     filled: { title: '已填写', tone: 'success', icon: 'check' },
   };
@@ -348,6 +377,29 @@
     return { title: spec.title, text: spec.text || '', tone: spec.tone || 'info' };
   }
 
+  function resolveWebCredentialToast(view) {
+    if (!view?.status) return undefined;
+    if (view.status === 'saved') {
+      return {
+        title: view.mode === 'updated' ? '已更新密码' : '已保存到 Keeva',
+        text: '',
+        tone: 'success',
+      };
+    }
+    if (view.status === 'error') {
+      if (view.code === 'cancelled') return undefined;
+      const copy = Object.hasOwn(webCredentialErrorCopy, view.code)
+        ? webCredentialErrorCopy[view.code]
+        : defaultWebCredentialErrorCopy;
+      return {
+        title: copy.title,
+        text: copy.text,
+        tone: view.errorSpec?.tone || 'error',
+      };
+    }
+    return undefined;
+  }
+
   function resolveStatusSpec(view, pendingPairingId, host) {
     if (view?.status === 'unsupported') {
       return host.canWebTotp() && host.pageCanWebTotp
@@ -593,6 +645,7 @@
 
   globalThis.KeevaUIViews = Object.freeze({
     configure,
+    createIcon,
     focusElement,
     updateClearSearch,
     appendWaiting,
@@ -601,6 +654,7 @@
     resolveWaitingText,
     resolveWebTotpSpec,
     resolveWebTotpToast,
+    resolveWebCredentialToast,
     renderCardView,
     renderReadyView,
     renderConfirmationView,

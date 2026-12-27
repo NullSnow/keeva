@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { setImmediate as settle } from 'node:timers/promises';
-import { initTestProtocol, inspectFormsWithWasm } from './helpers/wasm.mjs';
+import { initTestProtocol, inspectCaptureFormWithWasm, inspectFormsWithWasm } from './helpers/wasm.mjs';
 
 await initTestProtocol();
 
@@ -174,6 +174,7 @@ function documentPort({ qrElements = [], isTotpProbe = false, xhtml = false } = 
         sendMessage: async (m) => {
           sent.push(m);
           if (m.action === 'classifyForms') return await inspectFormsWithWasm(m);
+          if (m.action === 'classifyCaptureForm') return await inspectCaptureFormWithWasm(m.group);
           if (m.action === 'appearance') return { appearance: {} };
           if (m.action === 'probeQr') return { isTotp: isTotpProbe };
           if (m.action === 'webTotpElement') {
@@ -222,6 +223,7 @@ function documentPort({ qrElements = [], isTotpProbe = false, xhtml = false } = 
     getUrlCalls,
     trigger: host.shadow.children[1].children[0],
     qrBadge: host.shadow.children[1].children[3],
+    credBanner: host.shadow.children[1].children[4],
     async flushTimers() {
       const pending = timers.splice(0).filter((t) => !t.cancelled);
       for (const t of pending) t.callback();
@@ -1321,6 +1323,8 @@ test('context invalidation tears down content script cleanly without throwing or
   assert.equal(page.doc.listeners.focusin, undefined);
   assert.equal(page.doc.listeners.pointerover, undefined);
   assert.equal(page.doc.listeners.load, undefined);
+  assert.equal(page.doc.listeners.submit, undefined);
+  assert.equal(page.doc.listeners.click, undefined);
   assert.equal(page.doc.listeners.visibilitychange, undefined);
   assert.equal(page.win.listeners.scroll, undefined);
   assert.equal(page.win.listeners.resize, undefined);
@@ -1386,4 +1390,186 @@ test('attest.js responds null without throwing on synchronous context invalidati
     });
   });
   assert.equal(reply, null);
+});
+
+test('submit capture ignores mismatched confirm password, offers valid change-password, and runs banner lifecycle', async () => {
+  const page = documentPort();
+  await settle();
+  page.fields.length = 0;
+  page.ctx.location = new URL('https://site.fixture.test/settings/password');
+
+  const formEl = new page.Element('form');
+  formEl.action = '/settings/password';
+  const heading = new page.Element('h2');
+  heading.textContent = 'Change password';
+  const submitBtn = new page.Element('button');
+  submitBtn.textContent = 'Update password';
+  formEl.querySelectorAll = () => [heading, submitBtn];
+
+  const user = new page.ctx.HTMLInputElement('username', 'text');
+  user.form = formEl;
+  user.value = 'alice@fixture.test';
+  const curPw = new page.ctx.HTMLInputElement('current-password', 'password');
+  curPw.form = formEl;
+  curPw.value = 'synthetic-old-pw';
+  const newPw = new page.ctx.HTMLInputElement('new-password', 'password');
+  newPw.form = formEl;
+  newPw.value = 'synthetic-new-pw';
+  const confirmPw = new page.ctx.HTMLInputElement('new-password', 'password');
+  confirmPw.form = formEl;
+  confirmPw.value = 'synthetic-mismatch';
+  formEl.contains = (el) => [user, curPw, newPw, confirmPw].includes(el);
+  page.fields.push(user, curPw, newPw, confirmPw);
+
+  const webCredSent = [];
+  const origSend = page.ctx.chrome.runtime.sendMessage;
+  page.ctx.chrome.runtime.sendMessage = async (m) => {
+    if (m.action === 'webCredential') {
+      webCredSent.push(m);
+      if (m.op === 'offer') {
+        return {
+          status: 'offer',
+          offerId: 'offer-1',
+          action: 'update',
+          suggestedTitle: 'Fixture Site',
+          suggestedEntryToken: 'tok-1',
+          prefillTitle: 'site.fixture.test',
+          entries: [
+            {
+              entryToken: 'tok-1',
+              title: 'Fixture Site',
+              username: m.username,
+              matchLevel: 'host',
+              sameUsername: true,
+            },
+          ],
+          username: m.username,
+          passwordLength: m.password.length,
+          origin: 'https://site.fixture.test',
+        };
+      }
+      if (m.op === 'commit') {
+        return { status: 'locked', offerId: m.offerId, action: 'update', suggestedTitle: 'Fixture Site', origin: 'https://site.fixture.test' };
+      }
+      if (m.op === 'unlock') {
+        return { status: 'saved', offerId: m.offerId, mode: 'updated', title: 'Fixture Site', username: 'alice@fixture.test', origin: 'https://site.fixture.test' };
+      }
+      return { status: 'dismissed' };
+    }
+    return origSend(m);
+  };
+
+  const findButton = (node, label) => {
+    if (!node) return null;
+    if ((node.tagName || node.tag || '').toLowerCase() === 'button' && node.textContent === label) return node;
+    for (const child of node.children || []) {
+      const hit = findButton(child, label);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const collectText = (node) =>
+    !node ? '' : `${node.textContent || ''} ${(node.children || []).map(collectText).join(' ')}`;
+
+  // 1. Mismatched confirm password must NOT send offer.
+  page.doc.emit('submit', { target: formEl });
+  await settle();
+  assert.equal(webCredSent.length, 0);
+  assert.equal(page.credBanner.hidden, true);
+
+  // 2. Fix confirm password and submit -> shows redesigned update banner.
+  confirmPw.value = 'synthetic-new-pw';
+  page.doc.emit('submit', { target: formEl });
+  await settle();
+  assert.equal(webCredSent.length, 1);
+  assert.equal(webCredSent[0].op, 'offer');
+  assert.equal(webCredSent[0].kind, 'changePassword');
+  assert.equal(webCredSent[0].username, 'alice@fixture.test');
+  assert.equal(webCredSent[0].password, 'synthetic-new-pw');
+  assert.equal(webCredSent[0].currentPassword, 'synthetic-old-pw');
+  assert.equal(page.credBanner.hidden, false);
+
+  const headingEl = page.credBanner.children[0].children[1].children[0];
+  assert.equal(headingEl.textContent, '更新密码');
+  const primaryBtn = findButton(page.credBanner, '更新密码');
+  const secondaryBtn = findButton(page.credBanner, '忽略');
+  assert.ok(primaryBtn);
+  assert.ok(secondaryBtn);
+
+  // 3. Untrusted click is ignored.
+  primaryBtn.emit('click', { isTrusted: false });
+  await settle();
+  assert.equal(webCredSent.length, 1);
+
+  // 4. Trusted click commits directly -> locked auto-triggers unlock -> saved in-place strip!
+  primaryBtn.emit('click', { isTrusted: true });
+  await settle();
+  assert.deepEqual(webCredSent.slice(1).map((m) => m.op), ['commit', 'unlock']);
+  assert.equal(webCredSent[1].targetMode, 'existing');
+  assert.equal(webCredSent[1].entryToken, 'tok-1');
+  assert.equal(page.credBanner.hidden, false);
+  const savedText = collectText(page.credBanner);
+  assert.ok(savedText.includes('已更新密码'));
+  assert.ok(savedText.includes('旧密码已保留在历史记录中'));
+});
+
+test('non-form SPA container trusted submit button click captures signup credential and startup queryOffer shows banner', async () => {
+  const page = documentPort();
+  await settle();
+  page.fields.length = 0;
+  page.ctx.location = new URL('https://site.fixture.test/signup');
+
+  const section = new page.Element('section');
+  const heading = new page.Element('h1');
+  heading.textContent = 'Create account';
+  const submitBtn = new page.Element('button');
+  submitBtn.textContent = 'Sign up';
+  submitBtn.matches = (sel) => sel.includes('button');
+  submitBtn.closest = (sel) => (sel.includes('section') ? section : null);
+  section.querySelectorAll = () => [heading, submitBtn];
+
+  const email = new page.ctx.HTMLInputElement('email', 'email');
+  email.value = 'new@fixture.test';
+  email.closest = (sel) => (sel.includes('section') ? section : null);
+  const pw = new page.ctx.HTMLInputElement('new-password', 'password');
+  pw.value = 'synthetic-spa-pass';
+  pw.closest = (sel) => (sel.includes('section') ? section : null);
+  const confirm = new page.ctx.HTMLInputElement('new-password', 'password');
+  confirm.value = 'synthetic-spa-pass';
+  confirm.closest = (sel) => (sel.includes('section') ? section : null);
+  section.contains = (el) => [email, pw, confirm, submitBtn].includes(el);
+  page.fields.push(email, pw, confirm);
+
+  const webCredSent = [];
+  const origSend = page.ctx.chrome.runtime.sendMessage;
+  page.ctx.chrome.runtime.sendMessage = async (m) => {
+    if (m.action === 'webCredential') {
+      webCredSent.push(m);
+      return {
+        status: 'offer',
+        offerId: 'spa-offer',
+        action: 'save',
+        suggestedTitle: '',
+        username: m.username,
+        origin: 'https://site.fixture.test',
+      };
+    }
+    return origSend(m);
+  };
+
+  // Untrusted click ignored.
+  page.doc.emit('click', { target: submitBtn, isTrusted: false });
+  await settle();
+  assert.equal(webCredSent.length, 0);
+
+  // Trusted click captures once (immediate second click deduped).
+  page.doc.emit('click', { target: submitBtn, isTrusted: true });
+  page.doc.emit('click', { target: submitBtn, isTrusted: true });
+  await settle();
+  assert.equal(webCredSent.length, 1);
+  assert.equal(webCredSent[0].kind, 'signup');
+  assert.equal(webCredSent[0].username, 'new@fixture.test');
+  assert.equal(webCredSent[0].password, 'synthetic-spa-pass');
+  assert.equal(page.credBanner.hidden, false);
+  assert.equal(page.credBanner.children[0].children[1].children[0].textContent, '保存登录信息');
 });

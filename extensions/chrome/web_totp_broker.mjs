@@ -4,7 +4,14 @@ import {
   isValidTotpCode,
   protocolConfig,
 } from './protocol.mjs';
-import { cancelled, sameContext } from './broker_context.mjs';
+import {
+  cancelled,
+  frameTargetOptions,
+  isFirefoxRuntime,
+  origin,
+  sameContext,
+  syntheticDocumentId,
+} from './broker_context.mjs';
 import { captureElementPng, capturePage, encodeChunk } from './capture.mjs';
 
 const NON_TERMINAL_WEB_TOTP = new Set(['webTotpUploading', 'webTotpLocked', 'webTotpPending']);
@@ -42,21 +49,36 @@ export class WebTotpBroker {
   }
 
   async target(target, signal) {
-    if (!target || !Number.isInteger(target.tabId) || !Number.isInteger(target.frameId) || !target.documentId)
+    const firefox = isFirefoxRuntime(this.browser);
+    if (
+      !target ||
+      !Number.isInteger(target.tabId) ||
+      !Number.isInteger(target.frameId) ||
+      (!firefox && !target.documentId)
+    )
       return null;
     const frame = await this.browser.webNavigation.getFrame({ tabId: target.tabId, frameId: target.frameId });
     if (signal?.aborted) return null;
     const pageUrl = frame?.url;
     if (!isValidPageUrl(pageUrl)) return null;
+    const targetDocId =
+      target.documentId || (firefox ? syntheticDocumentId(target.tabId, target.frameId, origin(pageUrl)) : '');
     const proof = await this.browser.tabs
-      .sendMessage(target.tabId, { action: 'document', op: 'attest' }, { documentId: target.documentId })
+      .sendMessage(
+        target.tabId,
+        { action: 'document', op: 'attest' },
+        frameTargetOptions(this.browser, { frameId: target.frameId, documentId: targetDocId }),
+      )
       .catch(() => null);
+    const proofOrigin = proof?.origin ?? (firefox ? origin(proof?.url) : undefined);
+    const proofDocId =
+      proof?.documentId || (firefox && proofOrigin ? syntheticDocumentId(target.tabId, target.frameId, proofOrigin) : '');
     if (
       signal?.aborted ||
       !proof ||
-      typeof proof.origin !== 'string' ||
-      proof.origin === 'null' ||
-      proof.documentId !== target.documentId ||
+      typeof proofOrigin !== 'string' ||
+      proofOrigin === 'null' ||
+      proofDocId !== targetDocId ||
       (proof.frameId !== undefined && proof.frameId !== target.frameId)
     )
       return null;
@@ -64,8 +86,8 @@ export class WebTotpBroker {
       id: this.browser.runtime.id,
       tab: { id: target.tabId },
       frameId: target.frameId,
-      documentId: target.documentId,
-      origin: proof.origin,
+      documentId: targetDocId,
+      origin: proofOrigin,
       url: proof.url ?? pageUrl,
     }, signal);
     return context ? { context, pageUrl } : null;
@@ -275,7 +297,7 @@ export class WebTotpBroker {
           const result = await this.browser.tabs.sendMessage(
             req.context.tabId,
             { action: 'document', op: 'fillWebTotp', code: fields.totp },
-            { documentId: req.context.documentId },
+            frameTargetOptions(this.browser, req.context),
           ).catch(() => null);
           if (this.webTotp !== req) return;
           const stillCurrent = await this.current(req, false);

@@ -65,6 +65,13 @@
       menu.show(message.view);
     } else if (message?.action === 'popupChanged') {
       if (webFlow || (opening && message.preserveRequestId)) return;
+      if (!opening && message.view?.status === 'cancelled') {
+        void send('retry').then((refreshed) => {
+          if (disposed || webFlow) return;
+          menu.show(refreshed || message.view);
+        });
+        return;
+      }
       opening = false;
       menu.show(message.view);
     } else if (message?.action === 'pairingEnded') {

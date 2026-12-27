@@ -4,9 +4,29 @@ const STORE = 'identity';
 const RECORD = 'static';
 const CONTEXT = new TextEncoder().encode('Keeva Chrome identity v1');
 
+export function isTrustedExtensionOrigin(
+  runtime = globalThis.chrome?.runtime,
+  loc = globalThis.location,
+) {
+  const origin = loc?.origin;
+  const protocol = loc?.protocol;
+  if (!runtime?.id || !origin) return false;
+  if (protocol === 'chrome-extension:') {
+    return origin === `chrome-extension://${runtime.id}`;
+  }
+  if (protocol === 'moz-extension:') {
+    try {
+      const expected = runtime.getURL ? runtime.getURL('').replace(/\/+$/, '') : '';
+      return /^moz-extension:\/\/[0-9a-f-]+$/i.test(expected) && origin === expected;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 function openDatabase(initial) {
-  if (globalThis.location?.protocol !== 'chrome-extension:' ||
-      location.origin !== `chrome-extension://${globalThis.chrome?.runtime?.id}`) {
+  if (!isTrustedExtensionOrigin()) {
     throw new Error('Extension identity requires the trusted extension origin');
   }
   return new Promise((resolve, reject) => {

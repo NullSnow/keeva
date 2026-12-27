@@ -1,0 +1,587 @@
+import {
+  ensureProtocolConfig,
+  isValidPageUrl,
+  protocolConfig,
+  resolveWebCredentialError,
+} from './protocol.mjs';
+import {
+  cancelled,
+  frameTargetOptions,
+  isFirefoxRuntime,
+  isFrameActive,
+  origin,
+  syntheticDocumentId,
+} from './broker_context.mjs';
+
+const VALID_KINDS = new Set(['login', 'signup', 'changePassword']);
+const MAX_USERNAME_BYTES = 2048;
+const MAX_PASSWORD_BYTES = 4096;
+const utf8 = new TextEncoder();
+
+function hasControlChar(value) {
+  for (let i = 0; i < value.length; i++) {
+    const ch = value.charCodeAt(i);
+    if (ch <= 0x1f || (ch >= 0x7f && ch <= 0x9f)) return true;
+  }
+  return false;
+}
+
+function validUtf8Bytes(value, maxBytes, allowEmpty) {
+  if (typeof value !== 'string' || (!allowEmpty && value.length === 0)) return false;
+  const encoded = utf8.encode(value);
+  try {
+    return (allowEmpty || encoded.length > 0) && encoded.length <= maxBytes;
+  } finally {
+    encoded.fill(0);
+  }
+}
+
+export class WebCredentialBroker {
+  constructor(browser, channel, { resolveContext, makeRequestId } = {}) {
+    this.browser = browser;
+    this.channel = channel;
+    this.resolveContext = resolveContext;
+    this.makeRequestId = makeRequestId;
+    this.offers = new Map();
+  }
+
+  #push(tabId, view) {
+    if (!Number.isInteger(tabId) || tabId < 0) return;
+    void this.browser.tabs
+      ?.sendMessage?.(tabId, { action: 'webCredentialPrompt', view }, { frameId: 0 })
+      ?.catch?.(() => {});
+  }
+
+  #clearOffer(tabId, cancelNative = true) {
+    const offer = this.offers.get(tabId);
+    if (!offer) return null;
+    this.offers.delete(tabId);
+    clearTimeout(offer.timer);
+    offer.timer = undefined;
+    offer.password = '';
+    offer.currentPassword = '';
+    if (cancelNative && offer.activeRequestId) {
+      const id = offer.activeRequestId;
+      offer.activeRequestId = undefined;
+      try {
+        this.channel.webCredentialCancel?.(id)?.catch?.(() => {});
+      } catch {
+        /* Transport ended. */
+      }
+    }
+    return offer;
+  }
+
+  async #resolveBound(sender) {
+    const context = await this.resolveContext(sender).catch(() => null);
+    if (!context) return null;
+    const firefox = isFirefoxRuntime(this.browser);
+    const frame = await this.browser.webNavigation
+      .getFrame({ tabId: context.tabId, frameId: context.frameId })
+      .catch(() => null);
+    const pageUrl = frame?.url;
+    if (!isValidPageUrl(pageUrl) || origin(pageUrl) !== context.frameOrigin) return null;
+    const proof = await this.browser.tabs
+      .sendMessage(
+        context.tabId,
+        { action: 'document', op: 'attest' },
+        frameTargetOptions(this.browser, context),
+      )
+      .catch(() => null);
+    const proofOrigin = proof?.origin ?? (firefox ? origin(proof?.url) : undefined);
+    const proofDocId =
+      proof?.documentId ||
+      (firefox && proofOrigin
+        ? syntheticDocumentId(context.tabId, context.frameId, proofOrigin)
+        : '');
+    if (
+      !proof ||
+      typeof proofOrigin !== 'string' ||
+      proofOrigin === 'null' ||
+      proofOrigin !== context.frameOrigin ||
+      proofDocId !== context.documentId ||
+      (proof.frameId !== undefined && proof.frameId !== context.frameId)
+    ) {
+      return null;
+    }
+    return { context, pageUrl };
+  }
+
+  async #verifyTabSender(sender, offerId, requireOfferId = true) {
+    const tabId = sender?.tab?.id;
+    const firefox = isFirefoxRuntime(this.browser);
+    if (
+      sender?.id !== this.browser.runtime.id ||
+      !Number.isInteger(tabId) ||
+      sender.frameId !== 0
+    ) {
+      return null;
+    }
+    const offer = this.offers.get(tabId);
+    if (!offer) return null;
+    if (requireOfferId && offer.offerId !== offerId) return null;
+    if (offer.view.status === 'offer' && Date.now() >= offer.expires) {
+      this.#clearOffer(tabId, false);
+      return null;
+    }
+    const senderUrlOrigin = origin(sender.url);
+    const senderOrigin = sender.origin ?? (firefox ? senderUrlOrigin : undefined);
+    if (senderOrigin !== offer.context.topOrigin || senderUrlOrigin !== offer.context.topOrigin) {
+      return null;
+    }
+    const top = await this.browser.webNavigation
+      .getFrame({ tabId, frameId: 0 })
+      .catch(() => null);
+    if (!top || !isFrameActive(this.browser, top) || origin(top.url) !== offer.context.topOrigin) {
+      return null;
+    }
+    return offer;
+  }
+
+  async offer(sender, msg) {
+    const { REQUEST_LIFETIME_MS } = await ensureProtocolConfig();
+    const kind = msg?.kind;
+    const username = typeof msg?.username === 'string' ? msg.username : '';
+    const password = msg?.password;
+    const currentPassword = typeof msg?.currentPassword === 'string' ? msg.currentPassword : '';
+    if (
+      !VALID_KINDS.has(kind) ||
+      hasControlChar(username) ||
+      !validUtf8Bytes(username, MAX_USERNAME_BYTES, true) ||
+      !validUtf8Bytes(password, MAX_PASSWORD_BYTES, false) ||
+      !validUtf8Bytes(currentPassword, MAX_PASSWORD_BYTES, true)
+    ) {
+      return cancelled();
+    }
+    const bound = await this.#resolveBound(sender);
+    if (!bound) return cancelled();
+    const { context, pageUrl } = bound;
+    const state =
+      this.channel.state?.status === 'ready'
+        ? this.channel.state
+        : await this.channel.connect({ pair: false }).catch(() => ({ status: 'offline' }));
+    if (state.status !== 'ready') {
+      return { status: 'offline' };
+    }
+    let reply;
+    try {
+      reply = await this.channel.webCredentialCheck({
+        requestId: this.makeRequestId(),
+        context,
+        pageUrl,
+        kind,
+        username,
+        password,
+        ...(currentPassword ? { currentPassword } : {}),
+      });
+    } catch {
+      return { status: 'noop' };
+    }
+    if (!reply) return { status: 'noop' };
+    let action;
+    let suggestedTitle = '';
+    let suggestedEntryToken = '';
+    let prefillTitle = '';
+    let entries = [];
+    let isLocked = false;
+    if (reply.type === 'webCredentialOffer') {
+      if (reply.action === 'noop') {
+        const prev = this.offers.get(context.tabId);
+        if (prev?.view.status === 'offer') this.#clearOffer(context.tabId, false);
+        return { status: 'noop' };
+      }
+      if (reply.action !== 'update' && reply.action !== 'save') {
+        return { status: 'noop' };
+      }
+      action = reply.action;
+      suggestedTitle = typeof reply.suggestedTitle === 'string' ? reply.suggestedTitle : '';
+      suggestedEntryToken =
+        typeof reply.suggestedEntryToken === 'string' ? reply.suggestedEntryToken : '';
+      prefillTitle = typeof reply.prefillTitle === 'string' ? reply.prefillTitle : '';
+      entries = Array.isArray(reply.entries) ? reply.entries : [];
+    } else if (reply.type === 'locked') {
+      action = kind === 'changePassword' ? 'update' : 'save';
+      isLocked = true;
+    } else {
+      return { status: 'noop' };
+    }
+
+    if (!prefillTitle) {
+      try {
+        prefillTitle = new URL(pageUrl).hostname || '';
+      } catch {
+        prefillTitle = '';
+      }
+    }
+
+    this.#clearOffer(context.tabId, true);
+    const offerId = this.makeRequestId();
+    const view = {
+      status: 'offer',
+      offerId,
+      action,
+      kind,
+      suggestedTitle,
+      suggestedEntryToken,
+      prefillTitle,
+      entries,
+      username,
+      passwordLength: [...password].length,
+      origin: context.frameOrigin,
+      vaultLocked: isLocked,
+    };
+    const entry = {
+      tabId: context.tabId,
+      offerId,
+      context,
+      pageUrl,
+      kind,
+      username,
+      password,
+      currentPassword,
+      view,
+      expires: Date.now() + REQUEST_LIFETIME_MS,
+      busy: false,
+      activeRequestId: undefined,
+      timer: undefined,
+    };
+    entry.timer = setTimeout(() => {
+      if (this.offers.get(context.tabId) === entry && entry.view.status === 'offer') {
+        this.#clearOffer(context.tabId, false);
+        this.#push(context.tabId, { status: 'dismissed', offerId });
+      }
+    }, REQUEST_LIFETIME_MS);
+    entry.timer.unref?.();
+    this.offers.set(context.tabId, entry);
+    this.#push(context.tabId, view);
+    return { ...view };
+  }
+
+  async queryOffer(sender, { push = false } = {}) {
+    const offer = await this.#verifyTabSender(sender, undefined, false);
+    if (!offer) return { status: 'none' };
+    const view = { ...offer.view };
+    if (push) this.#push(offer.tabId, view);
+    return view;
+  }
+
+  async begin(sender, offerId) {
+    await ensureProtocolConfig();
+    if (typeof offerId !== 'string' || !offerId) return cancelled();
+    const offer = await this.#verifyTabSender(sender, offerId, true);
+    if (!offer || offer.view.status !== 'offer' || offer.busy) return cancelled();
+    offer.busy = true;
+    try {
+      const state =
+        this.channel.state?.status === 'ready'
+          ? this.channel.state
+          : await this.channel.connect({ pair: false }).catch(() => ({ status: 'offline' }));
+      if (this.offers.get(offer.tabId) !== offer) return cancelled();
+      if (state.status !== 'ready') {
+        return this.#failOffer(offer, 'unavailable');
+      }
+      const reqId = this.makeRequestId();
+      offer.activeRequestId = reqId;
+      const reply = await this.channel.webCredentialBegin({
+        requestId: reqId,
+        context: offer.context,
+        pageUrl: offer.pageUrl,
+        kind: offer.kind,
+        username: offer.username,
+        password: offer.password,
+        ...(offer.currentPassword ? { currentPassword: offer.currentPassword } : {}),
+      });
+      if (this.offers.get(offer.tabId) !== offer || offer.activeRequestId !== reqId) {
+        return cancelled();
+      }
+      if (reply.requestId !== reqId) {
+        return this.#failOffer(offer, 'unavailable');
+      }
+      return this.#handleBeginOrUnlockReply(offer, reqId, reply);
+    } catch {
+      return this.offers.get(offer.tabId) === offer
+        ? this.#failOffer(offer, 'unavailable')
+        : cancelled();
+    } finally {
+      offer.busy = false;
+    }
+  }
+
+  async commit(sender, msg) {
+    await ensureProtocolConfig();
+    const offerId = msg?.offerId;
+    if (typeof offerId !== 'string' || !offerId) return cancelled();
+    const offer = await this.#verifyTabSender(sender, offerId, true);
+    if (!offer || offer.view.status !== 'offer' || offer.busy) return cancelled();
+    const targetMode =
+      msg.targetMode === 'existing' || msg.targetMode === 'newLogin' ? msg.targetMode : undefined;
+    const entryToken =
+      typeof msg.entryToken === 'string' && msg.entryToken ? msg.entryToken : undefined;
+    const title = typeof msg.title === 'string' ? msg.title.trim() : undefined;
+    const username =
+      typeof msg.username === 'string' && !hasControlChar(msg.username)
+        ? msg.username.trim()
+        : offer.username;
+    if (
+      (title !== undefined && (hasControlChar(title) || !validUtf8Bytes(title, 1024, true))) ||
+      !validUtf8Bytes(username, MAX_USERNAME_BYTES, true)
+    ) {
+      return this.#failOffer(offer, 'invalidCredential');
+    }
+    offer.busy = true;
+    try {
+      const state =
+        this.channel.state?.status === 'ready'
+          ? this.channel.state
+          : await this.channel.connect({ pair: false }).catch(() => ({ status: 'offline' }));
+      if (this.offers.get(offer.tabId) !== offer) return cancelled();
+      if (state.status !== 'ready') {
+        return this.#failOffer(offer, 'unavailable');
+      }
+      const reqId = this.makeRequestId();
+      offer.activeRequestId = reqId;
+      offer.view = { ...offer.view, username, ...(title ? { prefillTitle: title } : {}) };
+      const reply = await this.channel.webCredentialCommit({
+        requestId: reqId,
+        context: offer.context,
+        pageUrl: offer.pageUrl,
+        kind: offer.kind,
+        username,
+        password: offer.password,
+        ...(offer.currentPassword ? { currentPassword: offer.currentPassword } : {}),
+        ...(targetMode ? { targetMode } : {}),
+        ...(entryToken ? { entryToken } : {}),
+        ...(title !== undefined ? { title } : {}),
+      });
+      if (this.offers.get(offer.tabId) !== offer || offer.activeRequestId !== reqId) {
+        return cancelled();
+      }
+      if (reply.requestId !== reqId) {
+        return this.#failOffer(offer, 'unavailable');
+      }
+      return this.#handleBeginOrUnlockReply(offer, reqId, reply);
+    } catch {
+      return this.offers.get(offer.tabId) === offer
+        ? this.#failOffer(offer, 'unavailable')
+        : cancelled();
+    } finally {
+      offer.busy = false;
+    }
+  }
+
+  async unlock(sender, offerId) {
+    await ensureProtocolConfig();
+    if (typeof offerId !== 'string' || !offerId) return cancelled();
+    const offer = await this.#verifyTabSender(sender, offerId, true);
+    if (!offer || offer.view.status !== 'locked' || !offer.activeRequestId || offer.busy) {
+      return cancelled();
+    }
+    offer.busy = true;
+    const reqId = offer.activeRequestId;
+    try {
+      const reply = await this.channel.webCredentialUnlock({
+        requestId: reqId,
+        context: offer.context,
+      });
+      if (this.offers.get(offer.tabId) !== offer || offer.activeRequestId !== reqId) {
+        return cancelled();
+      }
+      if (reply.requestId !== reqId) {
+        return this.#failOffer(offer, 'unavailable');
+      }
+      return this.#handleBeginOrUnlockReply(offer, reqId, reply);
+    } catch {
+      return this.offers.get(offer.tabId) === offer
+        ? this.#failOffer(offer, 'unavailable')
+        : cancelled();
+    } finally {
+      offer.busy = false;
+    }
+  }
+
+  async commit(sender, msg) {
+    await ensureProtocolConfig();
+    const offerId = msg?.offerId;
+    if (typeof offerId !== 'string' || !offerId) return cancelled();
+    const offer = await this.#verifyTabSender(sender, offerId, true);
+    if (!offer || offer.view.status !== 'offer' || offer.busy) return cancelled();
+    const targetMode =
+      msg.targetMode === 'existing' || msg.targetMode === 'newLogin' ? msg.targetMode : undefined;
+    const entryToken =
+      typeof msg.entryToken === 'string' && msg.entryToken ? msg.entryToken : undefined;
+    const title = typeof msg.title === 'string' ? msg.title.trim() : undefined;
+    const username =
+      typeof msg.username === 'string' && !hasControlChar(msg.username)
+        ? msg.username.trim()
+        : offer.username;
+    if (
+      (title !== undefined && (hasControlChar(title) || !validUtf8Bytes(title, 1024, true))) ||
+      !validUtf8Bytes(username, MAX_USERNAME_BYTES, true)
+    ) {
+      return this.#failOffer(offer, 'invalidCredential');
+    }
+    offer.busy = true;
+    try {
+      const state =
+        this.channel.state?.status === 'ready'
+          ? this.channel.state
+          : await this.channel.connect({ pair: false }).catch(() => ({ status: 'offline' }));
+      if (this.offers.get(offer.tabId) !== offer) return cancelled();
+      if (state.status !== 'ready') {
+        return this.#failOffer(offer, 'unavailable');
+      }
+      const reqId = this.makeRequestId();
+      offer.activeRequestId = reqId;
+      offer.view = { ...offer.view, username, ...(title ? { prefillTitle: title } : {}) };
+      const reply = await this.channel.webCredentialCommit({
+        requestId: reqId,
+        context: offer.context,
+        pageUrl: offer.pageUrl,
+        kind: offer.kind,
+        username,
+        password: offer.password,
+        ...(offer.currentPassword ? { currentPassword: offer.currentPassword } : {}),
+        ...(targetMode ? { targetMode } : {}),
+        ...(entryToken ? { entryToken } : {}),
+        ...(title !== undefined ? { title } : {}),
+      });
+      if (this.offers.get(offer.tabId) !== offer || offer.activeRequestId !== reqId) {
+        return cancelled();
+      }
+      if (reply.requestId !== reqId) {
+        return this.#failOffer(offer, 'unavailable');
+      }
+      return this.#handleBeginOrUnlockReply(offer, reqId, reply);
+    } catch {
+      return this.offers.get(offer.tabId) === offer
+        ? this.#failOffer(offer, 'unavailable')
+        : cancelled();
+    } finally {
+      offer.busy = false;
+    }
+  }
+
+  #handleBeginOrUnlockReply(offer, reqId, reply) {
+    if (reply.type === 'locked') {
+      clearTimeout(offer.timer);
+      offer.timer = undefined;
+      offer.password = '';
+      offer.currentPassword = '';
+      offer.view = { ...offer.view, status: 'locked' };
+      this.#push(offer.tabId, offer.view);
+      return { ...offer.view };
+    }
+    if (reply.type === 'webCredentialPending') {
+      clearTimeout(offer.timer);
+      offer.timer = undefined;
+      offer.password = '';
+      offer.currentPassword = '';
+      offer.view = { ...offer.view, status: 'pending' };
+      this.#push(offer.tabId, offer.view);
+      void this.#awaitCompletion(offer, reqId);
+      return { ...offer.view };
+    }
+    if (reply.type === 'webCredentialSaved') {
+      const savedView = {
+        status: 'saved',
+        offerId: offer.offerId,
+        mode: reply.mode,
+        title: offer.view.suggestedTitle || offer.view.prefillTitle || '',
+        username: offer.view.username || '',
+        origin: offer.view.origin || '',
+      };
+      this.#clearOffer(offer.tabId, false);
+      this.#push(offer.tabId, savedView);
+      return savedView;
+    }
+    if (reply.type === 'webCredentialNoop') {
+      this.#clearOffer(offer.tabId, false);
+      this.#push(offer.tabId, { status: 'dismissed', offerId: offer.offerId });
+      return { status: 'noop' };
+    }
+    return this.#failOffer(offer, reply.code || 'unavailable');
+  }
+
+  async #awaitCompletion(offer, reqId) {
+    try {
+      const reply = await this.channel.awaitWebCredential(reqId);
+      if (this.offers.get(offer.tabId) !== offer || offer.activeRequestId !== reqId) return;
+      if (reply.requestId === reqId && reply.type === 'webCredentialSaved') {
+        this.#clearOffer(offer.tabId, false);
+        this.#push(offer.tabId, {
+          status: 'saved',
+          offerId: offer.offerId,
+          mode: reply.mode,
+        });
+        return;
+      }
+      this.#failOffer(offer, reply?.code || 'unavailable');
+    } catch {
+      if (this.offers.get(offer.tabId) === offer && offer.activeRequestId === reqId) {
+        this.#failOffer(offer, 'unavailable');
+      }
+    }
+  }
+
+  #failOffer(offer, code) {
+    this.#clearOffer(offer.tabId, false);
+    const view = {
+      status: 'error',
+      offerId: offer.offerId,
+      code,
+      errorSpec: resolveWebCredentialError(code),
+    };
+    this.#push(offer.tabId, view);
+    return view;
+  }
+
+  cancel(sender, offerId) {
+    const tabId = sender?.tab?.id;
+    if (sender?.id !== this.browser.runtime.id || !Number.isInteger(tabId)) {
+      return { status: 'dismissed' };
+    }
+    const offer = this.offers.get(tabId);
+    if (!offer || (offerId && offer.offerId !== offerId)) {
+      return { status: 'dismissed' };
+    }
+    this.#clearOffer(tabId, true);
+    const view = { status: 'dismissed', offerId: offer.offerId };
+    this.#push(tabId, view);
+    return view;
+  }
+
+  dismiss(sender, offerId) {
+    return this.cancel(sender, offerId);
+  }
+
+  navigate(tabId, frameId, url) {
+    const offer = this.offers.get(tabId);
+    if (!offer) return;
+    if (!url) {
+      this.#clearOffer(tabId, true);
+      return;
+    }
+    if (!frameId) {
+      const nextOrigin = origin(url);
+      if (!nextOrigin || nextOrigin !== offer.context.topOrigin) {
+        this.#clearOffer(tabId, true);
+        return;
+      }
+      if (offer.view.status === 'offer' && Date.now() >= offer.expires) {
+        this.#clearOffer(tabId, false);
+      }
+      return;
+    }
+    if (frameId === offer.context.frameId && origin(url) !== offer.context.frameOrigin) {
+      this.#clearOffer(tabId, true);
+    }
+  }
+
+  invalidate(preserveRequestId) {
+    for (const [tabId, offer] of [...this.offers.entries()]) {
+      if (preserveRequestId && offer.activeRequestId === preserveRequestId) continue;
+      this.#clearOffer(tabId, true);
+      this.#push(tabId, { status: 'dismissed', offerId: offer.offerId });
+    }
+  }
+}

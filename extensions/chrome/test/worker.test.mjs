@@ -956,6 +956,41 @@ test('router reports classifierUnavailable instead of unsupported when frame cla
   assert.equal(reply.canWebTotp, true);
 });
 
+test('router reports classifierUnavailable instead of cancelled when WASM protocol config fails to load', async () => {
+  const runtime = { id: 'extension', getURL: name => `chrome-extension://extension/${name}` };
+  const browser = {
+    runtime,
+    tabs: {
+      query: async () => [{ id: 19 }],
+    },
+    webNavigation: {
+      getAllFrames: async () => [
+        { frameId: 0, documentId: 'doc-top', documentLifecycle: 'active', url: 'http://localhost:8787/autofill/' },
+      ],
+    },
+  };
+  const router = createRouter(browser, {}, {}, async () => ({ appearanceMode: 'dark' }), {
+    ensureProtocolConfig: async () => {
+      throw new Error('Noise module unavailable');
+    },
+  });
+  const popupSender = { id: 'extension', url: runtime.getURL('popup.html') };
+  const openReply = await router.message({ action: 'popup', op: 'open', contextKey: 'p-wasm' }, popupSender);
+  assert.equal(openReply.status, 'classifierUnavailable');
+  assert.equal(openReply.origin, 'http://localhost:8787');
+  assert.equal(openReply.canWebTotp, false);
+  assert.deepEqual(openReply.appearance, { appearanceMode: 'dark' });
+
+  const retryReply = await router.message({ action: 'popup', op: 'retry', contextKey: 'p-wasm' }, popupSender);
+  assert.equal(retryReply.status, 'classifierUnavailable');
+
+  const qrReply = await router.message(
+    { action: 'probeQr', width: 64, height: 64, luma: 'AAAA' },
+    { id: 'extension', tab: { id: 19 } },
+  );
+  assert.deepEqual(qrReply, { isTotp: false });
+});
+
 test('router shortcut resolves target via chooseTarget and delivers shortcut message', async () => {
   const runtime = { id: 'extension', getURL: name => `chrome-extension://extension/${name}` };
   const delivered = [];

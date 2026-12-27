@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
 import test from 'node:test';
 import '../forms.js';
-import { inspectWebForms, probeTotpQr } from '../crypto/noise.mjs';
+import { inspectWebCaptureForm, inspectWebForms, probeTotpQr } from '../crypto/noise.mjs';
 import * as protocol from '../protocol.mjs';
 import { initTestProtocol, installWasmFetch } from './helpers/wasm.mjs';
 
@@ -79,6 +79,12 @@ test('real WASM protocol_config loads frozen constants, 20 WEB_TOTP_ERRORS metad
   assert.equal(protocol.resolveWebTotpError('readbackUncertain').retry, false);
   assert.equal(protocol.resolveWebTotpError('cancelled').tone, 'info');
   assert.deepEqual(protocol.resolveWebTotpError('futureUnknownCode'), { retry: false, tone: 'error' });
+  assert.equal(Object.isFrozen(loaded.WEB_CREDENTIAL_ERRORS), true);
+  assert.equal(Object.keys(loaded.WEB_CREDENTIAL_ERRORS).length, 12);
+  assert.equal(protocol.resolveWebCredentialError('readbackUncertain').retry, false);
+  assert.equal(protocol.resolveWebCredentialError('cancelled').tone, 'info');
+  assert.equal(protocol.resolveWebCredentialError('saveFailed').retry, true);
+  assert.deepEqual(protocol.resolveWebCredentialError('futureUnknownCode'), { retry: false, tone: 'error' });
 });
 
 test('protocol.mjs validators enforce shared TOTP digit and page URL rules from WASM config', async () => {
@@ -219,6 +225,109 @@ test('real WASM inspect_web_forms classifies fields and rejects malformed framin
   assert.equal(api.inspect_web_forms(1), -1);
   new Uint8Array(api.memory.buffer, inputPtr, 3).set([65, 0, 0]);
   assert.equal(api.inspect_web_forms(3), -1);
+});
+
+test('real WASM inspect_web_capture_form classifies change-password, signup, login, and non-password forms', async (t) => {
+  const restore = installWasmFetch();
+  t.after(restore);
+  const api = await instantiateWasm();
+
+  const change3 = await inspectWebCaptureForm({
+    context: { path: '/settings/password', controlLabels: ['Update password'], ownerMeta: [] },
+    fields: [
+      extractFieldInput({ type: 'text', autocomplete: 'username', name: 'user', id: '' }),
+      extractFieldInput({ type: 'password', autocomplete: 'current-password', name: 'old_pw', id: '' }),
+      extractFieldInput({ type: 'password', autocomplete: 'new-password', name: 'new_pw', id: '' }),
+      extractFieldInput({ type: 'password', autocomplete: 'new-password', name: 'confirm_pw', id: '' }),
+    ],
+  });
+  assert.deepEqual(change3, {
+    kind: 'changePassword',
+    username: 0,
+    currentPassword: 1,
+    newPassword: 2,
+    confirmPassword: 3,
+  });
+
+  const change2CurrentNew = await inspectWebCaptureForm({
+    context: { path: '/account/security', controlLabels: ['Save'], ownerMeta: [] },
+    fields: [
+      extractFieldInput({ type: 'password', autocomplete: 'current-password', name: 'current', id: '' }),
+      extractFieldInput({ type: 'password', autocomplete: 'new-password', name: 'next', id: '' }),
+    ],
+  });
+  assert.deepEqual(change2CurrentNew, {
+    kind: 'changePassword',
+    username: null,
+    currentPassword: 0,
+    newPassword: 1,
+    confirmPassword: null,
+  });
+
+  const change2Confirm = await inspectWebCaptureForm({
+    context: { path: '/reset-password', controlLabels: ['Reset password'], ownerMeta: [] },
+    fields: [
+      extractFieldInput({ type: 'password', autocomplete: 'new-password', name: 'new_password', id: '' }),
+      extractFieldInput({ type: 'password', autocomplete: 'new-password', name: 'confirm_password', id: '' }),
+    ],
+  });
+  assert.deepEqual(change2Confirm, {
+    kind: 'changePassword',
+    username: null,
+    currentPassword: null,
+    newPassword: 0,
+    confirmPassword: 1,
+  });
+
+  const signup = await inspectWebCaptureForm({
+    context: { path: '/signup', controlLabels: ['Create account'], ownerMeta: [] },
+    fields: [
+      extractFieldInput({ type: 'email', autocomplete: 'email', name: 'email', id: '' }),
+      extractFieldInput({ type: 'password', autocomplete: 'new-password', name: 'password', id: '' }),
+      extractFieldInput({ type: 'password', autocomplete: 'new-password', name: 'confirm', id: '' }),
+    ],
+  });
+  assert.deepEqual(signup, {
+    kind: 'signup',
+    username: 0,
+    currentPassword: null,
+    newPassword: 1,
+    confirmPassword: 2,
+  });
+
+  const login = await inspectWebCaptureForm({
+    context: { path: '/login', controlLabels: ['Sign in'], ownerMeta: [] },
+    fields: [
+      extractFieldInput({ type: 'text', autocomplete: 'username', name: 'user', id: '' }),
+      extractFieldInput({ type: 'password', autocomplete: 'current-password', name: 'pw', id: '' }),
+    ],
+  });
+  assert.deepEqual(login, {
+    kind: 'login',
+    username: 0,
+    currentPassword: null,
+    newPassword: 1,
+    confirmPassword: null,
+  });
+
+  const nonPassword = await inspectWebCaptureForm({
+    context: { path: '/search', controlLabels: ['Search'], ownerMeta: [] },
+    fields: [
+      extractFieldInput({ type: 'text', autocomplete: 'off', name: 'q', id: '' }),
+    ],
+  });
+  assert.deepEqual(nonPassword, {
+    kind: 'none',
+    username: null,
+    currentPassword: null,
+    newPassword: null,
+    confirmPassword: null,
+  });
+
+  // Malformed framing returns -1 cleanly.
+  const inputPtr = api.noise_input();
+  new Uint8Array(api.memory.buffer, inputPtr, 2).set([50, 0]);
+  assert.equal(api.inspect_web_capture_form(2), -1);
 });
 
 function decodeSubFilteredGrayPng(pngBytes) {

@@ -1,7 +1,26 @@
 (() => {
   'use strict';
   const { editable, extractFieldInput, materializeForm, planFor } = KeevaForms;
-  const OWNER_SEL = 'input,form,[role="form"],dialog,fieldset,section,main';
+  const CONTAINER_SEL = '[role="form"],dialog,fieldset,section,main';
+  const SUBMIT_BUTTON_SEL = 'button[type="submit"],button:not([type]),input[type="submit"]';
+  const OWNER_SEL = `input,form,${CONTAINER_SEL}`;
+
+  function captureVisible(field) {
+    if (!field || field.disabled || field.hidden || (field.type === 'password' && field.readOnly)) {
+      return false;
+    }
+    if (field.matches?.(':disabled') || field.closest?.('[inert],[hidden],[aria-hidden="true"]')) {
+      return false;
+    }
+    if (!field.getBoundingClientRect) return true;
+    const rect = field.getBoundingClientRect();
+    return (
+      rect.width > 0 &&
+      rect.height > 0 &&
+      (typeof field.checkVisibility !== 'function' ||
+        field.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+    );
+  }
   const CONTEXT_SEL = 'button,legend,h1,h2,[role="heading"]';
   const RELEVANT_SEL = `${OWNER_SEL},${CONTEXT_SEL}`;
   const FIELD_ATTRS = new Set(['type', 'autocomplete', 'name', 'id', 'placeholder', 'aria-label', 'inputmode', 'pattern', 'maxlength', 'action', 'form', 'disabled', 'readonly']);
@@ -74,7 +93,7 @@
   function collectRawFormGroups(host) {
     const groups = new Map();
     for (const field of queryInputsDeep(host)) {
-      const owner = field.form || field.closest?.('[role="form"],dialog,fieldset,section,main') || null;
+      const owner = field.form || field.closest?.(CONTAINER_SEL) || null;
       if (!groups.has(owner)) groups.set(owner, []);
       groups.get(owner).push(field);
     }
@@ -88,6 +107,33 @@
         context: extractGroupContext(owner),
       };
     });
+  }
+
+  function resolveCaptureOwner(target) {
+    if (!target) return null;
+    if (String(target.tagName || '').toUpperCase() === 'FORM') return target;
+    return target.form || target.closest?.(`form,${CONTAINER_SEL}`) || null;
+  }
+
+  function collectCaptureGroupFor(target, host) {
+    const owner = resolveCaptureOwner(target);
+    if (!owner) return null;
+    const isForm = String(owner.tagName || '').toUpperCase() === 'FORM';
+    const fields = queryInputsDeep(host).filter((field) => {
+      if (field.form === owner || owner.contains?.(field)) return true;
+      if (isForm) return false;
+      const fieldOwner = field.form || field.closest?.(CONTAINER_SEL) || null;
+      return fieldOwner === owner;
+    });
+    const visibleFields = fields.filter(captureVisible);
+    return {
+      owner,
+      visibleFields,
+      group: {
+        context: extractGroupContext(owner),
+        fields: visibleFields.map(extractFieldInput),
+      },
+    };
   }
 
   function sameFieldList(a, b) {
@@ -288,10 +334,12 @@
     queryInputsDeep,
     activeElementDeep,
     collectRawFormGroups,
+    collectCaptureGroupFor,
     createFormClassifier,
     plan,
     webTotpFields,
     isRelevantMutation,
     RELEVANT_ATTRS,
+    SUBMIT_BUTTON_SEL,
   });
 })();

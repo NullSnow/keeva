@@ -6,15 +6,20 @@
     isOpaqueOrigin,
     queryInputsDeep,
     activeElementDeep,
+    collectCaptureGroupFor,
     createFormClassifier,
     plan,
     webTotpFields,
     isRelevantMutation,
     RELEVANT_ATTRS,
+    SUBMIT_BUTTON_SEL,
   } = KeevaContentDom;
   if (!isHtmlDocument() || !chrome.runtime?.id) return;
   const qrDom = globalThis.KeevaQrDom;
   let host = null, root = null, surface = null, trigger = null, panel = null, toast = null, qrBadge = null, qrLabel = null;
+  let credBanner = null, credHeading = null, credOrigin = null, credBody = null, credClose = null;
+  let credOffer = null, credBusy = false, credMode = 'save', credSelectedToken = '', credTitleValue = '', credUserValue = '';
+  let credDismissTimer, lastCaptureOwner = null, lastCaptureAt = 0;
   let anchor, selection, menu, scheduled, frameId, observer = null, disposed = false;
   let appearance, appearanceRequested = false, cancelledTarget, hoverField, toastTimer;
   let placeSeq = 0, focusSeq = 0, pendingPositionOnly = true, pendingForceScan = false;
@@ -49,6 +54,8 @@
     toastTimer = undefined;
     clearTimeout(qrScanTimer);
     qrScanTimer = undefined;
+    clearTimeout(credDismissTimer);
+    credDismissTimer = undefined;
     if (frameId !== undefined) {
       globalThis.cancelAnimationFrame?.(frameId);
       frameId = undefined;
@@ -60,6 +67,8 @@
     document.removeEventListener?.('focusin', move, true);
     document.removeEventListener?.('pointerover', move, true);
     document.removeEventListener?.('load', onDocumentLoad, true);
+    document.removeEventListener?.('submit', onFormSubmit, true);
+    document.removeEventListener?.('click', onDocumentClick, true);
     document.removeEventListener?.('visibilitychange', onVisibilityChange);
     window.removeEventListener?.('scroll', onViewportChange, true);
     window.removeEventListener?.('resize', onViewportChange);
@@ -73,12 +82,18 @@
     qrTargetSig = '';
     qrState = 'idle';
     qrContextKey = null;
+    credOffer = null;
+    credBusy = false;
+    lastCaptureOwner = null;
+    lastCaptureAt = 0;
     if (trigger) trigger.hidden = true;
     if (panel) panel.hidden = true;
     if (toast) toast.hidden = true;
     if (qrBadge) qrBadge.hidden = true;
+    if (credBanner) credBanner.hidden = true;
     host?.remove?.();
     host = root = surface = trigger = panel = toast = qrBadge = qrLabel = null;
+    credBanner = credHeading = credOrigin = credBody = credClose = null;
   }
 
   const formClassifier = createFormClassifier(send);
@@ -130,19 +145,60 @@
     qrBadge.setAttribute('aria-label', '保存到 Keeva');
     qrBadge.setAttribute('aria-busy', 'false');
     qrBadge.append(qrMark, qrLabel);
-    surface.append(trigger, panel, toast, qrBadge);
+
+    credBanner = document.createElement('section');
+    credBanner.className = 'kl-cred-banner';
+    credBanner.hidden = true;
+    credBanner.setAttribute('role', 'dialog');
+    credBanner.setAttribute('aria-label', 'Keeva 密码保存提示');
+    const credHeader = document.createElement('header');
+    credHeader.className = 'kl-header';
+    const credBrand = document.createElement('img');
+    credBrand.className = 'kl-brand';
+    credBrand.src = KeevaAssets.brandUrl;
+    credBrand.alt = '';
+    credBrand.width = credBrand.height = 22;
+    const credLabels = document.createElement('div');
+    credLabels.className = 'kl-labels';
+    credHeading = document.createElement('strong');
+    credHeading.className = 'kl-heading';
+    credOrigin = document.createElement('bdi');
+    credOrigin.className = 'kl-origin';
+    credOrigin.dir = 'ltr';
+    credLabels.append(credHeading, credOrigin);
+    credClose = document.createElement('button');
+    credClose.type = 'button';
+    credClose.className = 'kl-close';
+    credClose.setAttribute('aria-label', '关闭');
+    if (globalThis.KeevaUIViews?.createIcon) {
+      credClose.append(globalThis.KeevaUIViews.createIcon(document, 'close'));
+    } else {
+      credClose.textContent = '×';
+    }
+    credHeader.append(credBrand, credLabels, credClose);
+    credBody = document.createElement('div');
+    credBody.className = 'kl-body';
+    credBanner.append(credHeader, credBody);
+
+    surface.append(trigger, panel, toast, qrBadge, credBanner);
     root.append(sheet, surface);
     host = el;
 
     qrBadge.addEventListener('click', onQrBadgeClick);
+    credClose.addEventListener('click', onCredCloseClick);
     trigger.addEventListener('click', (event) => {
       if (event.isTrusted) menu ? close(true) : void openMenu(true);
     });
     root.addEventListener('keydown', (event) => {
-      if (event.isTrusted && event.key === 'Escape' && menu) {
+      if (!event.isTrusted || event.key !== 'Escape') return;
+      if (menu) {
         event.preventDefault();
         event.stopPropagation();
         close(true);
+      } else if (credBanner && !credBanner.hidden && credOffer) {
+        event.preventDefault();
+        event.stopPropagation();
+        void dismissCredentialBanner();
       }
     });
     KeevaUI.applyAppearance(surface, appearance ?? {});
@@ -794,6 +850,441 @@
     }
   }
 
+  function clearNode(el) {
+    if (!el) return;
+    if (typeof el.replaceChildren === 'function') el.replaceChildren();
+    else if (Array.isArray(el.children)) el.children.length = 0;
+  }
+
+  function hideCredBanner() {
+    clearTimeout(credDismissTimer);
+    credDismissTimer = undefined;
+    credOffer = null;
+    credBusy = false;
+    clearNode(credBody);
+    if (credBanner) credBanner.hidden = true;
+  }
+
+  function formatOriginLabel(originStr) {
+    if (!originStr) return '';
+    try {
+      return new URL(originStr).host || originStr;
+    } catch {
+      return originStr;
+    }
+  }
+
+  function makeCredIcon(name) {
+    if (globalThis.KeevaUIViews?.createIcon) {
+      return globalThis.KeevaUIViews.createIcon(document, name);
+    }
+    const span = document.createElement('span');
+    span.textContent = name === 'check' ? '✓' : name === 'warning' ? '!' : '•';
+    return span;
+  }
+
+  function renderCredStrip({ icon, tone = '', title, subtitle = '' }) {
+    const strip = document.createElement('div');
+    strip.className = 'kl-strip';
+    strip.setAttribute('role', 'status');
+    const iconWrap = document.createElement('span');
+    iconWrap.className = tone ? `kl-strip-icon ${tone}` : 'kl-strip-icon';
+    iconWrap.append(makeCredIcon(icon));
+    const body = document.createElement('div');
+    body.className = 'kl-strip-body';
+    const titleEl = document.createElement('strong');
+    titleEl.className = 'kl-strip-text';
+    titleEl.textContent = title;
+    const subEl = document.createElement('small');
+    subEl.className = 'kl-strip-sub';
+    subEl.textContent = subtitle;
+    body.append(titleEl, subEl);
+    strip.append(iconWrap, body);
+    return strip;
+  }
+
+  function renderCredLoading(text) {
+    const row = document.createElement('div');
+    row.className = 'kl-loading';
+    row.setAttribute('role', 'status');
+    const spinner = document.createElement('span');
+    spinner.className = 'kl-spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.className = 'kl-loading-text';
+    label.textContent = text;
+    row.append(spinner, label);
+    return row;
+  }
+
+  function renderCredBanner() {
+    if (disposed || !credOffer || !credBanner || !credBody) return;
+    const view = credOffer;
+    const status = view.status;
+    clearNode(credBody);
+    credOrigin.textContent = formatOriginLabel(view.origin || location.origin);
+
+    if (status === 'saved') {
+      const updated = view.mode === 'updated';
+      credHeading.textContent = 'Keeva';
+      const detail = updated
+        ? '旧密码已保留在历史记录中'
+        : [view.title, view.username].filter(Boolean).join(' · ');
+      credBody.append(
+        renderCredStrip({
+          icon: 'check',
+          title: updated ? '已更新密码' : '已保存到 Keeva',
+          subtitle: detail,
+        }),
+      );
+      credBanner.hidden = false;
+      clearTimeout(credDismissTimer);
+      credDismissTimer = setTimeout(() => hideCredBanner(), 2400);
+      return;
+    }
+
+    if (status === 'error') {
+      const resolved = globalThis.KeevaUIViews?.resolveWebCredentialToast?.(view);
+      credHeading.textContent = 'Keeva';
+      credBody.append(
+        renderCredStrip({
+          icon: 'error',
+          tone: 'error',
+          title: resolved?.title || '无法保存密码',
+          subtitle: resolved?.text || '',
+        }),
+      );
+      credBanner.hidden = false;
+      clearTimeout(credDismissTimer);
+      credDismissTimer = setTimeout(() => hideCredBanner(), 4200);
+      return;
+    }
+
+    if (credBusy || status === 'saving') {
+      credHeading.textContent = credMode === 'update' ? '正在更新密码' : '正在保存登录信息';
+      credBody.append(renderCredLoading(status === 'locked' ? '等待 Keeva 解锁…' : '正在保存到 Keeva…'));
+      credBanner.hidden = false;
+      return;
+    }
+
+    if (status === 'locked' || view.vaultLocked) {
+      credHeading.textContent = 'Keeva 已锁定';
+      credBody.append(
+        renderCredStrip({
+          icon: 'lock',
+          tone: 'warning',
+          title: '密码库已锁定',
+          subtitle: '解锁 Keeva 后自动完成保存',
+        }),
+      );
+      const actions = document.createElement('div');
+      actions.className = 'kl-actions';
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'kl-action';
+      cancelBtn.textContent = '忽略';
+      cancelBtn.addEventListener('click', onCredCloseClick);
+      const unlockBtn = document.createElement('button');
+      unlockBtn.type = 'button';
+      unlockBtn.className = 'kl-primary';
+      unlockBtn.textContent = '解锁并保存';
+      unlockBtn.addEventListener('click', onCredPrimaryClick);
+      actions.append(cancelBtn, unlockBtn);
+      credBody.append(actions);
+      credBanner.hidden = false;
+      return;
+    }
+
+    if (status === 'pending') {
+      credHeading.textContent = 'Keeva';
+      credBody.append(renderCredLoading('正在等待确认…'));
+      const actions = document.createElement('div');
+      actions.className = 'kl-actions';
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'kl-action';
+      cancelBtn.textContent = '取消';
+      cancelBtn.addEventListener('click', onCredCloseClick);
+      actions.append(cancelBtn);
+      credBody.append(actions);
+      credBanner.hidden = false;
+      return;
+    }
+
+    // status === 'offer'
+    const entries = Array.isArray(view.entries) ? view.entries : [];
+    const isUpdate = credMode === 'update' && entries.length > 0;
+    credHeading.textContent = isUpdate ? '更新密码' : '保存登录信息';
+
+    const card = document.createElement('div');
+    card.className = 'kl-cred-card';
+
+    if (isUpdate) {
+      const selected =
+        entries.find((e) => e.entryToken === credSelectedToken) || entries[0];
+      credSelectedToken = selected.entryToken;
+      if (entries.length === 1) {
+        const row = document.createElement('div');
+        row.className = 'kl-cred-account';
+        const avatar = document.createElement('span');
+        avatar.className = 'kl-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = Array.from((selected.title || 'K').trim())[0] || 'K';
+        const summary = document.createElement('div');
+        summary.className = 'kl-summary';
+        const t = document.createElement('strong');
+        t.className = 'kl-title';
+        t.textContent = selected.title || '（无标题）';
+        const u = document.createElement('small');
+        u.className = 'kl-username';
+        u.textContent = selected.username || credUserValue || '';
+        summary.append(t, u);
+        row.append(avatar, summary);
+        card.append(row);
+      } else {
+        const field = document.createElement('label');
+        field.className = 'kl-cred-field';
+        const label = document.createElement('span');
+        label.className = 'kl-cred-label';
+        label.textContent = '更新条目';
+        const select = document.createElement('select');
+        select.className = 'kl-cred-select';
+        for (const item of entries) {
+          const opt = document.createElement('option');
+          opt.value = item.entryToken;
+          opt.textContent = item.username ? `${item.title} (${item.username})` : item.title;
+          opt.selected = item.entryToken === credSelectedToken;
+          select.append(opt);
+        }
+        select.addEventListener('change', () => {
+          credSelectedToken = select.value;
+        });
+        field.append(label, select);
+        card.append(field);
+      }
+      const hint = document.createElement('div');
+      hint.className = 'kl-cred-hint';
+      hint.append(makeCredIcon('clock'));
+      const hintText = document.createElement('span');
+      hintText.textContent = '旧密码将自动保留在历史记录中';
+      hint.append(hintText);
+      card.append(hint);
+    } else {
+      const fieldsWrap = document.createElement('div');
+      fieldsWrap.className = 'kl-cred-fields';
+
+      const titleField = document.createElement('label');
+      titleField.className = 'kl-cred-field';
+      const titleLabel = document.createElement('span');
+      titleLabel.className = 'kl-cred-label';
+      titleLabel.textContent = '标题';
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.className = 'kl-cred-input';
+      titleInput.value = credTitleValue;
+      titleInput.placeholder = formatOriginLabel(view.origin || location.origin);
+      titleInput.autocomplete = 'off';
+      titleInput.spellcheck = false;
+      titleInput.addEventListener('input', () => {
+        credTitleValue = titleInput.value;
+      });
+      titleField.append(titleLabel, titleInput);
+
+      const userField = document.createElement('label');
+      userField.className = 'kl-cred-field';
+      const userLabel = document.createElement('span');
+      userLabel.className = 'kl-cred-label';
+      userLabel.textContent = '用户名';
+      const userInput = document.createElement('input');
+      userInput.type = 'text';
+      userInput.className = 'kl-cred-input';
+      userInput.value = credUserValue;
+      userInput.placeholder = '（可选）';
+      userInput.autocomplete = 'off';
+      userInput.spellcheck = false;
+      userInput.addEventListener('input', () => {
+        credUserValue = userInput.value;
+      });
+      userField.append(userLabel, userInput);
+
+      fieldsWrap.append(titleField, userField);
+      card.append(fieldsWrap);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'kl-cred-meta';
+    const pwLen = Number.isInteger(view.passwordLength) && view.passwordLength > 0 ? view.passwordLength : 0;
+    const pwInfo = document.createElement('span');
+    pwInfo.textContent = pwLen ? `密码 ••••••••（${pwLen} 位）` : '密码已捕获';
+    meta.append(pwInfo);
+    if (entries.length > 0) {
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'kl-cred-link';
+      toggleBtn.textContent = isUpdate ? '存为新条目' : '更新已有条目';
+      toggleBtn.addEventListener('click', (event) => {
+        if (!event.isTrusted || credBusy) return;
+        credMode = isUpdate ? 'save' : 'update';
+        renderCredBanner();
+      });
+      meta.append(toggleBtn);
+    }
+    card.append(meta);
+    credBody.append(card);
+
+    const actions = document.createElement('div');
+    actions.className = 'kl-actions';
+    const ignoreBtn = document.createElement('button');
+    ignoreBtn.type = 'button';
+    ignoreBtn.className = 'kl-action';
+    ignoreBtn.textContent = '忽略';
+    ignoreBtn.addEventListener('click', onCredCloseClick);
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'kl-primary';
+    saveBtn.textContent = isUpdate ? '更新密码' : '保存';
+    saveBtn.addEventListener('click', onCredPrimaryClick);
+    actions.append(ignoreBtn, saveBtn);
+    credBody.append(actions);
+    credBanner.hidden = false;
+  }
+
+  function applyCredentialPrompt(view) {
+    if (disposed || !view || typeof view !== 'object') return;
+    const status = view.status;
+    if (status === 'saved' || (status === 'error' && view.code !== 'cancelled')) {
+      if (!ensureUi()) return;
+      if (!host.isConnected) document.documentElement?.append(host);
+      credOffer = view;
+      credBusy = false;
+      renderCredBanner();
+      return;
+    }
+    if (!['offer', 'locked', 'pending'].includes(status)) {
+      if (!view.offerId || !credOffer || credOffer.offerId === view.offerId) {
+        hideCredBanner();
+      }
+      return;
+    }
+    if (!ensureUi()) return;
+    if (!host.isConnected) document.documentElement?.append(host);
+    clearTimeout(credDismissTimer);
+    credDismissTimer = undefined;
+    const isNewOffer = !credOffer || credOffer.offerId !== view.offerId;
+    credOffer = view;
+    credBusy = false;
+    if (isNewOffer) {
+      const entries = Array.isArray(view.entries) ? view.entries : [];
+      credMode = view.action === 'update' && entries.length > 0 ? 'update' : 'save';
+      credSelectedToken = view.suggestedEntryToken || entries[0]?.entryToken || '';
+      credTitleValue = view.prefillTitle || formatOriginLabel(view.origin || location.origin);
+      credUserValue = view.username || '';
+    }
+    renderCredBanner();
+  }
+
+  async function onCredPrimaryClick(event) {
+    if (disposed || !event.isTrusted || !credOffer || credBusy) return;
+    const current = credOffer;
+    credBusy = true;
+    renderCredBanner();
+    let reply;
+    if (current.status === 'locked') {
+      reply = await send({ action: 'webCredential', op: 'unlock', offerId: current.offerId });
+    } else if (current.status === 'offer') {
+      const entries = Array.isArray(current.entries) ? current.entries : [];
+      const useExisting = credMode === 'update' && entries.length > 0 && credSelectedToken;
+      reply = await send({
+        action: 'webCredential',
+        op: 'commit',
+        offerId: current.offerId,
+        ...(current.vaultLocked
+          ? {}
+          : useExisting
+            ? { targetMode: 'existing', entryToken: credSelectedToken }
+            : { targetMode: 'newLogin', title: credTitleValue, username: credUserValue }),
+      });
+      if (reply?.status === 'locked' && !disposed) {
+        credOffer = reply;
+        renderCredBanner();
+        reply = await send({ action: 'webCredential', op: 'unlock', offerId: reply.offerId });
+      }
+    }
+    if (disposed) return;
+    if (credOffer?.offerId === current.offerId) credBusy = false;
+    if (reply && typeof reply === 'object') applyCredentialPrompt(reply);
+  }
+
+  async function dismissCredentialBanner() {
+    if (disposed || !credOffer) return;
+    const current = credOffer;
+    const op = current.status === 'offer' ? 'dismiss' : 'cancel';
+    hideCredBanner();
+    if (['offer', 'locked', 'pending'].includes(current.status)) {
+      await send({ action: 'webCredential', op, offerId: current.offerId });
+    }
+  }
+
+  function onCredCloseClick(event) {
+    if (disposed || !event.isTrusted || !credOffer) return;
+    void dismissCredentialBanner();
+  }
+
+  async function captureSubmittedGroup(target) {
+    if (disposed || isOpaqueOrigin() || !target) return;
+    const extracted = collectCaptureGroupFor(target, host);
+    if (!extracted || !extracted.visibleFields.length) return;
+    const now = Date.now();
+    if (extracted.owner === lastCaptureOwner && now - lastCaptureAt < 500) return;
+    if (!extracted.visibleFields.some((f) => f.type === 'password' && f.value)) return;
+    lastCaptureOwner = extracted.owner;
+    lastCaptureAt = now;
+    const snapshotValues = extracted.visibleFields.map((f) => String(f.value || ''));
+    const inspection = await send({ action: 'classifyCaptureForm', group: extracted.group });
+    if (disposed || !inspection || !['login', 'signup', 'changePassword'].includes(inspection.kind)) return;
+    if (!Number.isInteger(inspection.newPassword)) return;
+    const password = snapshotValues[inspection.newPassword] || '';
+    if (!password) return;
+    if (Number.isInteger(inspection.confirmPassword)) {
+      const confirm = snapshotValues[inspection.confirmPassword] || '';
+      if (confirm !== password) {
+        if (lastCaptureOwner === extracted.owner) lastCaptureOwner = null;
+        return;
+      }
+    }
+    const username = Number.isInteger(inspection.username) ? snapshotValues[inspection.username] || '' : '';
+    const currentPassword = Number.isInteger(inspection.currentPassword)
+      ? snapshotValues[inspection.currentPassword] || ''
+      : '';
+    const view = await send({
+      action: 'webCredential',
+      op: 'offer',
+      kind: inspection.kind,
+      username,
+      password,
+      currentPassword,
+    });
+    if (!disposed && view?.status === 'offer' && (!credOffer || credOffer.offerId !== view.offerId)) {
+      applyCredentialPrompt(view);
+    }
+  }
+
+  function onFormSubmit(event) {
+    if (disposed || isOpaqueOrigin()) return;
+    const target = event.composedPath?.()[0] ?? event.target;
+    if (target) void captureSubmittedGroup(target);
+  }
+
+  function onDocumentClick(event) {
+    if (disposed || !event.isTrusted || isOpaqueOrigin() || event.target === host) return;
+    const raw = event.composedPath?.()[0] ?? event.target;
+    if (!raw || typeof raw.closest !== 'function') return;
+    const button = raw.matches?.(SUBMIT_BUTTON_SEL) ? raw : raw.closest(SUBMIT_BUTTON_SEL);
+    if (!button) return;
+    if (button.form || button.closest?.('form')) return;
+    void captureSubmittedGroup(button);
+  }
+
   function onPointerDown(event) {
     if (disposed) return;
     if (event.isTrusted && menu && event.target !== host) close();
@@ -817,6 +1308,7 @@
     if (disposed) return;
     close();
     resetQrState();
+    hideCredBanner();
   }
 
   function onVisibilityChange() {
@@ -832,9 +1324,13 @@
     if (msg.action === 'appearanceChanged') return theme(msg.appearance);
     if (msg.action === 'pairingEnded') return menu?.pairingEnded(msg);
     if (msg.action === 'webTotpStatus') return applyQrStatus(msg.view);
+    if (msg.action === 'webCredentialPrompt') return applyCredentialPrompt(msg.view);
     if (msg.action === 'invalidate') {
       close();
-      if (!msg.preserveRequestId) resetQrState();
+      if (!msg.preserveRequestId) {
+        resetQrState();
+        hideCredBanner();
+      }
       return;
     }
     if (msg.action === 'document') return handleDocumentMessage(msg, respond);
@@ -844,6 +1340,8 @@
   document.addEventListener('focusin', move, true);
   document.addEventListener('pointerover', move, true);
   document.addEventListener('load', onDocumentLoad, true);
+  document.addEventListener('submit', onFormSubmit, true);
+  document.addEventListener('click', onDocumentClick, true);
   window.addEventListener('scroll', onViewportChange, true);
   window.addEventListener('resize', onViewportChange);
   window.addEventListener('pagehide', onPageHide);
@@ -892,4 +1390,11 @@
     void place();
   }
   if (!disposed && hasMedia) scheduleQrScan(250);
+  if (!disposed && window === window.top && !isOpaqueOrigin()) {
+    void send({ action: 'webCredential', op: 'queryOffer' }).then((view) => {
+      if (!disposed && view && ['offer', 'locked', 'pending'].includes(view.status)) {
+        applyCredentialPrompt(view);
+      }
+    });
+  }
 })();
