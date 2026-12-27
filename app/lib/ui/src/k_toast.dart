@@ -59,12 +59,14 @@ class KStatusToast extends StatefulWidget {
     KToastTone tone = KToastTone.info,
     Duration? clearAfter,
     KToastAction? action,
+    double extraBottomInset = 0,
   }) => showIn(
     Overlay.of(context, rootOverlay: true),
     message,
     tone: tone,
     clearAfter: clearAfter,
     action: action,
+    extraBottomInset: extraBottomInset,
   );
 
   static void showIn(
@@ -73,6 +75,7 @@ class KStatusToast extends StatefulWidget {
     KToastTone tone = KToastTone.info,
     Duration? clearAfter,
     KToastAction? action,
+    double extraBottomInset = 0,
   }) {
     if (_visible[overlay] != null &&
         _visibleTone[overlay] == KToastTone.error &&
@@ -88,6 +91,7 @@ class KStatusToast extends StatefulWidget {
         tone: tone,
         clearAfter: clearAfter,
         action: action,
+        extraBottomInset: extraBottomInset,
         onDismiss: () {
           if (_visible[overlay] != entry) return;
           _dismiss(overlay);
@@ -309,12 +313,14 @@ class _ToastOverlay extends StatefulWidget {
     required this.onDismiss,
     required this.tone,
     required this.clearAfter,
+    required this.extraBottomInset,
     this.action,
   });
 
   final String message;
   final KToastTone tone;
   final Duration? clearAfter;
+  final double extraBottomInset;
   final VoidCallback onDismiss;
   final KToastAction? action;
 
@@ -378,7 +384,7 @@ class _ToastOverlayState extends State<_ToastOverlay> {
     final interactive = action != null || widget.tone == KToastTone.error;
     final padding = MediaQuery.paddingOf(context);
     final bottomInset = math.max(
-      padding.bottom,
+      padding.bottom + widget.extraBottomInset,
       MediaQuery.viewInsetsOf(context).bottom,
     );
     Widget toast = KStatusToast(

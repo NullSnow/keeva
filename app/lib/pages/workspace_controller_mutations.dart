@@ -323,31 +323,10 @@ class WorkspaceMutationCoordinator {
   void structureSaved(StructureActionView action, String? restoredTo) {
     closeStructure();
     _browse.refreshSnapshot();
-    final undoable = switch (action) {
-      StructureActionView.createGroup ||
-      StructureActionView.renameGroup ||
-      StructureActionView.move ||
-      StructureActionView.trash ||
-      StructureActionView.restore => true,
-      StructureActionView.deletePermanently ||
-      StructureActionView.emptyRecycle ||
-      StructureActionView.undo ||
-      StructureActionView.redo => false,
-    };
-    final undo = undoable ? currentUndoState() : null;
     final message = restoredTo == null
         ? structureSuccessText(action, l10n: _store.l10n)
         : _store.l10n.workspaceRestoredTo(restoredTo);
-    _store.onActionToast?.call(
-      message,
-      isError: false,
-      actionLabel: undo != null && undo.canUndo ? _store.l10n.commonUndo : null,
-      onAction: undo != null && undo.canUndo
-          ? () => unawaited(
-              submitUndo(undo.reference, StructureUndoDirectionView.undo),
-            )
-          : null,
-    );
+    _store.onToast?.call(message, isError: false);
   }
 
   StructureUndoStateView? currentUndoState() => _store.undoState;

@@ -39,7 +39,7 @@ bool hasDistinctRemoteDisplayName(ConnectionKindView kind, String displayName) {
 
 enum _KRemoteMarkKind { dropbox, webdav, folder, vault }
 
-/// 远端库的轻量来源图标。本机库不显示来源。
+/// 密码库来源的轻量图标（本机、Dropbox、WebDAV 均显示）。
 class KRemoteInlineMark extends StatelessWidget {
   const KRemoteInlineMark({super.key, required this.kind, this.tooltip});
   final VaultSourceKindView kind;
@@ -55,8 +55,9 @@ class KRemoteInlineMark extends StatelessWidget {
         ? tooltip!.trim()
         : sourceKindLabel(kind, l10n: l10n);
     final (glyph, ink) = switch (kind) {
+      VaultSourceKindView.local => (Glyph.folder, ui.colors.onSurfaceVariant),
       VaultSourceKindView.dropbox => (Glyph.providerDropbox, ui.colors.blue),
-      _ => (Glyph.providerWebdav, ui.colors.teal),
+      VaultSourceKindView.webDav => (Glyph.providerWebdav, ui.colors.teal),
     };
     return Semantics(
       label: label,
@@ -78,9 +79,8 @@ class KRemoteMark extends StatelessWidget {
            ? _KRemoteMarkKind.dropbox
            : _KRemoteMarkKind.webdav;
 
-  const KRemoteMark.folder({super.key})
-    : _kind = _KRemoteMarkKind.folder,
-      compact = false;
+  const KRemoteMark.folder({super.key, this.compact = false})
+    : _kind = _KRemoteMarkKind.folder;
 
   const KRemoteMark.vault({super.key})
     : _kind = _KRemoteMarkKind.vault,

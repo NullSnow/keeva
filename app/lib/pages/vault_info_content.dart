@@ -11,6 +11,40 @@ import '../ui/ui.dart';
 import 'access_feedback.dart' show VaultLabel;
 import 'shared/core_labels.dart';
 
+Widget buildVaultSourceMark(VaultSummary vault, AppLocalizations l10n) {
+  final (Key key, String tooltip, Widget mark) = switch (vault.sourceKind) {
+    VaultSourceKindView.local => (
+      const Key('vault-info-source-local'),
+      l10n.commonLocal,
+      const KRemoteMark.folder(compact: true),
+    ),
+    VaultSourceKindView.dropbox => (
+      const Key('vault-info-source-dropbox'),
+      'Dropbox',
+      const KRemoteMark.provider(ConnectionKindView.dropbox, compact: true),
+    ),
+    VaultSourceKindView.webDav => (
+      const Key('vault-info-source-webdav'),
+      (vault.sourceLabel?.trim().isNotEmpty == true)
+          ? vault.sourceLabel!.trim()
+          : 'WebDAV',
+      const KRemoteMark.provider(ConnectionKindView.webDav, compact: true),
+    ),
+  };
+  return KTooltip(
+    key: key,
+    message: tooltip,
+    excludeFromSemantics: true,
+    child: mark,
+  );
+}
+
+String? vaultWebDavSubtitle(VaultSummary vault) {
+  if (vault.sourceKind != VaultSourceKindView.webDav) return null;
+  final label = vault.sourceLabel?.trim();
+  return (label != null && label.isNotEmpty) ? label : null;
+}
+
 class VaultInfoBody extends StatelessWidget {
   const VaultInfoBody({
     super.key,
@@ -47,110 +81,47 @@ class VaultInfoBody extends StatelessWidget {
   /// boundaries instead of splitting mid-word or mid-`.kdbx`.
   String _breakablePath(String path) => path.replaceAll('/', '/\u200B');
 
-  Widget _sourceRow(
-    AppLocalizations l,
-    KUi ui,
-    TextStyle muted,
-    TextStyle valueStyle,
-  ) {
+  Widget _versionChip(AppLocalizations l, KUi ui) {
     final colors = ui.colors;
-    final (
-      Glyph glyph,
-      Color iconColor,
-      String label,
-    ) = switch (vault.sourceKind) {
-      VaultSourceKindView.local => (
-        Glyph.folder,
-        colors.onSurfaceVariant,
-        l.commonLocal,
+    final minor = vault.kdbxMinor;
+    final versionLabel = minor == null ? l.commonUnknown : '4.$minor';
+    return DecoratedBox(
+      key: minor == null
+          ? const Key('vault-info-version-unknown')
+          : const Key('vault-info-version'),
+      decoration: kCornerDecoration(
+        color: colors.containerHigh,
+        borderRadius: BorderRadius.circular(KRadius.tag),
       ),
-      VaultSourceKindView.dropbox => (
-        Glyph.providerDropbox,
-        colors.blue,
-        'Dropbox',
-      ),
-      VaultSourceKindView.webDav => (
-        Glyph.providerWebdav,
-        colors.teal,
-        (vault.sourceLabel?.trim().isNotEmpty == true)
-            ? vault.sourceLabel!.trim()
-            : 'WebDAV',
-      ),
-    };
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      spacing: KSpace.md,
-      children: [
-        Text(l.vaultInfoSourceLabel, style: muted),
-        Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            spacing: KSpace.xs,
-            children: [
-              GlyphIcon(glyph, size: KIconSize.sm, color: iconColor),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: valueStyle,
-                ),
-              ),
-            ],
-          ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: KControlShared.chipPadH,
+          vertical: KControlShared.chipPadV,
         ),
-      ],
+        child: Text(
+          versionLabel,
+          style: ui
+              .style(ui.type.caption, color: colors.onSurfaceVariant)
+              .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
+      ),
     );
   }
 
-  Widget _kvRow(KUi ui, TextStyle muted, String label, Widget value) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: KSpace.md,
-    children: [
-      Text(label, style: muted),
-      Expanded(
-        child: Align(alignment: AlignmentDirectional.centerEnd, child: value),
+  Widget _pathBox(AppLocalizations l, KUi ui) {
+    final colors = ui.colors;
+    return DecoratedBox(
+      decoration: kCornerDecoration(
+        color: colors.container,
+        borderRadius: BorderRadius.circular(KRadius.control),
+        side: BorderSide(color: colors.outline, width: KStroke.border),
       ),
-    ],
-  );
-
-  Widget _fileRow(
-    AppLocalizations l,
-    KUi ui,
-    TextStyle muted,
-    TextStyle valueStyle,
-  ) => _kvRow(
-    ui,
-    muted,
-    l.vaultInfoFileLabel,
-    Text(
-      _breakablePath(_fullPath(l)),
-      textAlign: TextAlign.end,
-      style: valueStyle,
-    ),
-  );
-
-  Widget _formatRow(
-    AppLocalizations l,
-    KUi ui,
-    TextStyle muted,
-    TextStyle valueStyle,
-  ) {
-    final minor = vault.kdbxMinor;
-    final versionLabel = minor == null ? l.commonUnknown : 'KDBX 4.$minor';
-    return _kvRow(
-      ui,
-      muted,
-      l.vaultInfoFormatLabel,
-      Text(
-        versionLabel,
-        key: minor == null
-            ? const Key('vault-info-version-unknown')
-            : const Key('vault-info-version'),
-        textAlign: TextAlign.end,
-        style: valueStyle.copyWith(
-          fontFeatures: const [FontFeature.tabularFigures()],
+      child: Padding(
+        padding: const EdgeInsets.all(KSpace.sm),
+        child: Text(
+          _breakablePath(_fullPath(l)),
+          textAlign: TextAlign.start,
+          style: ui.style(KTypeTokens.infoValue, color: colors.onSurface),
         ),
       ),
     );
@@ -165,7 +136,6 @@ class VaultInfoBody extends StatelessWidget {
       KTypeTokens.infoLabel,
       color: colors.onSurfaceVariant,
     );
-    final valueStyle = ui.style(KTypeTokens.infoValue);
     final showFinder = showReveal && vault.canRevealInFileManager;
     final isReadOnly =
         vault.readOnly || writeRestriction == WriteRestrictionView.offlineCache;
@@ -202,34 +172,14 @@ class VaultInfoBody extends StatelessWidget {
     final statusNote = writeRestriction == WriteRestrictionView.offlineCache
         ? l.commonOfflineCache
         : status;
-    final detailRows = <Widget>[
-      _sourceRow(l, ui, muted, valueStyle),
-      _formatRow(l, ui, muted, valueStyle),
-      _fileRow(l, ui, muted, valueStyle),
-      if (statusNote case final reason?)
-        _kvRow(
-          ui,
-          muted,
-          l.vaultInfoStatusLabel,
-          Text(reason, textAlign: TextAlign.end, style: valueStyle),
-        ),
-    ];
+    final webDavLabel = vaultWebDavSubtitle(vault);
     final details = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: KSpace.sm,
       children: [
-        for (final (index, row) in detailRows.indexed) ...[
-          if (index != 0) ...[
-            const SizedBox(height: KSpace.sm),
-            Divider(
-              height: KStroke.border,
-              thickness: KStroke.border,
-              color: colors.outline,
-            ),
-            const SizedBox(height: KSpace.sm),
-          ],
-          row,
-        ],
+        _pathBox(l, ui),
+        if (statusNote case final reason?) Text(reason, style: muted),
       ],
     );
 
@@ -263,21 +213,34 @@ class VaultInfoBody extends StatelessWidget {
           child: Row(
             spacing: KSpace.sm,
             children: [
-              KVaultBadge(
-                fill: colors.primaryContainer,
-                ink: colors.onPrimaryContainer,
-                compact: true,
-              ),
+              buildVaultSourceMark(vault, l),
               Expanded(
-                child: Text(
-                  vault.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ui
-                      .style(ui.type.control, color: colors.onSurface)
-                      .copyWith(fontWeight: KTypeTokens.semibold),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      vault.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ui
+                          .style(ui.type.control, color: colors.onSurface)
+                          .copyWith(fontWeight: KTypeTokens.semibold),
+                    ),
+                    if (webDavLabel != null)
+                      Text(
+                        webDavLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ui.style(
+                          ui.type.caption,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ),
+              _versionChip(l, ui),
               if (isReadOnly)
                 KStatusChip(
                   label: l.commonReadOnly,
@@ -288,17 +251,12 @@ class VaultInfoBody extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: KControlShared.menuPadH,
+          padding: const EdgeInsets.fromLTRB(
+            KControlShared.menuPadH,
+            0,
+            KControlShared.menuPadH,
+            KControlShared.menuPadH,
           ),
-          child: Divider(
-            height: KStroke.border,
-            thickness: KStroke.border,
-            color: colors.outline,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(KControlShared.menuPadH),
           child: details,
         ),
         if (hasActions) ...[

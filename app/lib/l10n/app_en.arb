@@ -122,6 +122,7 @@
     }
   },
   "uiRemotePathLabel": "Remote path",
+  "uiRemoteRootFolder": "Root",
   "uiRemoteFolderOnlyItemA11y": "{name}, folders only",
   "@uiRemoteFolderOnlyItemA11y": {
     "placeholders": {
@@ -2277,5 +2278,6 @@
   "webCredentialCompletedUpdatedTitle": "Password updated",
   "webCredentialCompletedSavedTitle": "Login saved",
   "webCredentialCompletedUpdatedBody": "The previous password is kept in entry history and can be viewed in entry details",
-  "webCredentialCompletedSavedBody": "The new entry has been saved to the current vault and can be viewed in entry details"
+  "webCredentialCompletedSavedBody": "The new entry has been saved to the current vault and can be viewed in entry details",
+  "createVaultAlreadyExists": "A vault with this name already exists here. Rename it or choose another location."
 }

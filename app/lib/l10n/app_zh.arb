@@ -85,6 +85,7 @@
   "uiWindowClose": "关闭",
   "uiNavItemCountA11y": "{count, plural, other{{label}，{count} 个条目}}",
   "uiRemotePathLabel": "远端路径",
+  "uiRemoteRootFolder": "根目录",
   "uiRemoteFolderOnlyItemA11y": "{name}，仅可选择文件夹",
   "uiRemoteFolderOnly": "仅可选择文件夹",
   "uiRemoteEmptyFolders": "此文件夹没有子文件夹",
@@ -1318,5 +1319,6 @@
   "webCredentialCompletedUpdatedTitle": "密码已更新",
   "webCredentialCompletedSavedTitle": "登录信息已保存",
   "webCredentialCompletedUpdatedBody": "旧密码已保留在条目历史记录中，可在条目详情中查看",
-  "webCredentialCompletedSavedBody": "新条目已保存到当前密码库，可在条目详情中查看"
+  "webCredentialCompletedSavedBody": "新条目已保存到当前密码库，可在条目详情中查看",
+  "createVaultAlreadyExists": "该位置已存在同名密码库，请修改名称或更换保存位置"
 }

@@ -53,7 +53,9 @@ void main() {
     );
     expect(
       style(find.text('分组')),
-      ui.style(KTypeTokens.settingsSection, color: ui.colors.onSurfaceVariant),
+      ui
+          .style(ui.type.control, color: ui.colors.onSurfaceVariant)
+          .copyWith(fontWeight: KTypeTokens.semibold),
     );
     expect(
       style(_inside('group-all', find.text('全部'))).fontWeight,

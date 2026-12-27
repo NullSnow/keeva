@@ -40,6 +40,8 @@ class CreateVaultForm extends StatefulWidget {
     this.createVault,
     this.busy = false,
     this.error,
+    this.errorCode,
+    this.errorSeq = 0,
     this.remoteConnections = const [],
     this.initialDestination,
     this.onPickRemoteFolder,
@@ -54,6 +56,8 @@ class CreateVaultForm extends StatefulWidget {
   final VoidCallback onCancel;
   final bool busy;
   final String? error;
+  final OpenErrorView? errorCode;
+  final int errorSeq;
   final List<ConnectionSummaryView> remoteConnections;
   final RemoteFolderPick? initialDestination;
   final Future<RemoteFolderPick?> Function(
@@ -93,7 +97,9 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
   bool _nameTouched = false;
   bool _masterTouched = false;
   CreateValidationErrorView? _validationError;
-  String? _dismissedError;
+  String? _duplicateNameError;
+  int _lastErrorSeq = 0;
+  String? _lastErrorMessage;
 
   bool get _isBusy => widget.busy || _submitting || _pickingKeyFile;
 
@@ -115,6 +121,30 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
         setState(() => _masterTouched = true);
       }
     });
+    if (widget.error != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleIncomingError();
+      });
+    }
+  }
+
+  void _handleIncomingError() {
+    final err = widget.error;
+    if (err == null) return;
+    if (widget.errorSeq == _lastErrorSeq && err == _lastErrorMessage) return;
+    _lastErrorSeq = widget.errorSeq;
+    _lastErrorMessage = err;
+    if (widget.errorCode == OpenErrorView.alreadyExists) {
+      setState(() {
+        _duplicateNameError = _l10n.createVaultAlreadyExists;
+        _step = _CreateStep.info;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _nameFocus.requestFocus();
+      });
+      return;
+    }
+    KStatusToast.show(context, err, tone: KToastTone.error);
   }
 
   @override
@@ -123,8 +153,11 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
     if (oldWidget.remoteConnections != widget.remoteConnections) {
       _connections = List<ConnectionSummaryView>.from(widget.remoteConnections);
     }
-    if (oldWidget.error != widget.error) {
-      _dismissedError = null;
+    if (oldWidget.errorSeq != widget.errorSeq ||
+        oldWidget.error != widget.error) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _handleIncomingError();
+      });
     }
   }
 
@@ -208,6 +241,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
     if (!mounted || picked == null) return;
     setState(() {
       _remoteDestination = picked;
+      _duplicateNameError = null;
       _step = _CreateStep.info;
     });
   }
@@ -226,6 +260,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
   }
 
   String? get _nameError {
+    if (_duplicateNameError != null) return _duplicateNameError;
     if (_validationError == CreateValidationErrorView.emptyName) {
       return _l10n.createNameRequired;
     }
@@ -306,9 +341,10 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
       _revealMaster = false;
       _revealConfirm = false;
       _validationError = null;
-      _dismissedError = null;
+      _duplicateNameError = null;
       _submitting = true;
     });
+    KStatusToast.dismiss(context);
     final remote = _remoteDestination;
     final destination = remote == null
         ? const CreateDestinationView.local()
@@ -388,16 +424,9 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
       ? _l10n.createStepKeyFileTitle
       : _l10n.createTitle;
 
-  String? get _visibleError {
-    final err = widget.error;
-    if (err == null || err == _dismissedError) return null;
-    return err;
-  }
-
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
-    final error = _visibleError;
     return KWindowChrome.systemOverlay(
       brightness: Theme.of(context).brightness,
       child: PopScope<Object?>(
@@ -420,36 +449,43 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
                   topBar: compact ? _buildCompactTopBar() : null,
                   child: _buildContent(compact: compact),
                 ),
-                if (error != null)
-                  PositionedDirectional(
-                    start: KSpace.lg,
-                    end: KSpace.lg,
-                    bottom: KSpace.lg + MediaQuery.paddingOf(context).bottom,
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: KLayout.dialogMax,
-                        ),
-                        child: KNotice(
-                          key: const Key('create-floating-error'),
-                          tone: KNoticeTone.error,
-                          body: error,
-                          liveRegion: true,
-                          trailing: KIconAction(
-                            key: const Key('create-error-dismiss'),
-                            glyph: Glyph.close,
-                            label: _l10n.createDismissError,
-                            onPressed: () =>
-                                setState(() => _dismissedError = error),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildKeyFileInfoButton({required bool compact}) {
+    final ui = KUi.of(context);
+    return KMenuAnchor(
+      alignEnd: true,
+      outerWidth: KPopover.infoWidth,
+      menuChildren: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: KSpace.sm,
+            vertical: KSpace.xs,
+          ),
+          child: Text(
+            _l10n.createKeyLocalOnlyNote,
+            key: const Key('create-key-local-only-popover'),
+            style: ui.style(ui.type.caption, color: ui.colors.onSurface),
+          ),
+        ),
+      ],
+      builder: (_, menu) => KIconAction(
+        key: const Key('create-key-local-only-tip'),
+        glyph: Glyph.info,
+        label: _l10n.createKeyLocalOnlyNote,
+        showTooltip: false,
+        style: compact
+            ? KIconActionStyle.liquidToolbar
+            : KIconActionStyle.frostedClose,
+        onPressed: _isBusy
+            ? null
+            : () => menu.isOpen ? menu.close() : menu.open(),
       ),
     );
   }
@@ -464,6 +500,9 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
       style: KIconActionStyle.liquidToolbar,
       onPressed: _isBusy ? null : _handleBack,
     ),
+    trailing: _step == _CreateStep.keyFile
+        ? _buildKeyFileInfoButton(compact: true)
+        : null,
   );
 
   Widget _buildDesktopHeader() => Row(
@@ -473,7 +512,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
         key: const Key('create-back'),
         label: _l10n.commonBack,
         glyph: Glyph.back,
-        style: KIconActionStyle.standard,
+        style: KIconActionStyle.frostedClose,
         onPressed: _isBusy ? null : _handleBack,
       ),
       Expanded(
@@ -486,7 +525,10 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
           ),
         ),
       ),
-      const SizedBox(width: KIconSize.entrySlot),
+      if (_step == _CreateStep.keyFile)
+        _buildKeyFileInfoButton(compact: false)
+      else
+        SizedBox(width: KUi.of(context).metrics.target),
     ],
   );
 
@@ -521,6 +563,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
           if (_isBusy) return;
           setState(() {
             _remoteDestination = null;
+            _duplicateNameError = null;
             _step = _CreateStep.info;
           });
         },
@@ -580,6 +623,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
         error: _nameError,
         reserveValidationSpace: false,
         onChanged: (_) => setState(() {
+          _duplicateNameError = null;
           if (_validationError == CreateValidationErrorView.emptyName) {
             _validationError = null;
           }

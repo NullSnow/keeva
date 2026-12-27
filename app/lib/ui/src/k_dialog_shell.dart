@@ -24,6 +24,7 @@ class KDialogShell extends StatelessWidget {
     this.closeLabel,
     this.focusClose = false,
     this.showClose = true,
+    this.showHandle,
     this.compact,
     this.maxWidth = KLayout.dialogMax,
     this.maxHeight = double.infinity,
@@ -44,6 +45,7 @@ class KDialogShell extends StatelessWidget {
   final bool headerDivider, footerDivider;
   final bool? compact;
   final bool focusClose, showClose, scrollable, expandBody;
+  final bool? showHandle;
   final double maxWidth, maxHeight;
   final EdgeInsetsGeometry? bodyPadding;
   final Widget child;
@@ -133,14 +135,16 @@ class KDialogShell extends StatelessWidget {
     bool isCompact,
     bool hasHeader,
   ) {
-    final showHandle = isCompact && onClose != null;
-    if (!showHandle && !hasHeader) return const [];
+    final hasHandle =
+        isCompact && (showHandle ?? (showClose || onClose != null));
+    if (!hasHandle && !hasHeader) return const [];
     final topChrome = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showHandle)
+        if (hasHandle)
           Padding(
+            key: const Key('k-dialog-sheet-handle'),
             padding: EdgeInsets.only(
               top: KSpace.sm,
               bottom: hasHeader ? 0 : KSpace.sm,
@@ -151,7 +155,9 @@ class KDialogShell extends StatelessWidget {
                 height: KSpace.xs,
                 decoration: BoxDecoration(
                   color: ui.colors.outlineStrong.withValues(
-                    alpha: KStateOpacity.navigationDivider,
+                    alpha: onClose != null
+                        ? KStateOpacity.navigationDivider
+                        : KStateOpacity.disabled,
                   ),
                   borderRadius: BorderRadius.circular(KRadius.pill),
                 ),
@@ -161,7 +167,7 @@ class KDialogShell extends StatelessWidget {
         if (hasHeader) _header(context, ui, isCompact),
       ],
     );
-    if (showHandle) {
+    if (hasHandle && onClose != null) {
       return [
         GestureDetector(
           behavior: HitTestBehavior.translucent,

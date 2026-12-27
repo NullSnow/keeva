@@ -190,29 +190,49 @@ List<Widget> _buildUndoBusyLayers(
   KUi ui,
   WorkspaceController controller,
   bool compact,
-) => [
-  const KModalScrim(dismissible: false),
-  KDialogShell(
-    key: const Key('workspace-undo-saving'),
-    title: controller.undoDirection == StructureUndoDirectionView.redo
-        ? l10n.workspaceRedoProgress
-        : l10n.workspaceUndoProgress,
-    compact: compact,
-    showClose: false,
-    child: Row(
-      spacing: KSpace.sm,
-      children: [
-        const KSpinner(key: Key('workspace-undo-saving-spinner')),
-        Expanded(
-          child: Text(
-            l10n.commonPleaseWait,
-            style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
+) {
+  final title = controller.undoDirection == StructureUndoDirectionView.redo
+      ? l10n.workspaceRedoProgress
+      : l10n.workspaceUndoProgress;
+  return [
+    const KModalScrim(dismissible: false),
+    KDialogShell(
+      key: const Key('workspace-undo-saving'),
+      semanticLabel: title,
+      compact: compact,
+      maxWidth: compact ? double.infinity : KLayout.groupDialogMax,
+      showClose: false,
+      bodyPadding: const EdgeInsets.symmetric(
+        horizontal: KSpace.xl,
+        vertical: KSpace.xl,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: ui.colors.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: const SizedBox.square(
+              dimension: KIconSize.entrySlot,
+              child: Center(
+                child: KSpinner(key: Key('workspace-undo-saving-spinner')),
+              ),
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: KSpace.md),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: ui.style(KTypeTokens.dialogTitle),
+          ),
+        ],
+      ),
     ),
-  ),
-];
+  ];
+}
 
 List<Widget> _buildGeneratorLayers({
   required AppLocalizations l10n,

@@ -86,12 +86,15 @@ class _KRemoteBrowserState extends State<KRemoteBrowser> {
   }
 
   Widget _buildBreadcrumbs(KUi ui, RemoteBrowseView? activeView) {
+    final l10n =
+        AppLocalizations.of(ui.context) ??
+        lookupAppLocalizations(const Locale('en'));
     final raw = activeView?.breadcrumbs ?? const <RemoteBreadcrumbView>[];
     final parts = raw.isEmpty
         ? <({Key key, String label, String path})>[
             (
               key: const Key('remote-root'),
-              label: widget.connection.displayName,
+              label: l10n.uiRemoteRootFolder,
               path: '/',
             ),
           ]
@@ -101,7 +104,7 @@ class _KRemoteBrowserState extends State<KRemoteBrowser> {
                 key: i == 0
                     ? const Key('remote-root')
                     : Key('remote-breadcrumb-${raw[i].path}'),
-                label: raw[i].label,
+                label: i == 0 ? l10n.uiRemoteRootFolder : raw[i].label,
                 path: raw[i].path,
               ),
           ];
@@ -147,10 +150,7 @@ class _KRemoteBrowserState extends State<KRemoteBrowser> {
       }
     }
     return Semantics(
-      label:
-          (AppLocalizations.of(ui.context) ??
-                  lookupAppLocalizations(const Locale('en')))
-              .uiRemotePathLabel,
+      label: l10n.uiRemotePathLabel,
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: KSpace.sm,

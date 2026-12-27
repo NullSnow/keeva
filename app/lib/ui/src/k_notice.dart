@@ -239,6 +239,8 @@ class KNotice extends StatelessWidget {
           ),
       ],
     );
+    final singleLineWithTrailing =
+        title == null && actions.isEmpty && trailing != null;
     return Semantics(
       liveRegion: announce,
       child: DecoratedBox(
@@ -250,11 +252,15 @@ class KNotice extends StatelessWidget {
         child: Padding(
           padding: padding,
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: singleLineWithTrailing
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
             spacing: KSpace.sm,
             children: [
               Padding(
-                padding: const EdgeInsets.only(top: KStroke.border),
+                padding: EdgeInsets.only(
+                  top: singleLineWithTrailing ? 0 : KStroke.border,
+                ),
                 child: loading
                     ? KSpinner(color: accent)
                     : GlyphIcon(resolvedGlyph, size: KIconSize.sm, color: ink),

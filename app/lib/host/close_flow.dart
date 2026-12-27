@@ -316,19 +316,42 @@ Future<T> _withCloseSavingDialog<T>(
           canPop: false,
           child: KDialogShell(
             key: const Key('close-flow-saving'),
-            title: l10n.hostCloseSavingTitle,
+            semanticLabel: l10n.hostCloseSavingTitle,
+            maxWidth: KLayout.groupDialogMax,
             showClose: false,
-            child: Row(
-              spacing: KSpace.sm,
+            bodyPadding: const EdgeInsets.symmetric(
+              horizontal: KSpace.xl,
+              vertical: KSpace.xl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const KSpinner(key: Key('close-flow-saving-spinner')),
-                Expanded(
-                  child: Text(
-                    l10n.hostCloseSavingDetail,
-                    style: ui.style(
-                      ui.type.caption,
-                      color: ui.colors.onSurfaceVariant,
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: ui.colors.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const SizedBox.square(
+                    dimension: KIconSize.entrySlot,
+                    child: Center(
+                      child: KSpinner(key: Key('close-flow-saving-spinner')),
                     ),
+                  ),
+                ),
+                const SizedBox(height: KSpace.md),
+                Text(
+                  l10n.hostCloseSavingTitle,
+                  textAlign: TextAlign.center,
+                  style: ui.style(KTypeTokens.dialogTitle),
+                ),
+                const SizedBox(height: KSpace.xs),
+                Text(
+                  l10n.hostCloseSavingDetail,
+                  textAlign: TextAlign.center,
+                  style: ui.style(
+                    ui.type.caption,
+                    color: ui.colors.onSurfaceVariant,
                   ),
                 ),
               ],

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../host/effect_host.dart';
 import '../l10n/l10n.dart';
 import '../src/rust/api/access.dart';
+import '../src/rust/api/workspace.dart' show ScopeKindView;
 import '../theme/theme.dart';
 import '../ui/ui.dart';
 import 'access_feedback.dart';
@@ -168,12 +169,26 @@ class WorkspaceState extends State<Workspace> implements WorkspaceMenuPort {
     });
   }
 
+  double _toastExtraBottomInset() {
+    if (MediaQuery.sizeOf(context).width >= KBreakpoint.medium) return 0;
+    final scope = _controller.scope;
+    final showsFab =
+        _controller.draft == null &&
+        !_controller.showDetail &&
+        _controller.canWrite &&
+        !_controller.inRecycle &&
+        scope.kind != ScopeKindView.totp &&
+        scope.kind != ScopeKindView.passkey;
+    return showsFab ? KSpace.fabClearance - KSpace.lg : 0;
+  }
+
   void _showToast(String message, {bool isError = false, KToastTone? tone}) {
     if (!mounted) return;
     showToast(
       context,
       message,
       tone: tone ?? (isError ? KToastTone.error : KToastTone.success),
+      extraBottomInset: _toastExtraBottomInset(),
     );
   }
 
@@ -188,6 +203,7 @@ class WorkspaceState extends State<Workspace> implements WorkspaceMenuPort {
       context,
       message,
       tone: isError ? KToastTone.error : KToastTone.success,
+      extraBottomInset: _toastExtraBottomInset(),
       action: actionLabel != null && onAction != null
           ? (label: actionLabel, onPressed: onAction)
           : null,

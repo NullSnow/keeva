@@ -158,6 +158,7 @@ void main() {
             tester,
             surface == 'phone' ? 'remote-back' : 'webdav-cancel',
           );
+          await tapRemote(tester, 'remote-add-storage-close');
           await tapRemote(tester, 'connection-${syntheticWebdav.id}');
           await tapRemote(tester, 'remote-entry-/团队');
           await _capture(tester, shell.boundary, 'browser-$name');

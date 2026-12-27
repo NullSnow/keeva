@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../src/rust/api/access.dart';
-import '../src/rust/api/remote.dart' show VaultSourceKindView;
 import '../src/rust/api/workspace.dart';
 import '../theme/theme.dart';
 import '../ui/glyphs.dart';
@@ -60,14 +59,16 @@ class _WorkspaceNavigationVaultIdentityState
     super.dispose();
   }
 
-  Widget _buildSwitcherTitle(
+  Widget _buildIdentityContent(
     BuildContext context,
-    KUi ui,
-    VaultSummary target,
-    String label,
-    bool readOnly,
-  ) {
-    final cloudMark = target.sourceKind != VaultSourceKindView.local
+    KUi ui, {
+    required Widget mark,
+    required VaultSummary? target,
+    required String label,
+    required bool readOnly,
+    required bool canSwitch,
+  }) {
+    final cloudMark = target != null
         ? KRemoteInlineMark(
             key: const Key('workspace-vault-source'),
             kind: target.sourceKind,
@@ -75,46 +76,81 @@ class _WorkspaceNavigationVaultIdentityState
           )
         : null;
     final rowContent = Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: KSpace.xs,
+      spacing: KSpace.sm,
       children: [
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: ui.style(KTypeTokens.workspaceVaultTitle),
+        mark,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: KSpace.xs,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ui.style(KTypeTokens.workspaceVaultTitle),
+                    ),
+                  ),
+                  ?cloudMark,
+                  if (canSwitch)
+                    GlyphIcon(
+                      Glyph.chevron,
+                      size: KIconSize.sm,
+                      color: ui.colors.onSurfaceVariant,
+                    ),
+                ],
+              ),
+              if (readOnly)
+                Padding(
+                  padding: const EdgeInsets.only(top: KSpace.xs),
+                  child: KStatusChip(
+                    label: context.l10n.commonReadOnly,
+                    tone: KStatusTone.warning,
+                    pill: true,
+                  ),
+                ),
+            ],
           ),
         ),
-        ?cloudMark,
-        if (widget.recent.length > 1)
-          GlyphIcon(
-            Glyph.chevron,
-            size: KIconSize.sm,
-            color: ui.colors.onSurfaceVariant,
-          ),
       ],
     );
-    final titleBlock = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        rowContent,
-        if (readOnly)
-          Padding(
-            padding: const EdgeInsets.only(top: KSpace.xs),
-            child: KStatusChip(
-              label: context.l10n.commonReadOnly,
-              tone: KStatusTone.warning,
-              pill: true,
-            ),
-          ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: KSpace.xs,
+        vertical: KSpace.xs,
+      ),
+      child: rowContent,
     );
-    if (widget.recent.length <= 1) return titleBlock;
+  }
+
+  Widget _buildSwitcherTitle(
+    BuildContext context,
+    KUi ui, {
+    required Widget mark,
+    required VaultSummary target,
+    required String label,
+    required bool readOnly,
+    required double menuWidth,
+  }) {
+    final canSwitch = widget.recent.length > 1;
+    final content = _buildIdentityContent(
+      context,
+      ui,
+      mark: mark,
+      target: target,
+      label: label,
+      readOnly: readOnly,
+      canSwitch: canSwitch,
+    );
+    if (!canSwitch) return content;
     return KMenuAnchor(
       controller: _menu,
-      width: KLayout.sidebar,
+      outerWidth: menuWidth,
       menuChildren: [
         VaultPickerMenuContent(
           recent: widget.recent,
@@ -140,22 +176,16 @@ class _WorkspaceNavigationVaultIdentityState
             _menu.close();
             widget.onCreateVault?.call();
           },
-          onInfo: (_, _) {},
+          onInfo: null,
         ),
       ],
       builder: (context, controller) => KListAction(
         key: const Key('workspace-vault-switcher'),
-        cornerRadius: KRadius.chip,
+        cornerRadius: KRadius.row,
         label: context.l10n.navSwitchVaultA11y(label),
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: KSpace.xs,
-            vertical: KSpace.xs,
-          ),
-          child: titleBlock,
-        ),
+        child: content,
       ),
     );
   }
@@ -191,21 +221,31 @@ class _WorkspaceNavigationVaultIdentityState
             },
           );
     if (widget.rail) return Column(spacing: KSpace.xs, children: [mark, ?info]);
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(start: KSpace.sm),
-      child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: KSpace.sm,
         children: [
-          mark,
-          const SizedBox(width: KSpace.md),
           Expanded(
             child: target == null
-                ? Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ui.style(KTypeTokens.workspaceVaultTitle),
+                ? _buildIdentityContent(
+                    context,
+                    ui,
+                    mark: mark,
+                    target: null,
+                    label: label,
+                    readOnly: readOnly,
+                    canSwitch: false,
                   )
-                : _buildSwitcherTitle(context, ui, target, label, readOnly),
+                : _buildSwitcherTitle(
+                    context,
+                    ui,
+                    mark: mark,
+                    target: target,
+                    label: label,
+                    readOnly: readOnly,
+                    menuWidth: constraints.maxWidth,
+                  ),
           ),
           ?info,
         ],

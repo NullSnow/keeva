@@ -416,6 +416,7 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
         title: _l10n.remoteDropboxRowTitle,
         compact: compact,
         showClose: !compact,
+        showHandle: true,
         maxWidth: KLayout.dialogMax,
         bodyPadding: const EdgeInsets.fromLTRB(
           KSpace.lg,

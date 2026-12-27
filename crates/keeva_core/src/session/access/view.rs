@@ -177,7 +177,9 @@ impl Core {
             add(
                 AccessActionKind::SelectRecent,
                 &record.id,
-                !s.access.stopped && phase != AccessPhase::Unlocked,
+                !s.access.stopped
+                    && (phase != AccessPhase::Unlocked
+                        || s.access.target.as_ref().is_none_or(|t| t.id != record.id)),
             );
             add(
                 AccessActionKind::ForgetRecent,

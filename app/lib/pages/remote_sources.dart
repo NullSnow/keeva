@@ -8,7 +8,6 @@ import '../src/rust/api/access.dart';
 import '../src/rust/api/remote.dart';
 import '../src/rust/api/vault.dart' show settingsProjection;
 import '../theme/theme.dart';
-import '../ui/glyphs.dart' show Glyph;
 import '../ui/ui.dart';
 import 'access_feedback.dart';
 import 'remote_settings.dart';
@@ -101,10 +100,7 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
 
   late final RemoteSourcesController _controller;
   bool _revealPassword = false;
-  bool _showingAddStorage = false;
-
-  bool get _effectiveAddStorageOnly =>
-      widget.addStorageOnly || _showingAddStorage;
+  bool _openingAddStorage = false;
 
   bool get _unifiedOpenMode =>
       widget.onPickLocalFile != null &&
@@ -203,7 +199,6 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
 
   void _back() {
     _clearWebdavForm();
-    _showingAddStorage = false;
     _controller.backToConnections();
   }
 
@@ -258,18 +253,14 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
       baseUrl: _url.text,
       username: _username.text,
       password: _password.text,
-      pureAddStorage: _effectiveAddStorageOnly,
+      pureAddStorage: widget.addStorageOnly,
     );
     if (!mounted) return;
     if (outcome.clearCredentials) _clearCredentials();
     _showOutcomeToast(outcome);
     if (outcome.storageAdded) {
       _clearWebdavForm();
-      if (widget.addStorageOnly) {
-        widget.onClose();
-      } else {
-        setState(() => _showingAddStorage = false);
-      }
+      widget.onClose();
       return;
     }
     if (!outcome.closed &&
@@ -297,24 +288,26 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
     if (saved) _controller.clearDropboxDisabled();
   }
 
-  void _openAddStorageInline() {
-    if (_controller.busy) return;
-    setState(() => _showingAddStorage = true);
+  Future<void> _openAddStorage() async {
+    if (_controller.busy || _openingAddStorage) return;
+    _openingAddStorage = true;
+    try {
+      await showRemoteSources(context, host: widget.host, addStorageOnly: true);
+    } finally {
+      _openingAddStorage = false;
+    }
+    if (mounted) _controller.refresh();
   }
 
   Future<void> _dropbox() async {
     if (!settingsProjection().dropboxEnabled) return;
     final outcome = await _controller.connectDropbox(
-      pureAddStorage: _effectiveAddStorageOnly,
+      pureAddStorage: widget.addStorageOnly,
     );
     if (!mounted) return;
     _showOutcomeToast(outcome);
     if (outcome.storageAdded) {
-      if (widget.addStorageOnly) {
-        widget.onClose();
-      } else {
-        setState(() => _showingAddStorage = false);
-      }
+      widget.onClose();
     }
   }
 
@@ -408,19 +401,6 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
 
   Widget? _buildLeading(RemotePage page, ConnectionSummaryView? connection) {
     if (page == RemotePage.connections) {
-      if (_showingAddStorage && !widget.addStorageOnly) {
-        return KIconAction(
-          key: const Key('remote-back'),
-          label:
-              (AppLocalizations.of(context) ??
-                      lookupAppLocalizations(const Locale('en')))
-                  .remoteBackToBrowser,
-          glyph: Glyph.back,
-          onPressed: _controller.busy
-              ? null
-              : () => setState(() => _showingAddStorage = false),
-        );
-      }
       return null;
     }
     if (page == RemotePage.webdav && widget.reauthorizeConnectionId != null) {
@@ -482,8 +462,8 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
         compact: compact,
         showCompactCancel: widget.reauthorizeConnectionId != null,
         pickFolderMode: widget.pickFolderMode,
-        addStorageOnly: _effectiveAddStorageOnly,
-        unifiedOpenMode: _unifiedOpenMode && !_showingAddStorage,
+        addStorageOnly: widget.addStorageOnly,
+        unifiedOpenMode: _unifiedOpenMode,
         dropboxEnabled: settingsProjection().dropboxEnabled,
         canCreateHere: canCreateHere,
         nameController: _name,
@@ -511,7 +491,9 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
         onReauthorizeBrowser: _reauthorizeBrowser,
         onOpenVault: _open,
         onConfigureDropbox: _configureDropbox,
-        onOpenAddStorage: _openAddStorageInline,
+        onOpenAddStorage: _unifiedOpenMode
+            ? () => unawaited(_openAddStorage())
+            : null,
         onPickLocalFile: widget.onPickLocalFile == null
             ? null
             : () {
@@ -522,7 +504,6 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final ui = KUi.of(context);
     final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
     final page = _controller.page;
     final connection = _controller.connection;
@@ -550,7 +531,11 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
       canPop: !_controller.busy,
       child: KDialogShell(
         key: Key(
-          page == RemotePage.browser ? 'remote-browser' : 'remote-manager',
+          page == RemotePage.browser
+              ? 'remote-browser'
+              : widget.addStorageOnly
+              ? 'remote-add-storage'
+              : 'remote-manager',
         ),
         headerDivider: true,
         footerDivider: showFooterDivider,
@@ -570,16 +555,17 @@ class _RemoteSourcesPanelState extends State<RemoteSourcesPanel> {
           page: page,
           pickFolderMode: widget.pickFolderMode,
           unifiedOpenMode: _unifiedOpenMode,
-          addStorageOnly: _effectiveAddStorageOnly,
+          addStorageOnly: widget.addStorageOnly,
           reauthorizing: _controller.reauthorizing,
           connection: connection,
         ),
-        subtitle: remoteDialogSubtitle(ui, page: page, connection: connection),
         compact: compact,
         maxWidth: KLayout.dialogMax,
         onClose: _controller.busy ? null : widget.onClose,
-        closeKey: const Key('remote-close'),
-        closeLabel: _effectiveAddStorageOnly
+        closeKey: Key(
+          widget.addStorageOnly ? 'remote-add-storage-close' : 'remote-close',
+        ),
+        closeLabel: widget.addStorageOnly
             ? (AppLocalizations.of(context) ??
                       lookupAppLocalizations(const Locale('en')))
                   .remoteCloseAddStorage

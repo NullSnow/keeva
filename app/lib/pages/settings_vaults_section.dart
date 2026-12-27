@@ -349,12 +349,13 @@ class SettingsVaultsSection extends StatelessWidget {
                 ],
               ),
             ),
-            if (vault.sourceKind != VaultSourceKindView.local)
-              KRemoteInlineMark(
-                key: Key('settings-vault-source-${vault.id}'),
-                kind: vault.sourceKind,
-                tooltip: _cloudTooltip(l10n, vault),
-              ),
+            KRemoteInlineMark(
+              key: Key('settings-vault-source-${vault.id}'),
+              kind: vault.sourceKind,
+              tooltip: vault.sourceKind == VaultSourceKindView.local
+                  ? l10n.commonLocal
+                  : _cloudTooltip(l10n, vault),
+            ),
             KMenuAnchor(
               alignEnd: true,
               adaptiveSheet: true,

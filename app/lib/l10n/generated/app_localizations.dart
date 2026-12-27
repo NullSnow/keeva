@@ -605,6 +605,12 @@ abstract class AppLocalizations {
   /// **'Remote path'**
   String get uiRemotePathLabel;
 
+  /// No description provided for @uiRemoteRootFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Root'**
+  String get uiRemoteRootFolder;
+
   /// No description provided for @uiRemoteFolderOnlyItemA11y.
   ///
   /// In en, this message translates to:
@@ -7945,6 +7951,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The new entry has been saved to the current vault and can be viewed in entry details'**
   String get webCredentialCompletedSavedBody;
+
+  /// No description provided for @createVaultAlreadyExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A vault with this name already exists here. Rename it or choose another location.'**
+  String get createVaultAlreadyExists;
 }
 
 class _AppLocalizationsDelegate

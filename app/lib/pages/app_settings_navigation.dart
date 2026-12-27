@@ -130,7 +130,7 @@ Widget buildSettingsReturnButton({
     glyph: glyph,
     style: compact && glyph == Glyph.back
         ? KIconActionStyle.liquidToolbar
-        : KIconActionStyle.standard,
+        : KIconActionStyle.frostedClose,
     onPressed: busy ? null : onLeaveRoute,
   ),
 );

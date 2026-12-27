@@ -158,7 +158,7 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
                 key: const Key('draft-tag-create'),
                 label: l.draftNewTag,
                 glyph: Glyph.plus,
-                style: KIconActionStyle.liquidToolbar,
+                style: KIconActionStyle.frostedClose,
                 focusNode: _createFocus,
                 onPressed: _startCreate,
               ),

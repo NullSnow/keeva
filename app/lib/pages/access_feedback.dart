@@ -17,7 +17,13 @@ void showToast(
   BuildContext context,
   String text, {
   KToastTone tone = KToastTone.info,
-}) => KStatusToast.show(context, text, tone: tone);
+  double extraBottomInset = 0,
+}) => KStatusToast.show(
+  context,
+  text,
+  tone: tone,
+  extraBottomInset: extraBottomInset,
+);
 
 String clipboardCopyText(
   ClipboardSourceView source,

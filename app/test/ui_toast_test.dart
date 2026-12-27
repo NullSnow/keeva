@@ -296,4 +296,29 @@ void main() {
     expect(box.left, greaterThanOrEqualTo(KSpace.lg));
     expect(360 - box.right, greaterThanOrEqualTo(KSpace.lg));
   });
+
+  testWidgets('浮动提示：extraBottomInset 抬升避让底部悬浮按钮，键盘更高时以键盘为准', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    t.view.padding = const FakeViewPadding(bottom: 24);
+    t.view.viewInsets = FakeViewPadding.zero;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(_host(platform: TargetPlatform.android));
+    final context = t.element(find.byKey(const Key('a')));
+    final clearance = KSpace.fabClearance - KSpace.lg;
+    KStatusToast.show(context, '已新建分组', extraBottomInset: clearance);
+    await t.pumpAndSettle();
+    expect(
+      t.getRect(find.byKey(const Key('k-toast'))).bottom,
+      closeTo(844 - 24 - KSpace.fabClearance, 1),
+    );
+    t.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await t.pumpAndSettle();
+    expect(
+      t.getRect(find.byKey(const Key('k-toast'))).bottom,
+      closeTo(844 - 300 - KSpace.lg, 1),
+    );
+    KStatusToast.dismiss(context);
+    await t.pumpAndSettle();
+  });
 }

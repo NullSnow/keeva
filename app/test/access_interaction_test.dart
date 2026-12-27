@@ -1118,12 +1118,19 @@ void main() {
       tester.getRect(panel).left,
       closeTo(menu.right + KPopover.anchorGap, 1),
     );
-    for (final t in ['KDBX 4.1', '来源', '本机']) {
-      expect(
-        find.descendant(of: panel, matching: find.text(t)),
-        findsOneWidget,
-      );
-    }
+    expect(
+      find.descendant(of: panel, matching: find.text('4.1')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: panel,
+        matching: find.byKey(const Key('vault-info-source-local')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: panel, matching: find.text('来源')), findsNothing);
+    expect(find.descendant(of: panel, matching: find.text('本机')), findsNothing);
     expect(
       find.descendant(of: panel, matching: find.textContaining('a.kdbx')),
       findsOneWidget,

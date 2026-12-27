@@ -518,14 +518,12 @@ class TotpSetupPanel extends StatelessWidget {
         compact: compact,
         title: hasTotp ? l.totpSetupReplaceTitle : l.totpSetupTitle,
         leading: compact && _canReselect
-            ? KPageHeader.opticalLeading(
-                child: KIconAction(
-                  key: const Key('workspace-totp-reselect'),
-                  label: l.totpSetupReselect,
-                  glyph: Glyph.back,
-                  style: KIconActionStyle.standard,
-                  onPressed: busy ? null : onReselect,
-                ),
+            ? KIconAction(
+                key: const Key('workspace-totp-reselect'),
+                label: l.totpSetupReselect,
+                glyph: Glyph.back,
+                style: KIconActionStyle.frostedClose,
+                onPressed: busy ? null : onReselect,
               )
             : null,
         closeKey: const Key('workspace-totp-close'),

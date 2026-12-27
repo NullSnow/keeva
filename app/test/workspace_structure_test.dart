@@ -20,7 +20,6 @@ import 'package:keeva/src/rust/api/workspace_structure.dart';
 import 'package:keeva/src/rust/frb_generated.dart';
 import 'package:keeva/theme/theme.dart'
     show KBreakpoint, KSpace, KControlMetrics, KControlShared, KPopover;
-import 'package:keeva/ui/glyphs.dart' show Glyph;
 import 'package:keeva/ui/ui.dart'
     show
         KButton,
@@ -29,8 +28,6 @@ import 'package:keeva/ui/ui.dart'
         KConfirmation,
         KDialogShell,
         KGlassSurface,
-        KIconAction,
-        KIconActionStyle,
         KMenuRow,
         KUi;
 
@@ -386,7 +383,7 @@ void main() {
     expect(find.text('已恢复到「工作」'), findsOneWidget);
   });
 
-  testWidgets('Windows 整理菜单和快捷键使用同一结构历史', (t) async {
+  testWidgets('Windows 顶栏不显示撤销与重做按钮，快捷键仍调用结构历史', (t) async {
     api.menuItems = const [
       BoundMenuItemView(
         visible: true,
@@ -402,44 +399,25 @@ void main() {
     await rightClick(t, 'entry-synthetic');
     await tapWorkspace(t, 'workspace-entry-remove');
     expect(workspaceKey('workspace-structure-history'), findsNothing);
-    final undoButton = t.widget<KIconAction>(
-      workspaceKey('workspace-structure-undo'),
-    );
-    expect(undoButton.style, KIconActionStyle.standard);
-    expect(undoButton.glyph, Glyph.undo);
-    await tapWorkspace(t, 'workspace-structure-undo');
-    expect(api.undoRequests.single, (
-      BigInt.from(84),
-      StructureUndoDirectionView.undo,
-    ));
     expect(workspaceKey('workspace-structure-undo'), findsNothing);
-    final redoButton = t.widget<KIconAction>(
-      workspaceKey('workspace-structure-redo'),
-    );
-    expect(redoButton.style, KIconActionStyle.standard);
-    expect(redoButton.glyph, Glyph.redo);
-    await tapWorkspace(t, 'workspace-structure-redo');
-    expect(api.undoRequests.last, (
-      BigInt.from(84),
-      StructureUndoDirectionView.redo,
-    ));
+    expect(workspaceKey('workspace-structure-redo'), findsNothing);
+    expect(find.text('撤销'), findsNothing);
 
     await searchWorkspace(t, 'atlas');
     await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await t.sendKeyEvent(LogicalKeyboardKey.keyZ);
     await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await t.pumpAndSettle();
-    expect(api.undoRequests, hasLength(2));
+    expect(api.undoRequests, isEmpty);
     await tapWorkspace(t, 'entry-aurora');
     await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await t.sendKeyEvent(LogicalKeyboardKey.keyZ);
     await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await t.pumpAndSettle();
-    expect(api.undoRequests.last, (
+    expect(api.undoRequests.single, (
       BigInt.from(84),
       StructureUndoDirectionView.undo,
     ));
-    expect(api.undoRequests, hasLength(3));
     expect(api.menuExecutions.map((item) => item.reference), [
       'R-structure-undo',
     ]);
@@ -558,21 +536,17 @@ void main() {
     expect(workspaceKey('history-version-0'), findsOneWidget);
   });
 
-  testWidgets('移入回收站后，通知使用对应的 Rust 撤销引用', (t) async {
+  testWidgets('移入回收站后，通知不再提供撤销按钮', (t) async {
     await mountWorkspace(t, api, size: const Size(390, 844));
     await tapWorkspace(t, 'entry-synthetic');
     await tapWorkspace(t, 'workspace-entry-actions');
     await tapWorkspace(t, 'workspace-entry-remove');
     expect(workspaceKey('entry-synthetic'), findsNothing);
-    await t.tap(find.text('撤销'));
-    await t.pumpAndSettle();
-    expect(api.undoRequests, [
-      (BigInt.from(84), StructureUndoDirectionView.undo),
-    ]);
-    expect(workspaceKey('entry-synthetic'), findsOneWidget);
+    expect(find.text('已移入回收站'), findsOneWidget);
+    expect(find.text('撤销'), findsNothing);
   });
 
-  testWidgets('保存进行中显示加载指示器，完成后消失', (t) async {
+  testWidgets('保存进行中显示居中加载指示器且无禁用取消按钮，完成后消失', (t) async {
     await mountWorkspace(t, api, size: const Size(390, 844));
     await tapWorkspace(t, 'entry-synthetic');
     await tapWorkspace(t, 'workspace-entry-actions');
@@ -581,10 +555,12 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     expect(find.text('正在移入回收站…'), findsOneWidget);
+    expect(find.text('请稍候'), findsNothing);
     expect(
       find.byKey(const Key('workspace-structure-saving-spinner')),
       findsOneWidget,
     );
+    expect(find.byKey(const Key('workspace-structure-cancel')), findsNothing);
     api.commitGate!.complete();
     await t.pumpAndSettle();
     expect(
@@ -594,24 +570,19 @@ void main() {
     expect(workspaceKey('entry-synthetic'), findsNothing);
   });
 
-  testWidgets('撤销和重做进行中显示加载指示器，完成后消失', (t) async {
+  testWidgets('手机新建分组后的通知避让右下角新建悬浮按钮', (t) async {
     await mountWorkspace(t, api, size: const Size(390, 844));
-    await tapWorkspace(t, 'entry-synthetic');
-    await tapWorkspace(t, 'workspace-entry-actions');
-    await tapWorkspace(t, 'workspace-entry-remove');
-    api.undoGate = Completer<void>();
-    await t.tap(find.text('撤销'));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('正在撤销…'), findsOneWidget);
-    expect(
-      find.byKey(const Key('workspace-undo-saving-spinner')),
-      findsOneWidget,
-    );
-    api.undoGate!.complete();
+    await tapWorkspace(t, 'workspace-drawer');
+    await tapWorkspace(t, 'workspace-new-group');
+    await t.enterText(workspaceKey('workspace-structure-name'), '合成分组');
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('workspace-undo-saving')), findsNothing);
-    expect(workspaceKey('entry-synthetic'), findsOneWidget);
+    await t.tap(find.widgetWithText(KButton, '创建'));
+    await t.pumpAndSettle();
+    final toast = t.getRect(find.byKey(const Key('k-toast')));
+    final fab = t.getRect(workspaceKey('workspace-new-entry'));
+    expect(toast.bottom, lessThanOrEqualTo(fab.top));
+    expect(toast.overlaps(fab), isFalse);
+    expect(find.text('撤销'), findsNothing);
   });
 
   testWidgets('不支持条件发布时，整理和历史删除保持隐藏', (t) async {
@@ -630,24 +601,25 @@ void main() {
     expect(workspaceKey('workspace-history-actions'), findsNothing);
   });
 
-  testWidgets('展开侧栏在分组标题行显示「新建分组」按钮并打开新建弹窗', (t) async {
+  testWidgets('展开侧栏在分组标题行右侧显示「新建分组」按钮并打开新建弹窗', (t) async {
     await mountWorkspace(t, api, size: const Size(1280, 800));
     final newGroup = workspaceKey('workspace-new-group');
     expect(newGroup, findsOneWidget);
     final groupsHeading = find.text('分组');
+    expect(t.getCenter(newGroup).dy, closeTo(t.getCenter(groupsHeading).dy, 4));
     expect(
-      t.getCenter(newGroup).dy,
-      closeTo(t.getCenter(groupsHeading).dy, KSpace.xs),
+      t.getTopLeft(newGroup).dx,
+      greaterThan(t.getTopRight(groupsHeading).dx),
     );
     expect(
-      t.getRect(newGroup).left,
-      greaterThan(t.getRect(groupsHeading).right),
+      t.getRect(newGroup).right,
+      closeTo(t.getRect(workspaceKey('workspace-library-info')).right, 4),
     );
     await tapWorkspace(t, 'workspace-new-group');
     expect(workspaceKey('workspace-structure-name'), findsOneWidget);
   });
 
-  testWidgets('紧凑顶栏直接显示液态样式的撤销与重做按钮，分组菜单不再包含撤销', (t) async {
+  testWidgets('紧凑顶栏和分组菜单不再显示撤销与重做按钮', (t) async {
     api.initialWorkspaceScope = const BrowseScopeView(
       kind: ScopeKindView.group,
       value: 'work',
@@ -662,14 +634,8 @@ void main() {
     await tapWorkspace(t, 'workspace-entry-actions');
     await tapWorkspace(t, 'workspace-entry-remove');
     expect(workspaceKey('workspace-structure-history'), findsNothing);
-    final undo = t.widget<KIconAction>(
-      workspaceKey('workspace-structure-undo'),
-    );
-    expect(undo.style, KIconActionStyle.liquidToolbar);
-    expect(
-      t.getRect(workspaceKey('workspace-structure-undo')).right,
-      lessThan(t.getRect(workspaceKey('workspace-group-actions')).left),
-    );
+    expect(workspaceKey('workspace-structure-undo'), findsNothing);
+    expect(workspaceKey('workspace-structure-redo'), findsNothing);
     await tapWorkspace(t, 'workspace-group-actions');
     expect(
       find.descendant(
@@ -678,13 +644,6 @@ void main() {
       ),
       findsNothing,
     );
-    await t.sendKeyEvent(LogicalKeyboardKey.escape);
-    await t.pumpAndSettle();
-    await tapWorkspace(t, 'workspace-structure-undo');
-    final redo = t.widget<KIconAction>(
-      workspaceKey('workspace-structure-redo'),
-    );
-    expect(redo.style, KIconActionStyle.liquidToolbar);
   });
 
   testWidgets('回收站胶囊危险按钮触发清空回收站确认', (t) async {

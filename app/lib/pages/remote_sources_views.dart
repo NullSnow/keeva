@@ -32,28 +32,6 @@ String remoteDialogTitle({
   RemotePage.browser => connection?.displayName ?? l10n.remoteTitleChooseVault,
 };
 
-Widget? remoteDialogSubtitle(
-  KUi ui, {
-  required RemotePage page,
-  required ConnectionSummaryView? connection,
-}) {
-  if (page != RemotePage.browser ||
-      connection == null ||
-      !hasDistinctRemoteDisplayName(connection.kind, connection.displayName)) {
-    return null;
-  }
-  final l10n =
-      AppLocalizations.of(ui.context) ??
-      lookupAppLocalizations(const Locale('en'));
-  return Text(
-    sourceKindLabel(connectionSourceKind(connection.kind), l10n: l10n),
-    key: const Key('remote-browser-provider'),
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
-  );
-}
-
 class RemoteDialogLeading extends StatelessWidget {
   const RemoteDialogLeading({
     super.key,
@@ -432,6 +410,7 @@ class _RemoteDeleteConfirmationDialogState
         closeKey: const Key('delete-connection-cancel'),
         closeLabel: l10n.commonCancel,
         showClose: false,
+        showHandle: true,
         onClose: _busy ? null : () => widget.onClose(false),
         footer: Row(
           mainAxisAlignment: MainAxisAlignment.end,

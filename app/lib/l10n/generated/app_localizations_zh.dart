@@ -278,6 +278,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiRemotePathLabel => '远端路径';
 
   @override
+  String get uiRemoteRootFolder => '根目录';
+
+  @override
   String uiRemoteFolderOnlyItemA11y(String name) {
     return '$name，仅可选择文件夹';
   }
@@ -4248,4 +4251,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webCredentialCompletedSavedBody => '新条目已保存到当前密码库，可在条目详情中查看';
+
+  @override
+  String get createVaultAlreadyExists => '该位置已存在同名密码库，请修改名称或更换保存位置';
 }

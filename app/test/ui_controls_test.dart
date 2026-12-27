@@ -119,6 +119,27 @@ void main() {
     expect(confirmed, isTrue);
   });
 
+  testWidgets('不可关闭的紧凑弹窗默认不显示拖拽指示器', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
+        theme: keevaTheme(brightness: Brightness.light),
+        home: const Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: KDialogShell(
+            compact: true,
+            showClose: false,
+            title: '正在保存',
+            child: Text('请稍候'),
+          ),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('k-dialog-sheet-handle')), findsNothing);
+  });
+
   testWidgets('切换工作区高对比模式时保留输入和焦点', (t) async {
     final node = FocusNode();
     final controller = TextEditingController();

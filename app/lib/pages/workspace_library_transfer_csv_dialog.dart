@@ -166,6 +166,7 @@ class _WorkspaceCsvExportDialogState extends State<WorkspaceCsvExportDialog> {
           title: l10n.transferExportCsvDialogTitle,
           compact: compact,
           showClose: !compact,
+          showHandle: true,
           maxWidth: KLayout.dialogMax,
           headerDivider: true,
           footerDivider: true,

@@ -80,9 +80,14 @@ class VaultInfoPanel extends StatelessWidget {
   }
 
   Widget _buildCompactModal(BuildContext context, Widget body) {
-    final colors = KUi.of(context).colors;
+    final l = context.l10n;
+    final ui = KUi.of(context);
+    final colors = ui.colors;
     final isReadOnly =
         vault.readOnly || writeRestriction == WriteRestrictionView.offlineCache;
+    final minor = vault.kdbxMinor;
+    final versionLabel = minor == null ? l.commonUnknown : '4.$minor';
+    final webDavLabel = vaultWebDavSubtitle(vault);
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
       child: TapRegion(
@@ -90,18 +95,53 @@ class VaultInfoPanel extends StatelessWidget {
         child: KDialogShell(
           compact: true,
           title: vault.label,
-          leading: KVaultBadge(
-            fill: colors.primaryContainer,
-            ink: colors.onPrimaryContainer,
-            compact: true,
-          ),
-          trailing: isReadOnly
-              ? KStatusChip(
-                  label: context.l10n.commonReadOnly,
+          subtitle: webDavLabel == null
+              ? null
+              : Text(
+                  webDavLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ui.style(
+                    ui.type.caption,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+          leading: buildVaultSourceMark(vault, l),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: KSpace.xs,
+            children: [
+              DecoratedBox(
+                key: minor == null
+                    ? const Key('vault-info-version-unknown')
+                    : const Key('vault-info-version'),
+                decoration: kCornerDecoration(
+                  color: colors.containerHigh,
+                  borderRadius: BorderRadius.circular(KRadius.tag),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KControlShared.chipPadH,
+                    vertical: KControlShared.chipPadV,
+                  ),
+                  child: Text(
+                    versionLabel,
+                    style: ui
+                        .style(ui.type.caption, color: colors.onSurfaceVariant)
+                        .copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                  ),
+                ),
+              ),
+              if (isReadOnly)
+                KStatusChip(
+                  label: l.commonReadOnly,
                   tone: KStatusTone.warning,
                   pill: true,
-                )
-              : null,
+                ),
+            ],
+          ),
           headerDivider: false,
           showClose: false,
           bodyPadding: const EdgeInsets.fromLTRB(

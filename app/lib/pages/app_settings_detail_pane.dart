@@ -72,7 +72,7 @@ class SettingsDetailHeader extends StatelessWidget {
               glyph: Glyph.back,
               style: compact
                   ? KIconActionStyle.liquidToolbar
-                  : KIconActionStyle.standard,
+                  : KIconActionStyle.frostedClose,
               focusNode: backFocusNode,
               onPressed: busy ? null : onBack,
             )

@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../src/rust/api/workspace.dart';
-import '../src/rust/api/workspace_structure.dart';
+import '../src/rust/api/workspace_structure.dart'
+    show StructureIntentKindView, StructureIntentView;
 import '../theme/theme.dart';
 import '../ui/glyphs.dart';
 import '../ui/ui.dart';
@@ -67,7 +68,6 @@ class WorkspaceListHeader extends StatelessWidget {
           label: l.listOpenMenu,
           onPressed: actions.onOpenDrawer,
         ),
-      ..._buildHistoryActions(l, compact),
       ?_buildStructureAction(scope, page),
       ?_buildPrimaryAction(l, empty, compact, scope),
     ];
@@ -225,38 +225,6 @@ class WorkspaceListHeader extends StatelessWidget {
         if (model.offlineCache) _buildOfflinePill(l, ui),
       ],
     );
-  }
-
-  List<Widget> _buildHistoryActions(AppLocalizations l, bool compact) {
-    final undo = model.undoState;
-    if (!model.canWrite || undo == null) return const [];
-    final style = compact
-        ? KIconActionStyle.liquidToolbar
-        : KIconActionStyle.standard;
-    return [
-      if (undo.canUndo)
-        KIconAction(
-          key: const Key('workspace-structure-undo'),
-          style: style,
-          glyph: Glyph.undo,
-          label: l.commonUndo,
-          onPressed: () => actions.onSubmitUndo(
-            undo.reference,
-            StructureUndoDirectionView.undo,
-          ),
-        ),
-      if (undo.canRedo)
-        KIconAction(
-          key: const Key('workspace-structure-redo'),
-          style: style,
-          glyph: Glyph.redo,
-          label: l.commonRedo,
-          onPressed: () => actions.onSubmitUndo(
-            undo.reference,
-            StructureUndoDirectionView.redo,
-          ),
-        ),
-    ];
   }
 
   Widget? _buildStructureAction(BrowseScopeView scope, BrowsePageView? page) {

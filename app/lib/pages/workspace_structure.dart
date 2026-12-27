@@ -304,6 +304,7 @@ class WorkspaceStructureTaskState extends State<WorkspaceStructureTask> {
       maxHeight: KReadMedia.historyHeight,
       maxWidth: widget.compact ? double.infinity : KLayout.dialogMax,
       showClose: false,
+      showHandle: true,
       onClose: _saving || _submitBlocked ? null : cancel,
       trailing: widget.compact ? _cancelButton(autofocus: true) : null,
       footer: widget.compact
@@ -471,14 +472,54 @@ class WorkspaceStructureTaskState extends State<WorkspaceStructureTask> {
         : preview.destination == StructureDestinationKindView.choose
         ? l.structureBusyLoadingGroups
         : l.commonPreparingEllipsis;
+    final busy = _issue == null;
+    final statusTitle = _saving
+        ? busyTitle
+        : busy
+        ? idleTitle
+        : isSavePhase
+        ? l.commonSaveFailed
+        : l.commonActionFailed;
+    if (busy) {
+      return KDialogShell(
+        semanticLabel: statusTitle,
+        compact: widget.compact,
+        maxWidth: widget.compact ? double.infinity : KLayout.groupDialogMax,
+        showClose: false,
+        bodyPadding: const EdgeInsets.symmetric(
+          horizontal: KSpace.xl,
+          vertical: KSpace.xl,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: ui.colors.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: const SizedBox.square(
+                dimension: KIconSize.entrySlot,
+                child: Center(
+                  child: KSpinner(
+                    key: Key('workspace-structure-saving-spinner'),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: KSpace.md),
+            Text(
+              statusTitle,
+              textAlign: TextAlign.center,
+              style: ui.style(KTypeTokens.dialogTitle),
+            ),
+          ],
+        ),
+      );
+    }
     return KDialogShell(
-      title: _saving
-          ? busyTitle
-          : _issue == null
-          ? idleTitle
-          : isSavePhase
-          ? l.commonSaveFailed
-          : l.commonActionFailed,
+      title: statusTitle,
       compact: widget.compact,
       showClose: false,
       footer: _footerActions([
@@ -492,23 +533,9 @@ class WorkspaceStructureTaskState extends State<WorkspaceStructureTask> {
                 : _loadTargets,
           ),
       ]),
-      child: Row(
-        spacing: KSpace.sm,
-        children: [
-          if (_issue == null)
-            const KSpinner(key: Key('workspace-structure-saving-spinner')),
-          Expanded(
-            child: Text(
-              _issue ?? l.commonPleaseWait,
-              style: ui.style(
-                ui.type.caption,
-                color: _issue == null
-                    ? ui.colors.onSurfaceVariant
-                    : ui.colors.error,
-              ),
-            ),
-          ),
-        ],
+      child: Text(
+        _issue!,
+        style: ui.style(ui.type.caption, color: ui.colors.error),
       ),
     );
   }

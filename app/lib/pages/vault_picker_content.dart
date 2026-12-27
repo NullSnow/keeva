@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../src/rust/api/access.dart';
-import '../src/rust/api/remote.dart';
 import '../src/rust/api/vault.dart' show UnavailableReasonView;
 import '../theme/theme.dart';
 import '../ui/glyphs.dart' show Glyph, GlyphIcon, IdentityGlyph;
@@ -42,7 +41,7 @@ double vaultMenuChromeHeight(KUi ui, {bool inSheet = false}) {
         ui.line(ui.type.caption),
       ).ceilToDouble() +
       KSpace.sm;
-  final divider = 2 * KSpace.xs + KStroke.border;
+  final divider = 2 * KSpace.sm + KStroke.border;
   final action = max(
     inSheet
         ? max(KControlShared.sheetOptionHeight, ui.metrics.menuRow)
@@ -73,11 +72,11 @@ class VaultPickerTrigger extends StatelessWidget {
     final target = current;
     final needsAccess =
         target?.unavailableReason == UnavailableReasonView.permissionDenied;
-    final trailingBadge =
-        target != null && target.sourceKind != VaultSourceKindView.local
+    final trailingBadge = target != null
         ? KRemoteInlineMark(
             key: const Key('target-source'),
             kind: target.sourceKind,
+            tooltip: target.sourceLabel,
           )
         : null;
     final titleMode = target != null;
@@ -149,7 +148,7 @@ class VaultPickerMenuContent extends StatelessWidget {
   final ValueChanged<String> onSelectVault;
   final VoidCallback onOpenFile;
   final VoidCallback onCreateVault;
-  final void Function(BuildContext anchor, VaultSummary v) onInfo;
+  final void Function(BuildContext anchor, VaultSummary v)? onInfo;
 
   bool _enabled(AccessIntentKind kind, String id) {
     for (final action in actions) {
@@ -202,20 +201,26 @@ class VaultPickerMenuContent extends StatelessWidget {
           ),
         ),
         const Padding(
-          padding: EdgeInsets.symmetric(vertical: KSpace.xs),
+          padding: EdgeInsets.symmetric(vertical: KSpace.sm),
           child: Divider(height: KStroke.border),
         ),
         KMenuRow(
           key: const Key('open'),
           focusNode: itemFocusNode('open'),
-          leading: const GlyphIcon(Glyph.folder),
+          leading: const SizedBox.square(
+            dimension: KControlShared.vaultBadgeLarge,
+            child: Center(child: GlyphIcon(Glyph.folder)),
+          ),
           label: l.menuOpenVault,
           onPressed: canOpen ? onOpenFile : null,
         ),
         KMenuRow(
           key: const Key('create-menu'),
           focusNode: itemFocusNode('create-menu'),
-          leading: const GlyphIcon(Glyph.plus),
+          leading: const SizedBox.square(
+            dimension: KControlShared.vaultBadgeLarge,
+            child: Center(child: GlyphIcon(Glyph.plus)),
+          ),
           label: l.menuNewVault,
           onPressed: busy ? null : onCreateVault,
         ),
@@ -223,45 +228,57 @@ class VaultPickerMenuContent extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentRow(AppLocalizations l, KUi ui, VaultSummary v) => Padding(
-    padding: EdgeInsets.only(top: v == recent.first ? 0 : KSpace.xs),
-    child: KMenuRow(
-      key: Key('recent-${v.id}'),
-      label: v.label,
-      muted: v.unavailableReason != null,
-      selected: v.id == selectedId,
-      showSelectedCheck: false,
-      minHeight: ui.metrics.target,
-      leading: _vaultBadge(ui.colors, v),
-      focusNode: itemFocusNode('recent-${v.id}'),
-      onPressed: _enabled(AccessIntentKind.selectRecent, v.id)
-          ? () => onSelectVault(v.id)
-          : null,
-      status: v.unavailableReason != null || v.readOnly
-          ? KStatusChip(
-              key: Key('status-${v.id}'),
-              label: v.unavailableReason != null
-                  ? l.commonUnavailable
-                  : l.commonReadOnly,
-              tone: v.unavailableReason != null
-                  ? KStatusTone.error
-                  : KStatusTone.warning,
-            )
-          : null,
-      trailingActions: [
-        if (v.sourceKind != VaultSourceKindView.local)
-          KRemoteInlineMark(key: Key('source-${v.id}'), kind: v.sourceKind),
-        Builder(
-          builder: (anchor) => KIconAction(
-            key: Key('info-${v.id}'),
-            focusNode: infoFocusNode(v.id),
-            label: l.vaultPickerInfoA11y(v.label),
-            glyph: Glyph.info,
-            selected: infoRef == v.id,
-            onPressed: () => onInfo(anchor, v),
-          ),
+  Widget _buildRecentRow(AppLocalizations l, KUi ui, VaultSummary v) {
+    final isSelected = v.id == selectedId;
+    final statusChip = v.unavailableReason != null || v.readOnly
+        ? KStatusChip(
+            key: Key('status-${v.id}'),
+            label: v.unavailableReason != null
+                ? l.commonUnavailable
+                : l.commonReadOnly,
+            tone: v.unavailableReason != null
+                ? KStatusTone.error
+                : KStatusTone.warning,
+          )
+        : null;
+    final sourceMark = KRemoteInlineMark(
+      key: Key('source-${v.id}'),
+      kind: v.sourceKind,
+      tooltip: v.sourceLabel,
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: v == recent.first ? 0 : KSpace.xs),
+      child: KMenuRow(
+        key: Key('recent-${v.id}'),
+        label: v.label,
+        muted: v.unavailableReason != null,
+        selected: isSelected,
+        showSelectedCheck: false,
+        minHeight: ui.metrics.target,
+        leading: _vaultBadge(ui.colors, v),
+        focusNode: itemFocusNode('recent-${v.id}'),
+        onPressed: (isSelected || _enabled(AccessIntentKind.selectRecent, v.id))
+            ? () => onSelectVault(v.id)
+            : null,
+        status: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: KSpace.xs,
+          children: [?statusChip, sourceMark],
         ),
-      ],
-    ),
-  );
+        trailingActions: [
+          if (onInfo case final showInfo?)
+            Builder(
+              builder: (anchor) => KIconAction(
+                key: Key('info-${v.id}'),
+                focusNode: infoFocusNode(v.id),
+                label: l.vaultPickerInfoA11y(v.label),
+                glyph: Glyph.info,
+                selected: infoRef == v.id,
+                onPressed: () => showInfo(anchor, v),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

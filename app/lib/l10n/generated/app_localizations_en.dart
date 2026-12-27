@@ -280,6 +280,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiRemotePathLabel => 'Remote path';
 
   @override
+  String get uiRemoteRootFolder => 'Root';
+
+  @override
   String uiRemoteFolderOnlyItemA11y(String name) {
     return '$name, folders only';
   }
@@ -4643,4 +4646,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webCredentialCompletedSavedBody =>
       'The new entry has been saved to the current vault and can be viewed in entry details';
+
+  @override
+  String get createVaultAlreadyExists =>
+      'A vault with this name already exists here. Rename it or choose another location.';
 }

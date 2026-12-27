@@ -109,6 +109,7 @@ class _WorkspaceHistoryDetailState extends State<WorkspaceHistoryDetail> {
             key: const Key('workspace-history-back'),
             label: l.historyBackToVersions,
             glyph: Glyph.back,
+            style: KIconActionStyle.frostedClose,
             onPressed: back,
             autofocus: true,
           ),

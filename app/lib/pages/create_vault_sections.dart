@@ -295,142 +295,131 @@ class CreateKeyFileStep extends StatelessWidget {
   final VoidCallback onSubmit;
   final bool showPrimaryButton;
 
-  Widget _optionRow(
+  Widget _optionCard(
     KUi ui, {
     required Key key,
-    required CreateKeyFileModeView value,
     required String title,
-    String? subtitle,
+    required bool selected,
+    required VoidCallback? onPressed,
+    bool showChevron = false,
   }) {
-    final selected = mode == value;
     final c = ui.colors;
-    return KListAction(
-      key: key,
-      label: title,
-      selected: selected,
-      cornerRadius: 0,
-      onPressed: busy ? null : () => onModeChanged(value),
-      child: Padding(
-        padding: ui.settingsRowPadding,
-        child: Row(
-          spacing: KSpace.md,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
+    final radius = ui.liquid ? KRadius.liquidField : KRadius.control;
+    final fill = ui.liquid
+        ? Color.lerp(c.container, c.surface, ui.liquidTone.input)!
+        : c.container;
+    return DecoratedBox(
+      decoration: kCornerDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(
+          color: selected ? c.primary : c.outline,
+          width: KStroke.border,
+        ),
+      ),
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(radius),
+        child: KListAction(
+          key: key,
+          label: title,
+          selected: selected,
+          selectedFill: Colors.transparent,
+          cornerRadius: radius,
+          minHeight: ui.metrics.settingsRow,
+          onPressed: onPressed,
+          child: Padding(
+            padding: EdgeInsetsDirectional.symmetric(
+              horizontal: ui.touch ? KSpace.lg : KSpace.md,
+            ),
+            child: Row(
+              spacing: KSpace.sm,
+              children: [
+                Expanded(
+                  child: Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: ui
                         .style(ui.settingsRowTitle, color: c.onSurface)
                         .copyWith(
                           fontWeight: selected ? KTypeTokens.medium : null,
                         ),
                   ),
-                  if (subtitle case final text? when text.isNotEmpty)
-                    Text(
-                      text,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: ui.style(
-                        ui.type.caption,
-                        color: c.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
+                ),
+                if (selected)
+                  GlyphIcon(Glyph.check, size: KIconSize.sm, color: c.primary)
+                else if (showChevron)
+                  GlyphIcon(
+                    Glyph.chevronRight,
+                    size: KIconSize.sm,
+                    color: c.onSurfaceVariant,
+                  ),
+              ],
             ),
-            if (selected)
-              GlyphIcon(Glyph.check, size: KIconSize.sm, color: c.primary),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _existingRow(KUi ui, AppLocalizations l10n) {
+  Widget _chosenKeyFileBar(
+    AppLocalizations l10n,
+    KUi ui, {
+    required String fileName,
+    required String tooltip,
+  }) {
     final c = ui.colors;
-    final selected = mode == CreateKeyFileModeView.existing;
-    final hasFile = selected && existingFileName != null;
-    final subtitle = hasFile
-        ? (existingFileDirectory != null && existingFileDirectory!.isNotEmpty
-              ? '$existingFileName · $existingFileDirectory'
-              : existingFileName!)
-        : null;
-    final mainAction = KListAction(
-      key: const Key('create-key-mode-existing'),
-      label: l10n.createKeyModeExisting,
-      cornerRadius: 0,
-      onPressed: busy ? null : onPickExistingKeyFile,
-      child: Padding(
-        padding: hasFile
-            ? EdgeInsetsDirectional.fromSTEB(
-                ui.settingsRowPadding.horizontal / 2,
-                ui.settingsRowPadding.vertical / 2,
-                KSpace.xs,
-                ui.settingsRowPadding.vertical / 2,
-              )
-            : ui.settingsRowPadding,
-        child: Row(
-          spacing: KSpace.md,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l10n.createKeyModeExisting,
-                    style: ui
-                        .style(ui.settingsRowTitle, color: c.onSurface)
-                        .copyWith(
-                          fontWeight: selected ? KTypeTokens.medium : null,
-                        ),
-                  ),
-                  if (subtitle case final text?)
-                    Text(
-                      text,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ui.style(
-                        ui.type.caption,
-                        color: c.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (!hasFile)
+    final radius = ui.liquid ? KRadius.liquidField : KRadius.control;
+    final fill = ui.liquid
+        ? Color.lerp(c.container, c.surface, ui.liquidTone.input)!
+        : c.container;
+    return DecoratedBox(
+      key: const Key('create-chosen-key-file'),
+      decoration: kCornerDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(radius),
+        side: BorderSide(color: c.outline, width: KStroke.border),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: ui.fieldExtent),
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            ui.metrics.fieldPadH,
+            KSpace.xs,
+            KSpace.xs,
+            KSpace.xs,
+          ),
+          child: Row(
+            spacing: KSpace.sm,
+            children: [
               GlyphIcon(
-                Glyph.chevronRight,
+                Glyph.keyFile,
                 size: KIconSize.sm,
                 color: c.onSurfaceVariant,
               ),
-          ],
+              Expanded(
+                child: KTooltip(
+                  message: tooltip,
+                  child: Text(
+                    fileName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ui.style(ui.type.body, color: c.onSurface),
+                  ),
+                ),
+              ),
+              KButton(
+                l10n.commonChange,
+                key: const Key('create-pick-existing-key-file'),
+                kind: KButtonKind.neutral,
+                layout: KButtonLayout.compact,
+                capsule: true,
+                onPressed: busy ? null : onPickExistingKeyFile,
+              ),
+            ],
+          ),
         ),
       ),
-    );
-    if (!hasFile) return mainAction;
-    return Row(
-      children: [
-        Expanded(child: mainAction),
-        KButton(
-          l10n.credentialsPolicyReplaceExisting,
-          key: const Key('create-pick-existing-key-file'),
-          kind: KButtonKind.neutral,
-          layout: KButtonLayout.compact,
-          capsule: true,
-          onPressed: busy ? null : onPickExistingKeyFile,
-        ),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(
-            start: KSpace.xs,
-            end: KSpace.md,
-          ),
-          child: GlyphIcon(Glyph.check, size: KIconSize.sm, color: c.primary),
-        ),
-      ],
     );
   }
 
@@ -440,39 +429,59 @@ class CreateKeyFileStep extends StatelessWidget {
         AppLocalizations.of(context) ??
         lookupAppLocalizations(const Locale('en'));
     final ui = KUi.of(context);
+    final hasFile =
+        mode == CreateKeyFileModeView.existing && existingFileName != null;
+    final dir = existingFileDirectory;
+    final existingTooltip = hasFile
+        ? ((dir != null && dir.isNotEmpty)
+              ? '$existingFileName · $dir'
+              : existingFileName!)
+        : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: KSpace.md,
       children: [
-        SettingsRows(
-          radius: ui.liquid ? KRadius.liquidCard : KRadius.row,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: KSpace.sm,
           children: [
-            _optionRow(
+            _optionCard(
               ui,
               key: const Key('create-key-mode-none'),
-              value: CreateKeyFileModeView.none,
               title: l10n.createKeyModeNone,
+              selected: mode == CreateKeyFileModeView.none,
+              onPressed: busy
+                  ? null
+                  : () => onModeChanged(CreateKeyFileModeView.none),
             ),
-            _optionRow(
+            _optionCard(
               ui,
               key: const Key('create-key-mode-generate'),
-              value: CreateKeyFileModeView.generate,
               title: l10n.createKeyModeGenerate,
-              subtitle: l10n.createKeyModeGenerateSubtitleLocal(
-                pendingKeyFileName,
-              ),
+              selected: mode == CreateKeyFileModeView.generate,
+              onPressed: busy
+                  ? null
+                  : () => onModeChanged(CreateKeyFileModeView.generate),
             ),
-            _existingRow(ui, l10n),
+            _optionCard(
+              ui,
+              key: const Key('create-key-mode-existing'),
+              title: l10n.createKeyModeExisting,
+              selected: hasFile,
+              showChevron: !hasFile,
+              onPressed: busy ? null : onPickExistingKeyFile,
+            ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: KSpace.md),
-          child: Text(
-            l10n.createKeyLocalOnlyNote,
-            style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
+        if (hasFile)
+          _chosenKeyFileBar(
+            l10n,
+            ui,
+            fileName: existingFileName!,
+            tooltip: existingTooltip!,
           ),
-        ),
         if (existingKeyError case final error?)
           KNotice(tone: KNoticeTone.error, body: error),
         if (showPrimaryButton) ...[

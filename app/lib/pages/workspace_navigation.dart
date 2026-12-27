@@ -191,7 +191,12 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
     gap: railGap,
   );
 
-  Widget _buildGroupItem(KUi ui, NavGroupItem item, bool pointerRail) {
+  Widget _buildGroupItem(
+    KUi ui,
+    NavGroupItem item,
+    bool pointerRail, {
+    bool? showDisclosureSlot,
+  }) {
     final c = ui.colors;
     final (fill, ink, solid) = switch (item.colorSlot) {
       0 => (c.blueC, c.onBlueC, c.blue),
@@ -204,7 +209,8 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
       kind: ScopeKindView.group,
       value: item.group.id,
     );
-    final tree = !widget.model.rail && !widget.model.drawer;
+    final tree =
+        showDisclosureSlot ?? (!widget.model.rail && !widget.model.drawer);
     return _buildScopeRow(
       key: Key('group-${item.group.id}'),
       scope: scope,
@@ -402,112 +408,78 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
   Widget _buildGroupsHeader(
     AppLocalizations l,
     KUi ui,
-    String rootGroupId,
     int count,
+    String rootGroupId,
   ) {
     final c = ui.colors;
     final drawer = widget.model.drawer;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(
-        start: KSpace.xs,
-        bottom: KSpace.xs,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: count == 0
-                ? ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: drawer
-                          ? KControlMetrics.touch.target
-                          : KControlMetrics.pointer.target,
-                    ),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        l.commonGroups,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ui.style(
-                          KTypeTokens.settingsSection,
-                          color: c.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  )
-                : Semantics(
-                    button: true,
-                    label: _groupsExpanded
-                        ? l.navCollapseGroups
-                        : l.navExpandGroups,
-                    onTap: _toggleGroupsSection,
-                    excludeSemantics: true,
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
-                        key: const Key('workspace-groups-toggle'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _toggleGroupsSection,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: drawer
-                                ? KControlMetrics.touch.target
-                                : KControlMetrics.pointer.target,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: KSpace.xs,
-                            children: [
-                              RotatedBox(
-                                quarterTurns: _groupsExpanded ? 0 : 3,
-                                child: GlyphIcon(
-                                  Glyph.chevron,
-                                  size: KIconSize.sm,
-                                  color: c.onSurfaceVariant,
-                                ),
-                              ),
-                              Flexible(
-                                child: Text(
-                                  l.commonGroups,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: ui.style(
-                                    KTypeTokens.settingsSection,
-                                    color: c.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                '$count',
-                                style: ui
-                                    .style(
-                                      ui.type.caption,
-                                      color: c.onSurfaceVariant,
-                                    )
-                                    .copyWith(
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+    final minHeight = drawer
+        ? KControlMetrics.touch.target
+        : KControlMetrics.pointer.target;
+    final headingStyle = ui
+        .style(ui.type.control, color: c.onSurfaceVariant)
+        .copyWith(fontWeight: KTypeTokens.semibold);
+    final addAction = widget.model.canWrite
+        ? KIconAction(
+            key: const Key('workspace-new-group'),
+            glyph: Glyph.plus,
+            label: l.navNewGroup,
+            onPressed: () => _openCreateGroup(l, rootGroupId),
+          )
+        : null;
+    final heading = count == 0
+        ? Padding(
+            padding: const EdgeInsetsDirectional.only(start: KSpace.sm),
+            child: Text(
+              l.commonGroups,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: headingStyle,
+            ),
+          )
+        : KListAction(
+            key: const Key('workspace-groups-toggle'),
+            label: _groupsExpanded ? l.navCollapseGroups : l.navExpandGroups,
+            cornerRadius: KRadius.chip,
+            minHeight: minHeight,
+            onPressed: _toggleGroupsSection,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: KSpace.sm),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: KSpace.xs,
+                children: [
+                  Flexible(
+                    child: Text(
+                      l.commonGroups,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: headingStyle,
                     ),
                   ),
-          ),
-          if (widget.model.canWrite)
-            KIconAction(
-              key: const Key('workspace-new-group'),
-              style: drawer
-                  ? KIconActionStyle.liquidToolbar
-                  : KIconActionStyle.standard,
-              glyph: Glyph.plus,
-              label: l.navNewGroup,
-              onPressed: () => _openCreateGroup(l, rootGroupId),
+                  RotatedBox(
+                    quarterTurns: _groupsExpanded ? 0 : 3,
+                    child: GlyphIcon(
+                      Glyph.chevron,
+                      size: KIconSize.sm,
+                      color: c.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
-        ],
+          );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: KSpace.xs),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minHeight),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(child: heading),
+            ?addAction,
+          ],
+        ),
       ),
     );
   }
@@ -530,6 +502,8 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
             expandVersion: _expandVersion,
           )
         : const <NavGroupItem>[];
+    final hasNestedGroups =
+        !drawer && groups.any((item) => item.hasChildren || item.depth > 0);
     final treeRecycle = !drawer && model.recycleGroups.isNotEmpty;
     final recycleChildren = treeRecycle
         ? flattenRecycleGroups(
@@ -617,8 +591,14 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         ),
         if (hasGroups) ...[
           const SizedBox(height: KSpace.md),
-          _buildGroupsHeader(l, ui, root.id, root.children.length),
-          for (final item in groups) _buildGroupItem(ui, item, false),
+          _buildGroupsHeader(l, ui, root.children.length, root.id),
+          for (final item in groups)
+            _buildGroupItem(
+              ui,
+              item,
+              false,
+              showDisclosureSlot: hasNestedGroups,
+            ),
         ],
         Divider(
           color: dividerColor,

@@ -647,6 +647,8 @@ class AppShellState extends State<AppShell> with WidgetsBindingObserver {
         host: widget.host,
         busy: _coordinator.creatingBusy,
         error: _coordinator.createError,
+        errorCode: _coordinator.createErrorCode,
+        errorSeq: _coordinator.createErrorSeq,
         remoteConnections: _coordinator.connections,
         initialDestination: _coordinator.createInitialDestination,
         onPickRemoteFolder: _pickRemoteCreateFolder,

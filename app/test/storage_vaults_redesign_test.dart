@@ -10,7 +10,7 @@ import 'package:keeva/src/rust/api/access.dart';
 import 'package:keeva/src/rust/api/remote.dart';
 import 'package:keeva/src/rust/api/session.dart' show CreateVaultOutcomeView;
 import 'package:keeva/src/rust/api/session_views.dart'
-    show CreateKeyFilePickOutcomeView;
+    show CreateKeyFilePickOutcomeView, OpenErrorView;
 import 'package:keeva/src/rust/api/vault.dart';
 import 'package:keeva/src/rust/api/workspace.dart';
 import 'package:keeva/src/rust/api/workspace_draft.dart';
@@ -215,7 +215,7 @@ void main() {
     expect(find.text('不可用'), findsOneWidget);
     expect(
       find.byKey(const Key('settings-vault-source-v-local')),
-      findsNothing,
+      findsOneWidget,
     );
     expect(
       find.byKey(const Key('settings-vault-source-v-cloud')),
@@ -377,8 +377,13 @@ void main() {
 
     await tester.tap(find.byKey(const Key('create-key-mode-generate')));
     await tester.pumpAndSettle();
-    expect(find.text('创建时保存 测试主库.keyx'), findsOneWidget);
+    expect(find.text('测试主库.keyx'), findsNothing);
+    expect(find.text('新建的密钥文件仅保存在本机。'), findsNothing);
+    await tester.tap(find.byKey(const Key('create-key-local-only-tip')));
+    await tester.pumpAndSettle();
     expect(find.text('新建的密钥文件仅保存在本机。'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('create-key-local-only-tip')));
+    await tester.pumpAndSettle();
     expect(
       tester.widget<KButton>(find.byKey(const Key('create-submit'))).onPressed,
       isNotNull,
@@ -387,27 +392,37 @@ void main() {
     // Cancelling existing key pick preserves the previous mode (generate).
     await tester.tap(find.byKey(const Key('create-key-mode-existing')));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('create-pick-existing-key-file')),
-      findsNothing,
-    );
+    expect(find.byKey(const Key('create-chosen-key-file')), findsNothing);
+    expect(find.text('existing.keyx'), findsNothing);
     expect(
       tester.widget<KButton>(find.byKey(const Key('create-submit'))).onPressed,
       isNotNull,
     );
 
-    // Picking an existing key switches inline to existing mode with a change action.
+    // Picking an existing key shows a separate chosen key-file bar below the 3 cards.
     nextKeyPick = const CreateKeyFilePickOutcomeView.picked(
       displayName: 'existing.keyx',
       directory: '/synthetic/Keys',
     );
     await tester.tap(find.byKey(const Key('create-key-mode-existing')));
     await tester.pumpAndSettle();
-    expect(find.text('existing.keyx · /synthetic/Keys'), findsOneWidget);
+    expect(find.byKey(const Key('create-chosen-key-file')), findsOneWidget);
     expect(
       find.byKey(const Key('create-pick-existing-key-file')),
       findsOneWidget,
     );
+    expect(find.text('existing.keyx'), findsOneWidget);
+    final noneH = tester
+        .getSize(find.byKey(const Key('create-key-mode-none')))
+        .height;
+    final genH = tester
+        .getSize(find.byKey(const Key('create-key-mode-generate')))
+        .height;
+    final existH = tester
+        .getSize(find.byKey(const Key('create-key-mode-existing')))
+        .height;
+    expect(genH, noneH);
+    expect(existH, noneH);
     expect(
       tester.widget<KButton>(find.byKey(const Key('create-submit'))).onPressed,
       isNotNull,
@@ -561,14 +576,28 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('workspace-vault-switcher')), findsNothing);
-    expect(find.byKey(const Key('workspace-vault-source')), findsNothing);
+    expect(find.byKey(const Key('workspace-vault-source')), findsOneWidget);
 
+    String? selectedVaultId;
     await tester.pumpWidget(
       wrap(
         Workspace(
           host: host,
           target: vCloud,
           recent: [vLocal, vCloud],
+          accessActions: const [
+            AccessAction(
+              kind: AccessIntentKind.selectRecent,
+              id: 'v1',
+              enabled: true,
+            ),
+            AccessAction(
+              kind: AccessIntentKind.selectRecent,
+              id: 'v2',
+              enabled: false,
+            ),
+          ],
+          onSelectVault: (id) => selectedVaultId = id,
           onLock: () {},
         ),
         size: const Size(1280, 800),
@@ -577,6 +606,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('workspace-vault-switcher')), findsOneWidget);
     expect(find.byKey(const Key('workspace-vault-source')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('workspace-vault-switcher')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('info-v1')), findsNothing);
+    expect(find.byKey(const Key('info-v2')), findsNothing);
+    await tester.tap(find.byKey(const Key('recent-v1')));
+    await tester.pumpAndSettle();
+    expect(selectedVaultId, 'v1');
   });
 
   testWidgets('当前密码库常规页不再重复展示位置与移动入口', (tester) async {
@@ -680,7 +717,9 @@ void main() {
     expect(requested, '/dav/sync%20place');
   });
 
-  testWidgets('CreateVaultForm 浮层错误条可关闭且不引起主表单跳动', (tester) async {
+  testWidgets('CreateVaultForm 通用错误使用 Toast，重名错误返回第二步并在名称框行内提示', (
+    tester,
+  ) async {
     tester.view
       ..devicePixelRatio = 1
       ..physicalSize = const Size(1100, 760);
@@ -705,19 +744,47 @@ void main() {
         CreateVaultForm(
           host: host,
           error: '创建失败，请检查权限',
+          errorCode: OpenErrorView.permissionDenied,
+          errorSeq: 1,
           remoteConnections: const [],
           onCancel: () {},
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('create-floating-error')), findsOneWidget);
+    expect(find.byKey(const Key('create-floating-error')), findsNothing);
+    expect(find.byType(KStatusToast), findsOneWidget);
+    expect(find.text('创建失败，请检查权限'), findsOneWidget);
     expect(
       tester.getTopLeft(find.byKey(const Key('create-dest-local'))).dy,
       beforeTop,
     );
-    await tester.tap(find.byKey(const Key('create-error-dismiss')));
+
+    await tester.tap(find.byKey(const Key('create-dest-local')));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('create-name')), '重复库');
+    await tester.enterText(find.byKey(const Key('create-password')), 'pw-123');
+    await tester.enterText(find.byKey(const Key('create-confirm')), 'pw-123');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create-step2-next')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('create-key-mode-none')), findsOneWidget);
+
+    await tester.pumpWidget(
+      wrap(
+        CreateVaultForm(
+          host: host,
+          error: '文件已存在，请更换文件名',
+          errorCode: OpenErrorView.alreadyExists,
+          errorSeq: 2,
+          remoteConnections: const [],
+          onCancel: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('create-name')), findsOneWidget);
+    expect(find.text('该位置已存在同名密码库，请修改名称或更换保存位置'), findsOneWidget);
     expect(find.byKey(const Key('create-floating-error')), findsNothing);
   });
 

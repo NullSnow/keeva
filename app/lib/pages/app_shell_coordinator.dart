@@ -27,6 +27,8 @@ class AppShellCoordinator extends ChangeNotifier {
   bool _creating = false;
   bool _creatingBusy = false;
   String? _createError;
+  OpenErrorView? _createErrorCode;
+  int _createErrorSeq = 0;
   RemoteFolderPick? _createInitialDestination;
   bool _generatorOpen = false;
   bool _remoteTaskOpen = false;
@@ -40,6 +42,8 @@ class AppShellCoordinator extends ChangeNotifier {
   bool get creating => _creating;
   bool get creatingBusy => _creatingBusy;
   String? get createError => _createError;
+  OpenErrorView? get createErrorCode => _createErrorCode;
+  int get createErrorSeq => _createErrorSeq;
   RemoteFolderPick? get createInitialDestination => _createInitialDestination;
   bool get generatorOpen => _generatorOpen;
   bool get remoteTaskOpen => _remoteTaskOpen;
@@ -52,6 +56,7 @@ class AppShellCoordinator extends ChangeNotifier {
     _creating = false;
     _creatingBusy = false;
     _createError = null;
+    _createErrorCode = null;
     _createInitialDestination = null;
     _generatorOpen = false;
     _unlockFormKey = UniqueKey();
@@ -72,6 +77,7 @@ class AppShellCoordinator extends ChangeNotifier {
   void openCreate({RemoteFolderPick? initialDestination}) {
     _creating = true;
     _createError = null;
+    _createErrorCode = null;
     _createInitialDestination = initialDestination;
     _unlockFormKey = UniqueKey();
     _notify();
@@ -80,6 +86,7 @@ class AppShellCoordinator extends ChangeNotifier {
   void cancelCreate() {
     _creating = false;
     _createError = null;
+    _createErrorCode = null;
     _createInitialDestination = null;
     _notify();
   }
@@ -87,6 +94,7 @@ class AppShellCoordinator extends ChangeNotifier {
   void prepareOpenVault() {
     _creating = false;
     _createError = null;
+    _createErrorCode = null;
     _createInitialDestination = null;
     _unlockFormKey = UniqueKey();
     _notify();
@@ -116,6 +124,7 @@ class AppShellCoordinator extends ChangeNotifier {
     if (createAt != null) {
       _creating = true;
       _createError = null;
+      _createErrorCode = null;
       _createInitialDestination = createAt;
       _unlockFormKey = UniqueKey();
     }
@@ -131,6 +140,7 @@ class AppShellCoordinator extends ChangeNotifier {
   void beginCreating() {
     _creatingBusy = true;
     _createError = null;
+    _createErrorCode = null;
     _notify();
   }
 
@@ -144,6 +154,7 @@ class AppShellCoordinator extends ChangeNotifier {
     _creating = false;
     _creatingBusy = false;
     _createError = null;
+    _createErrorCode = null;
     _createInitialDestination = null;
     _access = _readAccess();
     _connections = _readConnections();
@@ -157,6 +168,8 @@ class AppShellCoordinator extends ChangeNotifier {
     _creatingBusy = false;
     if (_creating) {
       _createError = createFailureText(error, keyFile);
+      _createErrorCode = error;
+      _createErrorSeq++;
     }
     _notify();
   }

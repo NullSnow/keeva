@@ -945,6 +945,37 @@ fn same_target_selection_does_not_interrupt_its_pending_password_request() {
 }
 
 #[test]
+fn unlocked_allows_switching_to_other_recent_vault_but_not_current() {
+    let f = Fixture::new();
+    f.vault("a", PASSWORD);
+    f.vault("b", PASSWORD);
+    let c = f.start();
+    let id_a = f.open(&c, "a", "a", "a");
+    let id_b = f.open(&c, "b", "b", "b");
+    c.submit_access_at(AccessIntent::SelectRecent(id_a.clone()), 0);
+    let pending = f.unlock(&c, &id_a, PASSWORD);
+    f.read(&c, pending, "a", "a");
+    assert_eq!(c.access_view().phase, AccessPhase::Unlocked);
+    assert_eq!(c.access_view().target.unwrap().id, id_a);
+
+    let view = c.access_view();
+    let can_select = |id: &str| {
+        view.actions
+            .iter()
+            .find(|a| a.kind == AccessActionKind::SelectRecent && a.id.as_deref() == Some(id))
+            .map(|a| a.enabled)
+            .unwrap_or(false)
+    };
+    assert!(!can_select(&id_a));
+    assert!(can_select(&id_b));
+
+    c.submit_access_at(AccessIntent::SelectRecent(id_b.clone()), 0);
+    let after = c.access_view();
+    assert_eq!(after.phase, AccessPhase::Locked);
+    assert_eq!(after.target.unwrap().id, id_b);
+}
+
+#[test]
 fn history_written_after_registry_damage_cannot_authorize_cleanup_after_restart() {
     let f = Fixture::new();
     let dir = f.dir.join("state");
