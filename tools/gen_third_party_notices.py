@@ -123,11 +123,19 @@ def _detect_license_from_file(manifest_path: str, license_file: str | None) -> s
 
 def collect_rust_runtime_notices(repo_root: Path) -> list[dict[str, str]]:
     """Collect third-party normal runtime dependencies of Rust app targets."""
-    raw = subprocess.check_output(
-        ['cargo', 'metadata', '--format-version', '1', '--locked', '--offline'],
-        cwd=repo_root,
-        text=True,
-    )
+    try:
+        raw = subprocess.check_output(
+            ['cargo', 'metadata', '--format-version', '1', '--locked', '--offline'],
+            cwd=repo_root,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+    except subprocess.CalledProcessError:
+        raw = subprocess.check_output(
+            ['cargo', 'metadata', '--format-version', '1', '--locked'],
+            cwd=repo_root,
+            text=True,
+        )
     meta = json.loads(raw)
     pkgs = {p['id']: p for p in meta['packages']}
     nodes = {n['id']: n for n in meta['resolve']['nodes']}
@@ -214,6 +222,25 @@ def _find_dart(explicit: str | None) -> str | None:
     return None
 
 
+def _find_flutter(dart_bin: str | None) -> str | None:
+    if dart_bin:
+        dart_path = Path(dart_bin)
+        for name in ('flutter', 'flutter.bat'):
+            candidate = dart_path.with_name(name)
+            if candidate.is_file():
+                return str(candidate)
+    found = shutil.which('flutter')
+    if found:
+        return found
+    flutter_ver_file = ROOT / '.flutter-version'
+    if flutter_ver_file.is_file():
+        ver = flutter_ver_file.read_text(encoding='utf-8').strip()
+        candidate = Path.home() / f'.fenv/versions/{ver}/bin/flutter'
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
 def collect_excluded_dev_dart_packages(
     repo_root: Path,
     *,
@@ -223,6 +250,15 @@ def collect_excluded_dev_dart_packages(
     app_dir = repo_root / 'app'
     pubspec_text = (app_dir / 'pubspec.yaml').read_text(encoding='utf-8')
     direct_runtime = _parse_direct_runtime_dart_deps(pubspec_text)
+    if not (app_dir / '.dart_tool' / 'package_config.json').is_file():
+        flutter_bin = _find_flutter(dart_bin)
+        if flutter_bin:
+            subprocess.run(
+                [flutter_bin, 'pub', 'get'],
+                cwd=app_dir,
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
     raw = subprocess.check_output(
         [dart_bin, 'pub', 'deps', '--json'],
         cwd=app_dir,

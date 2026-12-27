@@ -1,6 +1,7 @@
 """Tests for multi-browser extension builder (Chrome, Edge, Firefox) and Firefox native host manifest."""
 import json
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -22,6 +23,23 @@ from installer.spec import load_spec
 
 
 class ExtensionsBuildTest(unittest.TestCase):
+    def _copy_extension(
+        self,
+        root: Path,
+        *,
+        wasm_bytes: bytes = b'\x00asm\x01\x00\x00\x00',
+    ) -> Path:
+        dst = root / 'extensions' / 'chrome'
+        shutil.copytree(
+            REPO_ROOT / 'extensions' / 'chrome',
+            dst,
+            ignore=shutil.ignore_patterns('target'),
+        )
+        wasm = dst / 'crypto' / 'noise.wasm'
+        wasm.parent.mkdir(parents=True, exist_ok=True)
+        wasm.write_bytes(wasm_bytes)
+        return dst
+
     def test_transform_manifest_edge_and_firefox_contracts(self):
         base = json.loads((REPO_ROOT / 'extensions/chrome/manifest.json').read_text(encoding='utf-8'))
 
@@ -45,9 +63,11 @@ class ExtensionsBuildTest(unittest.TestCase):
 
     def test_build_target_produces_unpacked_dirs_and_archives_for_edge_and_firefox(self):
         with tempfile.TemporaryDirectory() as tmp:
-            dist = Path(tmp)
+            tmp_path = Path(tmp)
+            ext_dir = self._copy_extension(tmp_path)
+            dist = tmp_path / 'dist'
             edge_dir, edge_zip = build_target(
-                REPO_ROOT / 'extensions/chrome',
+                ext_dir,
                 dist,
                 'edge',
                 skip_build=True,
@@ -68,7 +88,7 @@ class ExtensionsBuildTest(unittest.TestCase):
                 self.assertIn('_locales/zh_CN/messages.json', names)
 
             ff_dir, ff_xpi = build_target(
-                REPO_ROOT / 'extensions/chrome',
+                ext_dir,
                 dist,
                 'firefox',
                 skip_build=True,
