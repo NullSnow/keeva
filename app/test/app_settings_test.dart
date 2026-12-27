@@ -173,6 +173,11 @@ class _FakeApi implements RustLibApi {
   }
 
   @override
+  Future<bool> crateApiUpdateOpenAboutLink({
+    required AboutLinkView link,
+  }) async => true;
+
+  @override
   String crateApiWorkspaceSaveFormatHistorySizeMib({
     required PlatformInt64 bytes,
   }) => bytes.toInt() <= 0 ? '' : '${bytes.toInt() ~/ (1024 * 1024)}';

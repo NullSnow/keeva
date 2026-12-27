@@ -7945,6 +7945,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The new entry has been saved to the current vault and can be viewed in entry details'**
   String get webCredentialCompletedSavedBody;
+
+  /// No description provided for @aboutOpenSourceLicenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source licenses'**
+  String get aboutOpenSourceLicenseTitle;
+
+  /// No description provided for @aboutPrivacyPolicyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get aboutPrivacyPolicyTitle;
+
+  /// No description provided for @aboutOpenLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link'**
+  String get aboutOpenLinkFailed;
+
+  /// No description provided for @aboutLicenseDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source licenses'**
+  String get aboutLicenseDialogTitle;
+
+  /// No description provided for @aboutLicenseAppSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeva is licensed under the Apache License, Version 2.0. Third-party software and assets retain their respective licenses.'**
+  String get aboutLicenseAppSummary;
+
+  /// No description provided for @aboutLicenseViewFull.
+  ///
+  /// In en, this message translates to:
+  /// **'View full license'**
+  String get aboutLicenseViewFull;
+
+  /// No description provided for @aboutLicenseThirdPartyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Third-party packages'**
+  String get aboutLicenseThirdPartyTitle;
+
+  /// No description provided for @aboutLicenseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 license} other{{count} licenses}}'**
+  String aboutLicenseCount(int count);
+
+  /// No description provided for @aboutLicenseEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No third-party license notices found.'**
+  String get aboutLicenseEmpty;
 }
 
 class _AppLocalizationsDelegate

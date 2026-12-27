@@ -52,6 +52,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AboutLinkView dco_decode_about_link_view(dynamic raw);
+
+  @protected
   AccessAction dco_decode_access_action(dynamic raw);
 
   @protected
@@ -1361,6 +1364,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  AboutLinkView sse_decode_about_link_view(SseDeserializer deserializer);
 
   @protected
   AccessAction sse_decode_access_action(SseDeserializer deserializer);
@@ -3046,6 +3052,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_about_link_view(AboutLinkView self, SseSerializer serializer);
 
   @protected
   void sse_encode_access_action(AccessAction self, SseSerializer serializer);

@@ -116,6 +116,7 @@ List<String>? platformFontFallback(TargetPlatform platform) =>
 
 /// 登记随包字体许可，供关于/许可页显示。启动时调用一次。
 void registerFontLicenses() => LicenseRegistry.addLicense(() async* {
+  if (defaultTargetPlatform == TargetPlatform.macOS) return;
   for (final path in const [
     'assets/fonts/misans_10k/LICENSE.txt',
     'assets/fonts/misans_latin/LICENSE.txt',

@@ -1,17 +1,16 @@
-//! Authenticode-safe PE overlay archive (`KVINST01`) shared with `tools/windows/payload.py`.
+//! Authenticode-safe PE overlay archive (`KVINST02`) shared with `tools/windows/payload.py`.
 
 use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
 
-use flate2::Compression;
-use flate2::read::GzDecoder;
-use flate2::write::GzEncoder;
+use ruzstd::decoding::StreamingDecoder;
+use ruzstd::encoding::{CompressionLevel, compress_to_vec};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub const PAYLOAD_MAGIC: &[u8; 8] = b"KVINST01";
+pub const PAYLOAD_MAGIC: &[u8; 8] = b"KVINST02";
 pub const FOOTER_LEN: usize = 8 + 8 + 32 + 8; // offset + len + sha256 + magic
 const MAX_MANIFEST_BYTES: usize = 4 * 1024 * 1024;
 const MAX_SINGLE_FILE_BYTES: u64 = 512 * 1024 * 1024;
@@ -154,7 +153,7 @@ fn pe_security_table_offset(exe_bytes: &[u8]) -> Option<usize> {
     Some(cert_offset)
 }
 
-fn read_verified_gzip_slice(exe_bytes: &[u8]) -> Result<&[u8], PayloadError> {
+fn read_verified_payload_slice(exe_bytes: &[u8]) -> Result<&[u8], PayloadError> {
     let end = find_overlay_end(exe_bytes)?;
     let footer = &exe_bytes[end - FOOTER_LEN..end];
     let payload_offset = u64::from_le_bytes(footer[0..8].try_into().unwrap()) as usize;
@@ -166,12 +165,12 @@ fn read_verified_gzip_slice(exe_bytes: &[u8]) -> Result<&[u8], PayloadError> {
     if payload_end != end - FOOTER_LEN || payload_end > exe_bytes.len() {
         return Err(PayloadError::CorruptHeader);
     }
-    let gz_slice = &exe_bytes[payload_offset..payload_end];
-    let actual_sha = Sha256::digest(gz_slice);
+    let payload_slice = &exe_bytes[payload_offset..payload_end];
+    let actual_sha = Sha256::digest(payload_slice);
     if actual_sha.as_slice() != expected_sha {
         return Err(PayloadError::ChecksumMismatch);
     }
-    Ok(gz_slice)
+    Ok(payload_slice)
 }
 
 fn read_exact_u32(reader: &mut impl Read) -> Result<u32, PayloadError> {
@@ -181,8 +180,8 @@ fn read_exact_u32(reader: &mut impl Read) -> Result<u32, PayloadError> {
 }
 
 pub fn read_embedded_manifest(exe_bytes: &[u8]) -> Result<PayloadManifest, PayloadError> {
-    let gz = read_verified_gzip_slice(exe_bytes)?;
-    let mut decoder = GzDecoder::new(gz);
+    let compressed = read_verified_payload_slice(exe_bytes)?;
+    let mut decoder = StreamingDecoder::new(compressed).map_err(|_| PayloadError::CorruptHeader)?;
     let manifest_len = read_exact_u32(&mut decoder)? as usize;
     if manifest_len == 0 || manifest_len > MAX_MANIFEST_BYTES {
         return Err(PayloadError::CorruptHeader);
@@ -213,8 +212,8 @@ pub fn extract_embedded_payload<F>(
 where
     F: FnMut(usize, usize, &str),
 {
-    let gz = read_verified_gzip_slice(exe_bytes)?;
-    let mut decoder = GzDecoder::new(gz);
+    let compressed = read_verified_payload_slice(exe_bytes)?;
+    let mut decoder = StreamingDecoder::new(compressed).map_err(|_| PayloadError::CorruptHeader)?;
     let manifest_len = read_exact_u32(&mut decoder)? as usize;
     if manifest_len == 0 || manifest_len > MAX_MANIFEST_BYTES {
         return Err(PayloadError::CorruptHeader);
@@ -272,23 +271,25 @@ pub fn pack_payload_onto_stub(
         files: entries,
     };
     let manifest_json = serde_json::to_vec(&manifest).map_err(|_| PayloadError::CorruptHeader)?;
-    let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
-    encoder.write_all(&(manifest_json.len() as u32).to_le_bytes())?;
-    encoder.write_all(&manifest_json)?;
+    let mut raw = Vec::with_capacity(
+        4 + manifest_json.len() + files.iter().map(|(_, d)| d.len()).sum::<usize>(),
+    );
+    raw.extend_from_slice(&(manifest_json.len() as u32).to_le_bytes());
+    raw.extend_from_slice(&manifest_json);
     for &(_, data) in files {
-        encoder.write_all(data)?;
+        raw.extend_from_slice(data);
     }
-    let gz_bytes = encoder.finish()?;
-    let gz_sha = Sha256::digest(&gz_bytes);
+    let compressed_bytes = compress_to_vec(raw.as_slice(), CompressionLevel::Fastest);
+    let payload_sha = Sha256::digest(&compressed_bytes);
     let payload_offset = stub_bytes.len() as u64;
-    let payload_len = gz_bytes.len() as u64;
+    let payload_len = compressed_bytes.len() as u64;
 
-    let mut out = Vec::with_capacity(stub_bytes.len() + gz_bytes.len() + FOOTER_LEN);
+    let mut out = Vec::with_capacity(stub_bytes.len() + compressed_bytes.len() + FOOTER_LEN);
     out.extend_from_slice(stub_bytes);
-    out.extend_from_slice(&gz_bytes);
+    out.extend_from_slice(&compressed_bytes);
     out.extend_from_slice(&payload_offset.to_le_bytes());
     out.extend_from_slice(&payload_len.to_le_bytes());
-    out.extend_from_slice(&gz_sha);
+    out.extend_from_slice(&payload_sha);
     out.extend_from_slice(PAYLOAD_MAGIC);
     Ok(out)
 }
@@ -375,5 +376,46 @@ mod tests {
             ));
         }
         assert!(validate_relative_path("data/flutter_assets/AssetManifest.bin").is_ok());
+    }
+
+    #[test]
+    fn decodes_python_zstd_level19_payload() {
+        let script = r#"
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path('tools').resolve()))
+from windows.payload import pack_payload_onto_stub
+out = Path(sys.argv[1])
+stub = Path(sys.argv[2])
+blob = (b'Keeva-zstd-cross-lang-' * 4096)
+pack_payload_onto_stub(
+    stub, out,
+    app_name='Keeva', app_id='tech.taicheng.keeva',
+    version='1.1.2', build_number='5', arch='x64',
+    bundle_files=[('Keeva.exe', blob)],
+)
+"#;
+        let temp = tempfile::tempdir().unwrap();
+        let stub = temp.path().join("stub.exe");
+        let packed_path = temp.path().join("setup.exe");
+        fs::write(&stub, synthetic_pe32_plus_with_cert_dir(0, 0)).unwrap();
+        let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let python = if cfg!(windows) { "python" } else { "python3" };
+        let status = std::process::Command::new(python)
+            .args(["-B", "-c", script])
+            .arg(&packed_path)
+            .arg(&stub)
+            .current_dir(&repo_root)
+            .status()
+            .expect("invoke python zstd packer");
+        assert!(status.success(), "python zstd packer failed");
+        let packed = fs::read(&packed_path).unwrap();
+        let extract_dir = temp.path().join("out");
+        let manifest = extract_embedded_payload(&packed, &extract_dir, |_, _, _| {}).unwrap();
+        assert_eq!(manifest.version, "1.1.2");
+        assert_eq!(
+            fs::read(extract_dir.join("Keeva.exe")).unwrap(),
+            b"Keeva-zstd-cross-lang-".repeat(4096)
+        );
     }
 }

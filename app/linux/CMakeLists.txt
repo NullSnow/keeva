@@ -134,6 +134,26 @@ install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
 install(FILES "${KEEVA_FACADE_SO}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+  find_program(KEEVA_STRIP_TOOL NAMES llvm-strip strip)
+  if(KEEVA_STRIP_TOOL)
+    install(CODE "
+      execute_process(COMMAND \"${KEEVA_STRIP_TOOL}\" --strip-all \"\${CMAKE_INSTALL_PREFIX}/${BINARY_NAME}\" RESULT_VARIABLE _rc)
+      if(NOT _rc EQUAL 0)
+        message(FATAL_ERROR \"strip failed for ${BINARY_NAME}\")
+      endif()
+      execute_process(COMMAND \"${KEEVA_STRIP_TOOL}\" --strip-all \"\${CMAKE_INSTALL_PREFIX}/KeevaNativeMessagingHost\" RESULT_VARIABLE _rc)
+      if(NOT _rc EQUAL 0)
+        message(FATAL_ERROR \"strip failed for KeevaNativeMessagingHost\")
+      endif()
+      execute_process(COMMAND \"${KEEVA_STRIP_TOOL}\" --strip-unneeded \"\${CMAKE_INSTALL_PREFIX}/lib/libkeeva_facade.so\" RESULT_VARIABLE _rc)
+      if(NOT _rc EQUAL 0)
+        message(FATAL_ERROR \"strip failed for libkeeva_facade.so\")
+      endif()
+    " COMPONENT Runtime)
+  endif()
+endif()
+
 if(PLUGIN_BUNDLED_LIBRARIES)
   install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

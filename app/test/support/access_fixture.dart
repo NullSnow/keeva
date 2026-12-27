@@ -69,6 +69,11 @@ class AccessFixture with WorkspaceFixtureResponses implements RustLibApi {
   }
 
   @override
+  Future<bool> crateApiUpdateOpenAboutLink({
+    required AboutLinkView link,
+  }) async => true;
+
+  @override
   AutofillView crateApiAutofillAutofillView() => const AutofillView(
     enabled: false,
     listening: false,

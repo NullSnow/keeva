@@ -1,5 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show
+        LicenseEntryWithLineBreaks,
+        LicenseRegistry,
+        debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart' show EventChannel, MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keeva/host/effect_host.dart';
@@ -26,6 +31,8 @@ class _UpdateTestApi extends GeneratorFixture {
   int remindCalls = 0;
   int skipCalls = 0;
   final autoCheckCalls = <bool>[];
+  final aboutLinkCalls = <AboutLinkView>[];
+  bool openAboutLinkResult = true;
 
   UpdateStateView? nextAfterAction;
   VoidCallback? onInstall;
@@ -39,6 +46,8 @@ class _UpdateTestApi extends GeneratorFixture {
     remindCalls = 0;
     skipCalls = 0;
     autoCheckCalls.clear();
+    aboutLinkCalls.clear();
+    openAboutLinkResult = true;
     nextAfterAction = null;
     onInstall = null;
     pendingDownload = null;
@@ -132,6 +141,14 @@ class _UpdateTestApi extends GeneratorFixture {
     autoCheckUpdates = enabled;
     uiHub.bump(settings: true);
     return true;
+  }
+
+  @override
+  Future<bool> crateApiUpdateOpenAboutLink({
+    required AboutLinkView link,
+  }) async {
+    aboutLinkCalls.add(link);
+    return openAboutLinkResult;
   }
 }
 
@@ -1237,5 +1254,143 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('下载失败'), findsOneWidget);
     expect(find.text('检查失败'), findsNothing);
+  });
+
+  testWidgets('About page shows license and privacy rows in wide and compact', (
+    tester,
+  ) async {
+    final host = makeHost(tester);
+    for (final width in const [960.0, 390.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        wrap(
+          SingleChildScrollView(
+            child: AboutUpdateSettings(
+              key: ValueKey('about-$width'),
+              host: host,
+              autoCheckUpdates: true,
+              initialState: api.updateState,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('about-open-source-license')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('about-privacy-policy')), findsOneWidget);
+      expect(find.text('Apache-2.0'), findsOneWidget);
+    }
+  });
+
+  testWidgets('Privacy policy row opens link and toasts on failure', (
+    tester,
+  ) async {
+    final host = makeHost(tester);
+    await tester.pumpWidget(
+      wrap(
+        SingleChildScrollView(
+          child: AboutUpdateSettings(
+            host: host,
+            autoCheckUpdates: true,
+            initialState: api.updateState,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('about-privacy-policy')));
+    await tester.pumpAndSettle();
+    expect(api.aboutLinkCalls, [AboutLinkView.privacyPolicy]);
+
+    api.openAboutLinkResult = false;
+    await tester.tap(find.byKey(const Key('about-privacy-policy')));
+    await tester.pumpAndSettle();
+    expect(api.aboutLinkCalls, [
+      AboutLinkView.privacyPolicy,
+      AboutLinkView.privacyPolicy,
+    ]);
+    expect(find.text('无法打开链接'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Licenses dialog lists packages, shows detail, and opens source',
+    (tester) async {
+      LicenseRegistry.addLicense(() async* {
+        yield const LicenseEntryWithLineBreaks([
+          'keeva_synthetic_pkg',
+        ], 'Synthetic MIT License text for testing.');
+      });
+      final host = makeHost(tester);
+      await tester.pumpWidget(
+        wrap(
+          SingleChildScrollView(
+            child: AboutUpdateSettings(
+              host: host,
+              autoCheckUpdates: true,
+              initialState: api.updateState,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('about-open-source-license')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('about-license-view-source')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('about-license-view-source')));
+      await tester.pumpAndSettle();
+      expect(api.aboutLinkCalls, [AboutLinkView.openSourceLicense]);
+
+      final pkgFinder = find.byKey(
+        const ValueKey('about-license-pkg-keeva_synthetic_pkg'),
+      );
+      await tester.scrollUntilVisible(
+        pkgFinder,
+        200,
+        scrollable: find.descendant(
+          of: find.byType(KDialogShell),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.tap(pkgFinder);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Synthetic MIT License text for testing.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('about-licenses-back')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('about-license-view-source')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('about-licenses-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('about-license-view-source')), findsNothing);
+    },
+  );
+
+  test('registerFontLicenses skips font licenses on macOS', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    registerFontLicenses();
+    final packages = <String>{};
+    await for (final entry in LicenseRegistry.licenses) {
+      packages.addAll(entry.packages);
+    }
+    expect(packages.contains('MiSans Fonts'), isFalse);
+    expect(packages.contains('Geist Mono'), isFalse);
   });
 }

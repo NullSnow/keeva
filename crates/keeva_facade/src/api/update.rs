@@ -196,3 +196,42 @@ pub async fn set_auto_check_updates(enabled: bool) -> bool {
     }
     ok
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AboutLinkView {
+    OpenSourceLicense,
+    PrivacyPolicy,
+}
+
+fn about_link_url(link: AboutLinkView) -> &'static str {
+    match link {
+        AboutLinkView::OpenSourceLicense => {
+            "https://github.com/iamdennisme/keeva/blob/main/LICENSE"
+        }
+        AboutLinkView::PrivacyPolicy => "https://keeva.taicheng.tech/privacy",
+    }
+}
+
+pub async fn open_about_link(link: AboutLinkView) -> bool {
+    let url = about_link_url(link);
+    HostRuntime::global()
+        .map(|rt| rt.platform().open_url(url))
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn about_link_urls_point_to_expected_https_targets() {
+        assert_eq!(
+            about_link_url(AboutLinkView::OpenSourceLicense),
+            "https://github.com/iamdennisme/keeva/blob/main/LICENSE"
+        );
+        assert_eq!(
+            about_link_url(AboutLinkView::PrivacyPolicy),
+            "https://keeva.taicheng.tech/privacy"
+        );
+    }
+}

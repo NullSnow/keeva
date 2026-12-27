@@ -20,7 +20,7 @@ def require(condition: bool, message: str) -> None:
 
 
 def check_package(staging: Path, arch: str, output: Path | None = None) -> None:
-    """Validate preview manifest, packed KVINST01 overlay, and checksums."""
+    """Validate preview manifest, packed KVINST02 overlay, and checksums."""
     spec = load_spec()
     require(arch in spec.windows.arches, 'Unsupported Windows architecture')
     verify_manifest(staging / spec.windows.chrome_manifest_filename, spec, PREVIEW_HELPER)

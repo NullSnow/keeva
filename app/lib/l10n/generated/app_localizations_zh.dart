@@ -4248,4 +4248,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webCredentialCompletedSavedBody => '新条目已保存到当前密码库，可在条目详情中查看';
+
+  @override
+  String get aboutOpenSourceLicenseTitle => '开源许可';
+
+  @override
+  String get aboutPrivacyPolicyTitle => '隐私政策';
+
+  @override
+  String get aboutOpenLinkFailed => '无法打开链接';
+
+  @override
+  String get aboutLicenseDialogTitle => '开源许可';
+
+  @override
+  String get aboutLicenseAppSummary =>
+      'Keeva 基于 Apache License 2.0 协议开源，第三方组件与资源保留各自原有许可协议。';
+
+  @override
+  String get aboutLicenseViewFull => '查看完整协议';
+
+  @override
+  String get aboutLicenseThirdPartyTitle => '第三方组件';
+
+  @override
+  String aboutLicenseCount(int count) {
+    return '$count 份许可';
+  }
+
+  @override
+  String get aboutLicenseEmpty => '未找到第三方许可声明。';
 }

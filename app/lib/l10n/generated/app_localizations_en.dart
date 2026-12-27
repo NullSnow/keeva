@@ -4643,4 +4643,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webCredentialCompletedSavedBody =>
       'The new entry has been saved to the current vault and can be viewed in entry details';
+
+  @override
+  String get aboutOpenSourceLicenseTitle => 'Open source licenses';
+
+  @override
+  String get aboutPrivacyPolicyTitle => 'Privacy policy';
+
+  @override
+  String get aboutOpenLinkFailed => 'Could not open the link';
+
+  @override
+  String get aboutLicenseDialogTitle => 'Open source licenses';
+
+  @override
+  String get aboutLicenseAppSummary =>
+      'Keeva is licensed under the Apache License, Version 2.0. Third-party software and assets retain their respective licenses.';
+
+  @override
+  String get aboutLicenseViewFull => 'View full license';
+
+  @override
+  String get aboutLicenseThirdPartyTitle => 'Third-party packages';
+
+  @override
+  String aboutLicenseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count licenses',
+      one: '1 license',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aboutLicenseEmpty => 'No third-party license notices found.';
 }

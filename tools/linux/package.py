@@ -3,11 +3,13 @@ import argparse
 import gzip
 import io
 import json
+import lzma
 import os
 from pathlib import Path
 import shutil
 import stat
 import struct
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -165,6 +167,44 @@ def _gzip_bytes(payload: bytes) -> bytes:
     with gzip.GzipFile(filename='', mode='wb', fileobj=buf, mtime=0) as gz:
         gz.write(payload)
     return buf.getvalue()
+
+
+def _xz_bytes(payload: bytes) -> bytes:
+    return lzma.compress(payload, format=lzma.FORMAT_XZ, preset=6)
+
+
+def _elf_has_section_headers(path: Path) -> bool:
+    """Return True only when `path` is a real ELF64 file with a section table."""
+    size = path.stat().st_size
+    if size < 64:
+        return False
+    with path.open('rb') as stream:
+        header = stream.read(64)
+    if len(header) < 64 or header[:4] != b'\x7fELF' or header[4] != 2:
+        return False
+    e_shoff = struct.unpack_from('<Q', header, 40)[0]
+    e_shentsize, e_shnum = struct.unpack_from('<HH', header, 58)
+    return e_shnum > 0 and e_shentsize >= 64 and e_shoff + e_shentsize * e_shnum <= size
+
+
+def _find_strip_tool() -> str | None:
+    return shutil.which('llvm-strip') or shutil.which('strip')
+
+
+def _strip_staged_bundle(bundle: Path, spec) -> None:
+    targets = (
+        (bundle / spec.linux.app_bin, '--strip-all'),
+        (bundle / spec.linux.helper_bin, '--strip-all'),
+        (bundle / spec.linux.facade_so, '--strip-unneeded'),
+    )
+    real_targets = [(path, flag) for path, flag in targets if _elf_has_section_headers(path)]
+    if not real_targets:
+        return
+    strip_tool = _find_strip_tool()
+    if strip_tool is None:
+        raise RuntimeError('No strip tool found (expected llvm-strip or strip)')
+    for path, flag in real_targets:
+        subprocess.run([strip_tool, flag, str(path)], check=True)
 
 
 def _write_ar_archive(dest: Path, members: list[tuple[str, bytes]]) -> None:
@@ -379,7 +419,7 @@ def build_deb(bundle: Path, icons: dict[str, Path], dest: Path, arch: str, spec)
         [
             ('debian-binary', b'2.0\n'),
             ('control.tar.gz', _gzip_bytes(control_buf.getvalue())),
-            ('data.tar.gz', _gzip_bytes(data_buf.getvalue())),
+            ('data.tar.xz', _xz_bytes(data_buf.getvalue())),
         ],
     )
 
@@ -396,11 +436,15 @@ def package(bundle_dir: Path, output_dir: Path, arch: str, spec=None) -> tuple[P
     output.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as tmp:
-        icons = generate_linux_icons(Path(tmp) / 'icons', spec)
+        tmp_path = Path(tmp)
+        staged = tmp_path / 'bundle'
+        shutil.copytree(bundle, staged, symlinks=True)
+        _strip_staged_bundle(staged, spec)
+        icons = generate_linux_icons(tmp_path / 'icons', spec)
         tar_path = output / f'Keeva-{spec.version_short}-linux-{arch}.tar.gz'
         deb_path = output / f'Keeva-{spec.version_short}-linux-{arch}.deb'
-        build_tar_gz(bundle, icons, tar_path, spec)
-        build_deb(bundle, icons, deb_path, arch, spec)
+        build_tar_gz(staged, icons, tar_path, spec)
+        build_deb(staged, icons, deb_path, arch, spec)
     write_sha256sums((tar_path, deb_path), output / 'SHA256SUMS.txt')
     return deb_path, tar_path
 

@@ -104,6 +104,20 @@ def inspect_package(artifact: Path) -> None:
         with (app / 'Contents/Info.plist').open('rb') as stream:
             bundle = plistlib.load(stream)
         assert bundle['CFBundleIdentifier'] == spec.host_id, 'Unexpected app identifier'
+        bundled_fonts = sorted(
+            p.relative_to(app).as_posix()
+            for p in app.rglob('*.ttf')
+            if p.name.startswith(('MiSans', 'GeistMono'))
+        )
+        assert not bundled_fonts, f'Unexpected non-Apple fonts bundled in Keeva.app: {bundled_fonts}'
+        font_manifest = (
+            app / 'Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets/FontManifest.json'
+        )
+        if font_manifest.is_file():
+            manifest_text = font_manifest.read_text(encoding='utf-8')
+            assert 'MiSans' not in manifest_text and 'GeistMono' not in manifest_text, (
+                'FontManifest.json still references pruned non-Apple fonts'
+            )
         assert os.access(app / 'Contents/MacOS' / bundle['CFBundleExecutable'], os.X_OK)
         helper_bin = app / spec.macos.helper_rel_path
         assert os.access(helper_bin, os.X_OK)

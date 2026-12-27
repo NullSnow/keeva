@@ -76,3 +76,11 @@ The bundled font notices are summaries, not the full Xiaomi agreement. Before re
 - Package: `geist-font@v1.10.0`.
 - Use: [app/assets/fonts/geist_mono/](../app/assets/fonts/geist_mono/) for monospace passwords, URIs, and codes on non-Apple platforms (`SOURCE.json` records hashes and origins).
 - Changes: none.
+
+## Public Suffix List
+
+- Author: Mozilla Foundation and contributors.
+- Source: [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat).
+- License: [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/).
+- Use: [psl.dafsa](../crates/keeva_core/resources/psl.dafsa) compiled by [update_psl_dafsa.py](../tools/update_psl_dafsa.py) (provenance in [PSL_SOURCE.json](../crates/keeva_core/resources/PSL_SOURCE.json)) for autofill same-site isolation and passkey `rpId` validation.
+- Changes: normalized to lowercase Punycode and compiled into a binary DAFSA table.
