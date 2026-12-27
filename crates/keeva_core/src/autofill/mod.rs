@@ -11,6 +11,7 @@ pub mod protocol_constants;
 pub(crate) mod registration;
 pub(crate) mod runtime;
 pub mod system;
+pub mod web_credential;
 pub mod web_passkey;
 pub use web_passkey::{WebPasskeyCreatePhase, WebPasskeyCreateView};
 pub(crate) mod web_totp;
@@ -234,6 +235,19 @@ mod tests {
                 errors[code],
                 json!({ "retry": retry, "tone": tone }),
                 "WEB_TOTP_ERRORS mismatch for {code}"
+            );
+        }
+        let cred_errors = parsed["WEB_CREDENTIAL_ERRORS"].as_object().unwrap();
+        assert_eq!(
+            cred_errors.len(),
+            protocol_constants::WEB_CREDENTIAL_ERRORS.len()
+        );
+        assert_eq!(cred_errors.len(), 12);
+        for &(code, retry, tone) in protocol_constants::WEB_CREDENTIAL_ERRORS {
+            assert_eq!(
+                cred_errors[code],
+                json!({ "retry": retry, "tone": tone }),
+                "WEB_CREDENTIAL_ERRORS mismatch for {code}"
             );
         }
         let policy = &parsed["PASSKEY_POLICY"];

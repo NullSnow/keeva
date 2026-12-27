@@ -42,44 +42,60 @@ impl Service {
     }
 
     fn reconcile(&mut self, core: &Core, now: u64, reply: &mut Reply) {
-        let (epoch, open, stopped, verified, failed, verified_passkey, failed_passkey) =
-            core.with(|s| {
-                // Android sessions own their receipts. Only a live web save may take one.
-                let verified_passkey = if s
-                    .save
-                    .verified_passkey_create
-                    .as_ref()
-                    .is_some_and(|v| self.runtime.owns_web_passkey_save(&v.session_id))
-                {
-                    s.save.verified_passkey_create.take()
-                } else {
-                    None
-                };
-                let failed_passkey = if s
-                    .save
-                    .failed_passkey_create
-                    .as_ref()
-                    .is_some_and(|(id, _)| self.runtime.owns_web_passkey_save(id))
-                {
-                    s.save.failed_passkey_create.take()
-                } else {
-                    None
-                };
-                (
-                    s.epoch,
-                    s.unlocked.as_ref().map(|v| v.snapshot),
-                    s.access.stopped,
-                    s.save.verified_web_totp.take(),
-                    s.save.failed_web_totp.take(),
-                    verified_passkey,
-                    failed_passkey,
-                )
-            });
+        let (
+            epoch,
+            open,
+            stopped,
+            verified,
+            failed,
+            verified_credential,
+            failed_credential,
+            verified_passkey,
+            failed_passkey,
+        ) = core.with(|s| {
+            // Android sessions own their receipts. Only a live web save may take one.
+            let verified_passkey = if s
+                .save
+                .verified_passkey_create
+                .as_ref()
+                .is_some_and(|v| self.runtime.owns_web_passkey_save(&v.session_id))
+            {
+                s.save.verified_passkey_create.take()
+            } else {
+                None
+            };
+            let failed_passkey = if s
+                .save
+                .failed_passkey_create
+                .as_ref()
+                .is_some_and(|(id, _)| self.runtime.owns_web_passkey_save(id))
+            {
+                s.save.failed_passkey_create.take()
+            } else {
+                None
+            };
+            (
+                s.epoch,
+                s.unlocked.as_ref().map(|v| v.snapshot),
+                s.access.stopped,
+                s.save.verified_web_totp.take(),
+                s.save.failed_web_totp.take(),
+                s.save.verified_web_credential.take(),
+                s.save.failed_web_credential.take(),
+                verified_passkey,
+                failed_passkey,
+            )
+        });
         if let Some((bind_id, code)) = failed {
             self.runtime
                 .failed_web_save(core, &bind_id, code.code(), now, reply);
             // Failed and uncertain saves never retain any browser grant. Their
             // safe terminal view is not a request or a release authorization.
+            self.runtime.invalidate(core, now, reply);
+        }
+        if let Some((save_id, code)) = failed_credential {
+            self.runtime
+                .failed_web_credential_save(core, &save_id, code.code(), now, reply);
             self.runtime.invalidate(core, now, reply);
         }
         if let Some((session_id, error)) = failed_passkey {
@@ -111,7 +127,16 @@ impl Service {
                             core, save, self.epoch, self.open, now, reply,
                         )
                 });
+                let preserved_credential = !preserved_passkey
+                    && verified_credential.as_ref().is_some_and(|save| {
+                        save.epoch == epoch
+                            && open == Some(save.new_snapshot)
+                            && self.runtime.verified_web_credential_save(
+                                core, save, self.epoch, self.open, now, reply,
+                            )
+                    });
                 let preserved = preserved_passkey
+                    || preserved_credential
                     || verified.as_ref().is_some_and(|save| {
                         save.epoch == epoch
                             && open == Some(save.new_snapshot)
@@ -126,6 +151,13 @@ impl Service {
                         .filter(|save| save.epoch == epoch && open == Some(save.new_snapshot))
                     {
                         self.runtime.recovered_web_save(core, save, now, reply);
+                    }
+                    if let Some(save) = verified_credential
+                        .as_ref()
+                        .filter(|save| save.epoch == epoch && open == Some(save.new_snapshot))
+                    {
+                        self.runtime
+                            .recovered_web_credential_save(core, save, now, reply);
                     }
                 }
             }
@@ -181,6 +213,33 @@ impl Core {
     }
     pub fn dismiss_web_totp_bind(&self, bind_id: &str) -> Reply {
         self.cancel_web_totp_bind(bind_id)
+    }
+
+    pub fn web_credential_save_view(&self, now_ms: i64) -> Option<crate::WebCredentialSaveView> {
+        self.autofill
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .runtime
+            .web_credential_view(self, now_ms)
+    }
+    pub fn can_save_web_credential(&self, confirm: crate::WebCredentialSaveConfirm) -> bool {
+        let mut service = self.autofill.lock().unwrap_or_else(|e| e.into_inner());
+        let clock = self.clock_source();
+        let now = service.now(None, clock.as_ref());
+        service.runtime.can_save_web_credential(self, &confirm, now)
+    }
+    pub fn confirm_web_credential_save(&self, confirm: crate::WebCredentialSaveConfirm) -> Reply {
+        self.autofill_action(None, |s, now, r| {
+            s.runtime.confirm_web_credential(self, confirm, now, r)
+        })
+    }
+    pub fn cancel_web_credential_save(&self, save_id: &str) -> Reply {
+        self.autofill_action(None, |s, now, r| {
+            s.runtime.cancel_web_credential(self, save_id, now, r)
+        })
+    }
+    pub fn dismiss_web_credential_save(&self, save_id: &str) -> Reply {
+        self.cancel_web_credential_save(save_id)
     }
 
     pub(crate) fn autofill_token(&self) -> Token {
@@ -382,6 +441,8 @@ mod tests {
     const NOW: u64 = 59_000;
     const LINK: &str = "synthetic-web-decode";
 
+    #[path = "web_credential_tests.rs"]
+    mod web_credential;
     #[path = "web_passkey_tests.rs"]
     mod web_passkey;
 

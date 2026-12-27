@@ -74,6 +74,8 @@ pub(super) struct SaveCoordinator {
     pub(super) pending: Option<save::Pending>,
     pub(super) verified_web_totp: Option<save::VerifiedWebTotpSave>,
     pub(super) failed_web_totp: Option<(String, crate::WebTotpBindError)>,
+    pub(super) verified_web_credential: Option<save::VerifiedWebCredentialSave>,
+    pub(super) failed_web_credential: Option<(String, crate::WebCredentialSaveError)>,
     pub(super) verified_passkey_create: Option<save::VerifiedPasskeySave>,
     pub(super) failed_passkey_create: Option<(String, crate::PasskeySessionError)>,
     pub(super) block: Option<save::SaveBlock>,

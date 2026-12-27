@@ -12,8 +12,8 @@ import 'session_views.dart';
 import 'workspace_save.dart';
 part 'autofill.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `web_totp_bind_outcome_from_events`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `web_credential_save_outcome_from_events`, `web_totp_bind_outcome_from_events`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 AutofillView autofillView() =>
     RustLib.instance.api.crateApiAutofillAutofillView();
@@ -53,6 +53,39 @@ void autofillDismissWebTotpBind({required String bindId}) => RustLib
     .instance
     .api
     .crateApiAutofillAutofillDismissWebTotpBind(bindId: bindId);
+
+WebCredentialSaveView? autofillWebCredentialSaveView() =>
+    RustLib.instance.api.crateApiAutofillAutofillWebCredentialSaveView();
+
+bool autofillCanSaveWebCredential({
+  required WebCredentialSaveConfirmInput input,
+}) => RustLib.instance.api.crateApiAutofillAutofillCanSaveWebCredential(
+  input: input,
+);
+
+Future<WebCredentialSaveOutcomeView> autofillConfirmWebCredentialSave({
+  required WebCredentialSaveConfirmInput input,
+}) => RustLib.instance.api.crateApiAutofillAutofillConfirmWebCredentialSave(
+  input: input,
+);
+
+void autofillCancelWebCredentialSave({required String saveId}) => RustLib
+    .instance
+    .api
+    .crateApiAutofillAutofillCancelWebCredentialSave(saveId: saveId);
+
+void autofillDismissWebCredentialSave({required String saveId}) => RustLib
+    .instance
+    .api
+    .crateApiAutofillAutofillDismissWebCredentialSave(saveId: saveId);
+
+Future<WebCredentialSaveOutcomeView> autofillRetryWebCredentialReadback({
+  required String session,
+  required String saveId,
+}) => RustLib.instance.api.crateApiAutofillAutofillRetryWebCredentialReadback(
+  session: session,
+  saveId: saveId,
+);
 
 Future<SystemAutofillQueryResultView> systemAutofillQuery({
   required SystemAutofillQueryView query,
@@ -249,6 +282,224 @@ class SystemAutofillTargetView {
           webScheme == other.webScheme &&
           webOriginVerifiedByOs == other.webOriginVerifiedByOs &&
           rawVerifiedOrigin == other.rawVerifiedOrigin;
+}
+
+enum WebCredentialCapturedKindView { login, signup, changePassword }
+
+class WebCredentialEntryView {
+  final String entryId;
+  final String groupId;
+  final String title;
+  final String username;
+  final WebTotpMatchLevelView matchLevel;
+  final bool sameUsername;
+  final bool requiresCrossSiteConfirm;
+
+  const WebCredentialEntryView({
+    required this.entryId,
+    required this.groupId,
+    required this.title,
+    required this.username,
+    required this.matchLevel,
+    required this.sameUsername,
+    required this.requiresCrossSiteConfirm,
+  });
+
+  @override
+  int get hashCode =>
+      entryId.hashCode ^
+      groupId.hashCode ^
+      title.hashCode ^
+      username.hashCode ^
+      matchLevel.hashCode ^
+      sameUsername.hashCode ^
+      requiresCrossSiteConfirm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebCredentialEntryView &&
+          runtimeType == other.runtimeType &&
+          entryId == other.entryId &&
+          groupId == other.groupId &&
+          title == other.title &&
+          username == other.username &&
+          matchLevel == other.matchLevel &&
+          sameUsername == other.sameUsername &&
+          requiresCrossSiteConfirm == other.requiresCrossSiteConfirm;
+}
+
+class WebCredentialSaveConfirmInput {
+  final String saveId;
+  final WebCredentialSaveTargetInput target;
+  final bool crossSiteConfirmed;
+
+  const WebCredentialSaveConfirmInput({
+    required this.saveId,
+    required this.target,
+    required this.crossSiteConfirmed,
+  });
+
+  @override
+  int get hashCode =>
+      saveId.hashCode ^ target.hashCode ^ crossSiteConfirmed.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebCredentialSaveConfirmInput &&
+          runtimeType == other.runtimeType &&
+          saveId == other.saveId &&
+          target == other.target &&
+          crossSiteConfirmed == other.crossSiteConfirmed;
+}
+
+enum WebCredentialSaveErrorView {
+  unsupported,
+  unavailable,
+  busy,
+  denied,
+  cancelled,
+  timeout,
+  readOnly,
+  draftActive,
+  saveBlocked,
+  invalidCredential,
+  saveFailed,
+  readbackUncertain,
+}
+
+enum WebCredentialSaveModeView { updatePassword, saveNew }
+
+@freezed
+sealed class WebCredentialSaveOutcomeView with _$WebCredentialSaveOutcomeView {
+  const WebCredentialSaveOutcomeView._();
+
+  const factory WebCredentialSaveOutcomeView.saved({required bool updated}) =
+      WebCredentialSaveOutcomeView_Saved;
+  const factory WebCredentialSaveOutcomeView.failed({
+    required DraftSaveIssueView issue,
+  }) = WebCredentialSaveOutcomeView_Failed;
+  const factory WebCredentialSaveOutcomeView.unchanged() =
+      WebCredentialSaveOutcomeView_Unchanged;
+}
+
+@freezed
+sealed class WebCredentialSavePhaseView with _$WebCredentialSavePhaseView {
+  const WebCredentialSavePhaseView._();
+
+  const factory WebCredentialSavePhaseView.pendingConfirm() =
+      WebCredentialSavePhaseView_PendingConfirm;
+  const factory WebCredentialSavePhaseView.saving() =
+      WebCredentialSavePhaseView_Saving;
+  const factory WebCredentialSavePhaseView.readbackUncertain() =
+      WebCredentialSavePhaseView_ReadbackUncertain;
+  const factory WebCredentialSavePhaseView.completed({
+    required String entryId,
+    required String groupId,
+    required bool updated,
+  }) = WebCredentialSavePhaseView_Completed;
+  const factory WebCredentialSavePhaseView.failed({
+    required WebCredentialSaveErrorView error,
+  }) = WebCredentialSavePhaseView_Failed;
+}
+
+@freezed
+sealed class WebCredentialSaveTargetInput with _$WebCredentialSaveTargetInput {
+  const WebCredentialSaveTargetInput._();
+
+  const factory WebCredentialSaveTargetInput.existing({
+    required String entryId,
+  }) = WebCredentialSaveTargetInput_Existing;
+  const factory WebCredentialSaveTargetInput.newLogin({
+    required String title,
+    required String username,
+    required String url,
+  }) = WebCredentialSaveTargetInput_NewLogin;
+}
+
+/// Safe projection of one web credential save. Captured passwords never cross.
+class WebCredentialSaveView {
+  final String saveId;
+  final String requestId;
+  final String session;
+  final String pageUrl;
+  final String topOrigin;
+  final String frameOrigin;
+  final bool crossSiteIframe;
+  final WebCredentialSaveModeView mode;
+  final WebCredentialCapturedKindView capturedKind;
+  final String prefillTitle;
+  final String prefillUsername;
+  final String prefillUrl;
+  final int passwordLength;
+  final String? suggestedEntryId;
+  final List<WebCredentialEntryView> entries;
+  final WebCredentialSavePhaseView phase;
+  final bool canSave;
+
+  const WebCredentialSaveView({
+    required this.saveId,
+    required this.requestId,
+    required this.session,
+    required this.pageUrl,
+    required this.topOrigin,
+    required this.frameOrigin,
+    required this.crossSiteIframe,
+    required this.mode,
+    required this.capturedKind,
+    required this.prefillTitle,
+    required this.prefillUsername,
+    required this.prefillUrl,
+    required this.passwordLength,
+    this.suggestedEntryId,
+    required this.entries,
+    required this.phase,
+    required this.canSave,
+  });
+
+  @override
+  int get hashCode =>
+      saveId.hashCode ^
+      requestId.hashCode ^
+      session.hashCode ^
+      pageUrl.hashCode ^
+      topOrigin.hashCode ^
+      frameOrigin.hashCode ^
+      crossSiteIframe.hashCode ^
+      mode.hashCode ^
+      capturedKind.hashCode ^
+      prefillTitle.hashCode ^
+      prefillUsername.hashCode ^
+      prefillUrl.hashCode ^
+      passwordLength.hashCode ^
+      suggestedEntryId.hashCode ^
+      entries.hashCode ^
+      phase.hashCode ^
+      canSave.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WebCredentialSaveView &&
+          runtimeType == other.runtimeType &&
+          saveId == other.saveId &&
+          requestId == other.requestId &&
+          session == other.session &&
+          pageUrl == other.pageUrl &&
+          topOrigin == other.topOrigin &&
+          frameOrigin == other.frameOrigin &&
+          crossSiteIframe == other.crossSiteIframe &&
+          mode == other.mode &&
+          capturedKind == other.capturedKind &&
+          prefillTitle == other.prefillTitle &&
+          prefillUsername == other.prefillUsername &&
+          prefillUrl == other.prefillUrl &&
+          passwordLength == other.passwordLength &&
+          suggestedEntryId == other.suggestedEntryId &&
+          entries == other.entries &&
+          phase == other.phase &&
+          canSave == other.canSave;
 }
 
 class WebTotpBindConfirmInput {

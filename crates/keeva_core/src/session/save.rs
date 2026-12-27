@@ -23,6 +23,7 @@ mod settings;
 #[cfg(test)]
 mod tests;
 mod types;
+mod web_credential;
 mod web_totp;
 
 pub use credential_picker::CredentialKeyFileSelection;
@@ -38,6 +39,8 @@ use pending::{Phase, SaveFactors, VerifiedModel, source_factors};
 pub(super) use settings::SettingsPreview;
 pub use settings::{LibrarySettings, LibrarySettingsEdit, LibrarySettingsPreview};
 pub use types::*;
+pub(crate) use web_credential::VerifiedWebCredentialSave;
+pub(super) use web_credential::{WebCredentialOperation, WebCredentialTarget};
 pub(crate) use web_totp::VerifiedWebTotpSave;
 pub(super) use web_totp::{WebTotpBindOperation, WebTotpTarget};
 
@@ -380,6 +383,17 @@ impl State {
         })
     }
 
+    /// True only while Core holds the unresolved save of this exact web credential save.
+    pub(crate) fn web_credential_save_unresolved(&self, save_id: &str) -> bool {
+        self.save.pending.as_ref().is_some_and(|pending| {
+            pending.is_unresolved()
+                && matches!(
+                    &pending.operation,
+                    Operation::WebCredentialSave(op) if op.save_id == save_id
+                )
+        })
+    }
+
     pub(super) fn save_in_progress(&self) -> bool {
         self.save.pending.is_some()
             || self
@@ -468,6 +482,8 @@ impl State {
             if let Operation::Credentials(credentials) = &mut save.operation {
                 credentials.revoke();
             } else if let Operation::WebTotpBind(operation) = &mut save.operation {
+                operation.revoke();
+            } else if let Operation::WebCredentialSave(operation) = &mut save.operation {
                 operation.revoke();
             } else if let Operation::PasskeyCreate(operation) = &mut save.operation {
                 operation.revoke();

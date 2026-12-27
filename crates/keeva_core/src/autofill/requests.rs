@@ -229,7 +229,16 @@ impl Requests {
                 };
                 locked.activating = true;
                 match vault {
-                    Vault::Locked { .. } => Action::ActivateWindow,
+                    Vault::Locked { epoch, .. } => {
+                        let fresh = Lifetime::new(now, Arc::clone(&self.clock));
+                        if let Some(renewed) =
+                            unlock_slot.renew(&locked.lease, epoch, fresh.clone())
+                        {
+                            locked.lease = renewed;
+                            locked.query.lifetime = fresh;
+                        }
+                        Action::ActivateWindow
+                    }
                     _ => self.resume_with_cache(vault, now, cache),
                 }
             }

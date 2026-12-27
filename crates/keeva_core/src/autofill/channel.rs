@@ -1,6 +1,8 @@
 //! Noise XX responder and native pairing approval for a single connection.
 mod identity;
-pub use identity::Identity;
+use identity::format_client_id;
+pub(crate) use identity::strip_browser_prefix;
+pub use identity::{ClientBrowser, Identity};
 
 use super::EXTENSION_ORIGIN;
 use super::protocol_constants;
@@ -72,8 +74,15 @@ fn packet(kind: Kind, bytes: &[u8]) -> Result<Vec<u8>, ChannelError> {
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
 enum Control {
-    Auth { pinned: bool },
-    PairRequest {},
+    Auth {
+        pinned: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        browser: Option<String>,
+    },
+    PairRequest {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        browser: Option<String>,
+    },
     Paired {},
     PairAck {},
     Ready {},
@@ -103,6 +112,7 @@ enum Phase {
 struct Encrypted {
     transport: TransportState,
     peer: [u8; 32],
+    browser: ClientBrowser,
     auth: Auth,
 }
 
@@ -172,8 +182,32 @@ impl Channel {
         let Auth::Ready(id) = ch.auth else {
             return None;
         };
-        (identity.public == self.host_public && identity.clients.get(&ch.peer) == Some(&id))
-            .then(|| b64(&id))
+        let record = identity.clients.get(&ch.peer)?;
+        (identity.public == self.host_public && record.id == id).then(|| {
+            let browser = if record.browser != ClientBrowser::Unknown {
+                record.browser
+            } else {
+                ch.browser
+            };
+            format_client_id(&record.id, browser)
+        })
+    }
+
+    pub(crate) fn live_client_browser(
+        &self,
+        identity: &Identity,
+    ) -> Option<([u8; 16], ClientBrowser)> {
+        let Phase::Encrypted(ch) = &self.phase else {
+            return None;
+        };
+        let Auth::Ready(id) = ch.auth else {
+            return None;
+        };
+        let record = identity.clients.get(&ch.peer)?;
+        (identity.public == self.host_public
+            && record.id == id
+            && ch.browser != ClientBrowser::Unknown)
+            .then_some((id, ch.browser))
     }
 
     pub fn receive(
@@ -216,7 +250,7 @@ impl Channel {
                 let len = ch.transport.read_message(&cipher, &mut plain)?;
                 plain.truncate(len);
                 if let Auth::Ready(id) = ch.auth {
-                    if identity.clients.get(&ch.peer) != Some(&id) {
+                    if identity.clients.get(&ch.peer).map(|r| r.id) != Some(id) {
                         return Err(ChannelError);
                     }
                     return Ok(ChannelStep {
@@ -271,6 +305,7 @@ impl Channel {
         self.phase = Phase::Encrypted(Box::new(Encrypted {
             transport,
             peer,
+            browser: ClientBrowser::Unknown,
             auth: Auth::New,
         }));
         Ok(ChannelStep::default())
@@ -307,7 +342,7 @@ impl Channel {
         let Auth::Saving(id) = ch.auth else {
             return Err(ChannelError);
         };
-        if identity.clients.get(&ch.peer) != Some(&id) {
+        if identity.clients.get(&ch.peer).map(|r| r.id) != Some(id) {
             return Err(ChannelError);
         }
         let ready = ch.encrypt_control(Control::Ready {})?;
@@ -351,28 +386,37 @@ impl Encrypted {
     ) -> Result<ChannelStep, ChannelError> {
         let mut step = ChannelStep::default();
         match (&self.auth, control) {
-            (Auth::New, Control::Auth { pinned }) => {
-                let id = identity.clients.get(&self.peer).copied();
+            (Auth::New, Control::Auth { pinned, browser }) => {
+                let detected = ClientBrowser::from_wire(browser.as_deref());
+                if detected != ClientBrowser::Unknown {
+                    self.browser = detected;
+                }
+                let record = identity.clients.get(&self.peer).copied();
                 step.outbound.push(self.encrypt_control(Control::Auth {
-                    pinned: id.is_some(),
+                    pinned: record.is_some(),
+                    browser: None,
                 })?);
-                if let Some(id) = id.filter(|_| pinned) {
+                if let Some(record) = record.filter(|_| pinned) {
                     step.outbound.push(self.encrypt_control(Control::Ready {})?);
                     step.ready = true;
-                    self.auth = Auth::Ready(id);
+                    self.auth = Auth::Ready(record.id);
                 } else {
                     self.auth = Auth::AwaitRequest;
                 }
             }
-            (Auth::AwaitRequest, Control::PairRequest {}) => {
-                let pairing_id = b64(&random::<16>()?);
+            (Auth::AwaitRequest, Control::PairRequest { browser }) => {
+                let detected = ClientBrowser::from_wire(browser.as_deref());
+                if detected != ClientBrowser::Unknown {
+                    self.browser = detected;
+                }
+                let pairing_id = format_client_id(&random::<16>()?, self.browser);
                 step.prompt = Some(PairingPrompt {
                     pairing_id: pairing_id.clone(),
                 });
                 self.auth = Auth::Confirmation { pairing_id };
             }
             (Auth::Ack, Control::PairAck {}) => {
-                let (next, id) = identity.enroll(self.peer)?;
+                let (next, id) = identity.enroll(self.peer, self.browser)?;
                 self.auth = Auth::Saving(id);
                 step.persist = Some(next);
             }

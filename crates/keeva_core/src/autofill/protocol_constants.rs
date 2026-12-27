@@ -13,7 +13,7 @@ pub const CHUNK_BYTES: usize = 32_768;
 pub const MAX_CHUNKS: u32 = 64;
 pub const MAX_URL_BYTES: usize = 2048;
 pub const MAX_EDGE_PX: u32 = 2048;
-pub const CAPABILITY_MASK: u32 = 127;
+pub const CAPABILITY_MASK: u32 = 255;
 
 pub const CONNECT_TIMEOUT_MS: u64 = 15_000;
 pub const ENROLLMENT_TIMEOUT_MS: u64 = 90_000;
@@ -25,6 +25,7 @@ pub const TOTP_MAX_DIGITS: usize = 8;
 pub const MAX_PENDING_REQUESTS: usize = 64;
 
 pub const EXTENSION_ORIGIN: &str = "chrome-extension://ilbggiplepcnckedpafmnenhdgjobpab/";
+pub const FIREFOX_EXTENSION_ID: &str = "keeva@taicheng.tech";
 pub const NATIVE_HOST: &str = "tech.taicheng.keeva";
 
 pub const COLOR_STYLES: &[&str] = &["ocean", "violet", "emerald", "terracotta", "amber", "berry"];
@@ -61,6 +62,22 @@ pub const WEB_TOTP_ERRORS: &[(&str, bool, &str)] = &[
     ("invalidImage", true, "error"),
     ("invalidUpload", true, "error"),
     ("unsupportedFormat", true, "error"),
+];
+
+/// Canonical web credential save error metadata: `(code, retry, tone)`.
+pub const WEB_CREDENTIAL_ERRORS: &[(&str, bool, &str)] = &[
+    ("readbackUncertain", false, "error"),
+    ("readOnly", false, "error"),
+    ("draftActive", false, "error"),
+    ("saveBlocked", false, "error"),
+    ("saveFailed", true, "error"),
+    ("busy", true, "error"),
+    ("cancelled", false, "info"),
+    ("denied", false, "error"),
+    ("unsupported", false, "error"),
+    ("timeout", true, "error"),
+    ("unavailable", true, "error"),
+    ("invalidCredential", false, "error"),
 ];
 
 pub const PASSKEY_RETRYABLE_CREATE_ERRORS: &[&str] =
@@ -185,6 +202,8 @@ fn build_protocol_config_json() -> String {
         \"EXTENSION_ORIGIN\":"
     );
     push_json_str(&mut out, EXTENSION_ORIGIN);
+    out.push_str(",\"FIREFOX_EXTENSION_ID\":");
+    push_json_str(&mut out, FIREFOX_EXTENSION_ID);
     out.push_str(",\"NATIVE_HOST\":");
     push_json_str(&mut out, NATIVE_HOST);
     out.push_str(",\"APPEARANCE_SETTINGS\":{\"colorStyle\":");
@@ -206,6 +225,16 @@ fn build_protocol_config_json() -> String {
     }
     out.push_str("},\"WEB_TOTP_ERRORS\":{");
     for (idx, &(code, retry, tone)) in WEB_TOTP_ERRORS.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        push_json_str(&mut out, code);
+        let _ = write!(out, ":{{\"retry\":{retry},\"tone\":");
+        push_json_str(&mut out, tone);
+        out.push('}');
+    }
+    out.push_str("},\"WEB_CREDENTIAL_ERRORS\":{");
+    for (idx, &(code, retry, tone)) in WEB_CREDENTIAL_ERRORS.iter().enumerate() {
         if idx > 0 {
             out.push(',');
         }
@@ -257,7 +286,8 @@ mod tests {
         assert_eq!(MAX_CHUNKS as usize * CHUNK_BYTES, MAX_CAPTURE_BYTES);
         assert_eq!(MAX_URL_BYTES, 2048);
         assert_eq!(MAX_EDGE_PX, 2048);
-        assert_eq!(CAPABILITY_MASK, 127);
+        assert_eq!(CAPABILITY_MASK, 255);
+        assert_eq!(CAPABILITY_MASK & 127, 127);
         assert_eq!(CAPABILITY_MASK & 63, 63);
         assert_eq!(CAPABILITY_MASK & 31, 31);
         assert_eq!(CAPABILITY_MASK & 15, 15);

@@ -7,6 +7,14 @@ use crate::diagnostics::{
     identity_fingerprint,
 };
 
+struct PublishedCommitOutcome {
+    web_totp: Option<super::super::VerifiedWebTotpSave>,
+    web_credential: Option<super::super::VerifiedWebCredentialSave>,
+    passkey: Option<super::super::VerifiedPasskeySave>,
+    revoked_picker: Option<super::super::draft::attachment_picker::PendingPicker>,
+    revoked_totp: Option<super::super::draft::totp_setup::PendingTotpSetup>,
+}
+
 struct PublishedPersistPlan {
     observed_epoch: u64,
     cache_target: Option<crate::recent::RecentVault>,
@@ -274,26 +282,26 @@ impl Core {
             .fingerprint(fp),
         );
         let snapshot = model.as_ref().map(|_| state.token());
-        let mut web_totp_receipt = None;
-        let mut passkey_receipt = None;
-        let mut revoked_picker = None;
-        let mut revoked_totp = None;
+        let mut commit = PublishedCommitOutcome {
+            web_totp: None,
+            web_credential: None,
+            passkey: None,
+            revoked_picker: None,
+            revoked_totp: None,
+        };
         let is_import = matches!(save.operation, Operation::Import(_));
         let mut applied = false;
         if let Ok(live) = workspace::unlocked_mut(state, &save.session)
             && (!matches!(
                 save.operation,
-                Operation::WebTotpBind(_) | Operation::PasskeyCreate(_)
+                Operation::WebTotpBind(_)
+                    | Operation::WebCredentialSave(_)
+                    | Operation::PasskeyCreate(_)
             ) || save.operation.is_current(live))
             && let Some((model, snapshot)) = model.zip(snapshot)
         {
             applied = true;
-            (
-                web_totp_receipt,
-                passkey_receipt,
-                revoked_picker,
-                revoked_totp,
-            ) = Self::apply_published_model_to_live(
+            commit = Self::apply_published_model_to_live(
                 live,
                 &save,
                 *model,
@@ -305,13 +313,13 @@ impl Core {
             );
         }
         let mut revoked_refs = Vec::new();
-        if let Some(picker) = revoked_picker {
+        if let Some(picker) = commit.revoked_picker {
             if let Some(token) = picker.receipt_token() {
                 state.tokens.remove(token);
             }
             revoked_refs.extend(picker.cleanup());
         }
-        if let Some(setup) = revoked_totp {
+        if let Some(setup) = commit.revoked_totp {
             if let Some(token) = setup.receipt_token() {
                 state.tokens.remove(token);
             }
@@ -343,18 +351,22 @@ impl Core {
         } else if applied && is_import {
             reply.events.push(SessionEvent::ImportChanged);
         }
-        if let Some(receipt) = web_totp_receipt {
+        if let Some(receipt) = commit.web_totp {
             state.save.verified_web_totp = Some(receipt);
             state.save.failed_web_totp = None;
         }
-        if let Some(receipt) = passkey_receipt {
+        if let Some(receipt) = commit.web_credential {
+            state.save.verified_web_credential = Some(receipt);
+            state.save.failed_web_credential = None;
+        }
+        if let Some(receipt) = commit.passkey {
             state.save.verified_passkey_create = Some(receipt);
             state.save.failed_passkey_create = None;
         }
         save.finish_verified(state, reply);
     }
 
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    #[allow(clippy::too_many_arguments)]
     fn apply_published_model_to_live(
         live: &mut super::super::super::Unlocked,
         save: &Pending,
@@ -364,12 +376,7 @@ impl Core {
         pre_save_nav: Option<&(workspace::Scope, bool)>,
         recent_saved: bool,
         reply: &mut Reply,
-    ) -> (
-        Option<super::super::VerifiedWebTotpSave>,
-        Option<super::super::VerifiedPasskeySave>,
-        Option<super::super::draft::attachment_picker::PendingPicker>,
-        Option<super::super::draft::totp_setup::PendingTotpSetup>,
-    ) {
+    ) -> PublishedCommitOutcome {
         let draft_origin = if matches!(save.operation, Operation::Draft { .. }) {
             live.drafts.save_origin()
         } else {
@@ -390,9 +397,15 @@ impl Core {
             save.operation
                 .event(&model.database, &save.session, draft_outcome.as_ref())
         else {
-            return (None, None, revoked_picker, live.totp_setup.take());
+            return PublishedCommitOutcome {
+                web_totp: None,
+                web_credential: None,
+                passkey: None,
+                revoked_picker,
+                revoked_totp: live.totp_setup.take(),
+            };
         };
-        let web_totp_receipt = if let Operation::WebTotpBind(operation) = &save.operation
+        let web_totp = if let Operation::WebTotpBind(operation) = &save.operation
             && let Event::WebTotpSaved { entry, group, .. } = &event
         {
             Some(super::super::VerifiedWebTotpSave {
@@ -408,7 +421,29 @@ impl Core {
         } else {
             None
         };
-        let passkey_receipt = if let Operation::PasskeyCreate(operation) = &save.operation
+        let web_credential = if let Operation::WebCredentialSave(operation) = &save.operation
+            && let Event::WebCredentialSaved {
+                entry,
+                group,
+                updated,
+                ..
+            } = &event
+        {
+            Some(super::super::VerifiedWebCredentialSave {
+                save_id: operation.save_id.clone(),
+                epoch: save.epoch,
+                library: save.library.clone(),
+                old_snapshot: live.snapshot,
+                new_snapshot: snapshot,
+                entry_id: operation.entry_id(),
+                entry_ref: entry.clone(),
+                group_ref: group.clone(),
+                updated: *updated,
+            })
+        } else {
+            None
+        };
+        let passkey = if let Operation::PasskeyCreate(operation) = &save.operation
             && matches!(event, Event::PasskeyCreated { .. })
         {
             Some(super::super::VerifiedPasskeySave {
@@ -441,6 +476,7 @@ impl Core {
         let single_entry_id = match &save.operation {
             Operation::Draft { entry, .. } => Some(keepass::db::EntryId::from_uuid(*entry)),
             Operation::WebTotpBind(op) => Some(op.entry_id()),
+            Operation::WebCredentialSave(op) => Some(op.entry_id()),
             Operation::PasskeyCreate(op) => Some(op.entry_id()),
             _ => None,
         };
@@ -464,11 +500,12 @@ impl Core {
                 .events
                 .push(SessionEvent::Save(Event::RecentSaveFailed));
         }
-        (
-            web_totp_receipt,
-            passkey_receipt,
+        PublishedCommitOutcome {
+            web_totp,
+            web_credential,
+            passkey,
             revoked_picker,
             revoked_totp,
-        )
+        }
     }
 }

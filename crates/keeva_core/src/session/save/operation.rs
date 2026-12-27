@@ -18,6 +18,7 @@ pub(super) enum Operation {
     Settings(SettingsPreview),
     Credentials(Credentials),
     WebTotpBind(WebTotpBindOperation),
+    WebCredentialSave(WebCredentialOperation),
     PasskeyCreate(PasskeyCreateOperation),
     Import(super::super::transfer::ImportOperation),
 }
@@ -55,6 +56,7 @@ impl Operation {
             Self::Settings(settings) => vault.snapshot == settings.snapshot,
             Self::Credentials(credentials) => vault.snapshot == credentials.snapshot,
             Self::WebTotpBind(operation) => operation.is_current(vault),
+            Self::WebCredentialSave(operation) => operation.is_current(vault),
             Self::PasskeyCreate(operation) => operation.is_current(vault),
             Self::Import(import) => import.is_current(vault),
         }
@@ -71,6 +73,7 @@ impl Operation {
         match self {
             Self::Draft { .. }
             | Self::WebTotpBind(_)
+            | Self::WebCredentialSave(_)
             | Self::PasskeyCreate(_)
             | Self::Import(_) => history.clear(),
             Self::DeleteHistory(_) | Self::Settings(_) | Self::Credentials(_) => {
@@ -155,6 +158,7 @@ impl Operation {
                 })
             }
             Self::WebTotpBind(operation) => operation.event(db, session),
+            Self::WebCredentialSave(operation) => operation.event(db, session),
             Self::PasskeyCreate(operation) => operation.event(db, session),
             Self::Import(import) => import.event(db),
             Self::Settings(settings) => Some(Event::LibrarySettingsSaved {
@@ -239,6 +243,7 @@ impl Core {
                 Operation::DeleteHistory(deletion) => return deletion.apply(database),
                 Operation::Settings(settings) => return settings.plan.apply(database),
                 Operation::WebTotpBind(operation) => return operation.apply(database),
+                Operation::WebCredentialSave(operation) => return operation.apply(database),
                 Operation::PasskeyCreate(operation) => return operation.apply(database),
                 Operation::Import(import) => return import.apply(database),
                 Operation::Draft { .. } | Operation::Credentials(_) => {

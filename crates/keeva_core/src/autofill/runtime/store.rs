@@ -1,5 +1,6 @@
 use super::{
     AutofillIssue, Connection, Core, Effect, IDENTITY_ACCOUNT, Identity, Reply, Runtime, Token,
+    strip_browser_prefix,
 };
 use crate::{KeychainError, KeychainPolicy, Outcome};
 
@@ -17,6 +18,7 @@ pub(super) enum Purpose {
     Create,
     Enroll { owner: Token, client: String },
     Revoke,
+    UpdateBrowser,
 }
 
 impl Runtime {
@@ -158,6 +160,9 @@ impl Runtime {
             unreachable!()
         };
         if !success {
+            if matches!(purpose, Purpose::UpdateBrowser) {
+                return;
+            }
             self.issue = Some(AutofillIssue::SecureStore);
             if let Purpose::Enroll { owner, .. } = purpose
                 && let Some(id) = self.link_id(owner)
@@ -169,8 +174,12 @@ impl Runtime {
             }
             return;
         }
+        let is_browser_update = matches!(purpose, Purpose::UpdateBrowser);
         self.issue = None;
         self.identity = Some(next);
+        if is_browser_update {
+            r.events.push(crate::Event::AutofillChanged);
+        }
         if let Purpose::Enroll { owner, client } = purpose {
             let id = self
                 .link_id(owner)
@@ -181,13 +190,15 @@ impl Runtime {
                     .finish_pairing(self.identity.as_ref().unwrap(), core)
                     .ok();
                 if step.is_none() {
-                    self.revoked.insert(client);
+                    self.revoked
+                        .insert(strip_browser_prefix(&client).to_owned());
                 }
                 self.dispatch(core, &id, step, now, r);
             } else {
                 // Retire an enrollment that lost its approving connection after
                 // the platform claimed the write but before its receipt arrived.
-                self.revoked.insert(client);
+                self.revoked
+                    .insert(strip_browser_prefix(&client).to_owned());
             }
         }
         self.identity_ready(core, now, r);
@@ -215,8 +226,7 @@ impl Runtime {
         let Some(identity) = &self.identity else {
             return;
         };
-        let current = identity.paired_clients();
-        self.revoked.retain(|id| current.contains(id));
+        self.revoked.retain(|id| identity.contains_client(id));
         if let Some(client) = self.revoked.first() {
             let mut next = identity.clone();
             if next.revoke(client) {
@@ -239,19 +249,24 @@ impl Runtime {
         for id in ids {
             let identity = self.identity.as_ref().unwrap();
             let link = self.links.get_mut(&id).unwrap();
+            let fresh_client = link
+                .protocol
+                .as_ref()
+                .and_then(|conn| conn.authorized_client(identity));
             if link.expired(now)
                 || link.client.as_ref().is_some_and(|c| {
-                    self.revoked.contains(c)
-                        || link
-                            .protocol
-                            .as_ref()
-                            .and_then(|conn| conn.authorized_client(identity))
-                            .as_ref()
-                            != Some(c)
+                    self.revoked.contains(strip_browser_prefix(c))
+                        || fresh_client.as_deref().map(strip_browser_prefix)
+                            != Some(strip_browser_prefix(c))
                 })
             {
                 self.close(core, &id, r);
                 continue;
+            }
+            if link.client.is_some()
+                && let Some(fresh) = fresh_client
+            {
+                link.client = Some(fresh);
             }
             if link.protocol.is_none() {
                 let Ok(protocol) = Connection::new(identity, core.clock_source()) else {

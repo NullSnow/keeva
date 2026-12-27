@@ -266,6 +266,12 @@ impl Core {
         Ok(self.web_totp_bind_view(self.wall_ms_i64()?))
     }
 
+    pub fn web_credential_save_view_now(
+        &self,
+    ) -> Result<Option<crate::WebCredentialSaveView>, OpenError> {
+        Ok(self.web_credential_save_view(self.wall_ms_i64()?))
+    }
+
     #[cfg(test)]
     pub fn activity_now(&self) -> Reply {
         self.activity(self.clock.wall_ms())

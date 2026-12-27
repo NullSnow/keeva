@@ -151,7 +151,7 @@ class _AutofillSettingsState extends State<AutofillSettings> {
         ? '服务未启动'
         : null;
     return SettingsSection(
-      title: 'Chrome 扩展',
+      title: '浏览器扩展',
       child: SettingsRows(
         children: [
           KSwitchRow(
@@ -392,11 +392,22 @@ class _AuthorizedBrowserRowState extends State<_AuthorizedBrowserRow> {
     super.dispose();
   }
 
+  static ({String browserLabel, String shortId}) _parseClient(String raw) {
+    final (prefix, rest) = switch (raw) {
+      final s when s.startsWith('chrome:') => ('Chrome 扩展', s.substring(7)),
+      final s when s.startsWith('edge:') => ('Edge 扩展', s.substring(5)),
+      final s when s.startsWith('firefox:') => ('Firefox 扩展', s.substring(8)),
+      _ => ('浏览器扩展', raw),
+    };
+    final shortId = rest.length <= 8 ? rest : rest.substring(0, 8);
+    return (browserLabel: prefix, shortId: shortId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final id = widget.id;
-    final abbreviation = id.length <= 8 ? id : id.substring(0, 8);
-    final label = 'Chrome 扩展 · $abbreviation';
+    final parsed = _parseClient(id);
+    final label = '${parsed.browserLabel} · ${parsed.shortId}';
     final onRevoke = widget.onRevoke;
     return SettingsActionRow(
       title: label,

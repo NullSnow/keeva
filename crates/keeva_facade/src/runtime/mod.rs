@@ -71,7 +71,7 @@ pub(crate) fn event_domains(event: &Event, out: &mut Vec<UiDomain>) {
         | Event::RemoteBrowseFailed(_)
         | Event::DropboxAuthCancelled
         | Event::ConnectionFailed(_) => push_domain(out, UiDomain::Access),
-        Event::AutofillChanged | Event::WebTotpBindChanged => {
+        Event::AutofillChanged | Event::WebTotpBindChanged | Event::WebCredentialSaveChanged => {
             push_domain(out, UiDomain::Autofill);
         }
         Event::AccessChanged
@@ -166,6 +166,7 @@ pub(crate) fn map_global_notice(event: &Event) -> Option<GlobalNoticeView> {
         },
         Event::Save(
             keeva_core::save::Event::WebTotpSaved { .. }
+            | keeva_core::save::Event::WebCredentialSaved { .. }
             | keeva_core::save::Event::PasskeyCreated { .. }
             | keeva_core::save::Event::ImportSaved { .. },
         ) => GlobalNoticeView::VaultEntriesUpdated,

@@ -37,7 +37,13 @@ fn chrome_v1_responder_vectors() {
     identity.public = MontgomeryPoint::mul_base_clamped(*identity.private).to_bytes();
     let client_static = std::array::from_fn(|n| n as u8);
     let client_public = MontgomeryPoint::mul_base_clamped(client_static).to_bytes();
-    identity.clients.insert(client_public, [4; 16]);
+    identity.clients.insert(
+        client_public,
+        identity::ClientRecord {
+            id: [4; 16],
+            browser: ClientBrowser::Unknown,
+        },
+    );
     let prologue = format!("Keeva/Chrome/v1\n{EXTENSION_ORIGIN}");
     let handshake = Builder::new(PROTOCOL.parse().unwrap())
         .local_private_key(identity.private.as_slice())
@@ -123,7 +129,7 @@ impl Exchange {
         let len = hs
             .read_message(&body(&step.outbound[0]), &mut data)
             .unwrap();
-        assert_eq!(&data[..len], &127u32.to_be_bytes());
+        assert_eq!(&data[..len], &255u32.to_be_bytes());
         let len = hs.write_message(&[], &mut data).unwrap();
         ch.receive(&packet(Kind::Handshake, &data[..len]).unwrap(), identity)
             .unwrap();
@@ -187,7 +193,7 @@ fn native_approval_ack_and_keychain_receipt_precede_access() {
     assert!(saved.revoke(&old_id));
     assert!(flow.ch.send(b"synthetic", &saved).is_err());
     let peer = MontgomeryPoint::mul_base_clamped([9; 32]).to_bytes();
-    let (reenrolled, _) = saved.enroll(peer).unwrap();
+    let (reenrolled, _) = saved.enroll(peer, ClientBrowser::Unknown).unwrap();
     assert!(flow.ch.authorized_client(&reenrolled).is_none());
     assert!(flow.send(&reenrolled, json!({"type":"query"})).is_err());
     let mut reconnect = Exchange::new(&reenrolled, &[9; 32]);
@@ -236,7 +242,7 @@ fn receipt_must_match_the_proposed_revision() {
         .persist
         .unwrap();
     let other_peer = MontgomeryPoint::mul_base_clamped([9; 32]).to_bytes();
-    let (other_revision, _) = proposal.enroll(other_peer).unwrap();
+    let (other_revision, _) = proposal.enroll(other_peer, ClientBrowser::Unknown).unwrap();
     assert!(flow.ch.finish_pairing(&other_revision).is_err());
     assert!(flow.ch.authorized_client(&other_revision).is_none());
 }
@@ -246,7 +252,7 @@ fn one_sided_pins_require_an_explicit_pair_request() {
     let private = [5; 32];
     let peer = MontgomeryPoint::mul_base_clamped(private).to_bytes();
     let initial = Identity::generate().unwrap();
-    let (known, _) = initial.enroll(peer).unwrap();
+    let (known, _) = initial.enroll(peer, ClientBrowser::Unknown).unwrap();
     for (identity, host_pinned, client_pinned) in [(&initial, false, true), (&known, true, false)] {
         let mut flow = Exchange::new(identity, &private);
         let auth = flow
@@ -384,4 +390,68 @@ fn enrollment_deadline_uses_injected_clock_and_ready_channel_stays_active() {
     clock.advance(ENROLLMENT_TIMEOUT_MS * 10);
     assert!(!ready_flow.ch.expired());
     assert!(ready_flow.ch.send(br#"{"type":"ping"}"#, &saved).is_ok());
+}
+
+#[test]
+fn multi_browser_pairing_persists_v2_identity_and_revokes_prefixed_ids() {
+    let identity = Identity::generate().unwrap();
+    let mut ff = Exchange::new(&identity, &[11; 32]);
+    ff.send(
+        &identity,
+        json!({"type":"auth","pinned":false,"browser":"firefox"}),
+    )
+    .unwrap();
+    let prompt = ff
+        .send(&identity, json!({"type":"pairRequest","browser":"firefox"}))
+        .unwrap()
+        .prompt
+        .unwrap();
+    assert!(prompt.pairing_id.starts_with("firefox:"));
+    ff.ch.approve(&prompt.pairing_id).unwrap();
+    let saved_ff = ff
+        .send(&identity, json!({"type":"pairAck"}))
+        .unwrap()
+        .persist
+        .unwrap();
+    let encoded_v2 = saved_ff.encode();
+    assert!(encoded_v2.starts_with(b"KAF\x02"));
+    let decoded = Identity::decode(&encoded_v2).unwrap();
+    let clients = decoded.paired_clients();
+    assert_eq!(clients.len(), 1);
+    assert!(clients[0].starts_with("firefox:"));
+    assert!(decoded.contains_client(&clients[0]));
+    assert!(decoded.contains_client(strip_browser_prefix(&clients[0])));
+
+    let edge_peer = MontgomeryPoint::mul_base_clamped([12; 32]).to_bytes();
+    let (mut with_edge, edge_id) = decoded.enroll(edge_peer, ClientBrowser::Edge).unwrap();
+    let mut live = std::collections::BTreeMap::new();
+    live.insert(edge_id, ClientBrowser::Chrome);
+    let listed = with_edge.paired_clients_with_live(&live);
+    assert!(listed.iter().any(|c| c.starts_with("edge:")));
+    assert!(listed.iter().any(|c| c.starts_with("firefox:")));
+
+    assert!(with_edge.revoke(&clients[0]));
+    assert_eq!(with_edge.paired_clients().len(), 1);
+    assert!(with_edge.paired_clients()[0].starts_with("edge:"));
+
+    // Legacy v1 Unknown client can be upgraded once to a known browser without re-pairing.
+    let legacy_peer = MontgomeryPoint::mul_base_clamped([13; 32]).to_bytes();
+    let (legacy_id_set, legacy_enrollment) = with_edge
+        .enroll(legacy_peer, ClientBrowser::Unknown)
+        .unwrap();
+    let upgraded = legacy_id_set
+        .update_client_browser(legacy_enrollment, ClientBrowser::Chrome)
+        .unwrap();
+    assert!(upgraded.is_successor_of(&legacy_id_set));
+    assert!(
+        upgraded
+            .paired_clients()
+            .iter()
+            .any(|c| c.starts_with("chrome:"))
+    );
+    assert!(
+        upgraded
+            .update_client_browser(legacy_enrollment, ClientBrowser::Edge)
+            .is_none()
+    );
 }

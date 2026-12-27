@@ -314,6 +314,1042 @@ as List<SystemAutofillCandidateView>,
 }
 
 /// @nodoc
+mixin _$WebCredentialSaveOutcomeView {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSaveOutcomeView);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'WebCredentialSaveOutcomeView()';
+}
+
+
+}
+
+/// @nodoc
+class $WebCredentialSaveOutcomeViewCopyWith<$Res>  {
+$WebCredentialSaveOutcomeViewCopyWith(WebCredentialSaveOutcomeView _, $Res Function(WebCredentialSaveOutcomeView) __);
+}
+
+
+/// Adds pattern-matching-related methods to [WebCredentialSaveOutcomeView].
+extension WebCredentialSaveOutcomeViewPatterns on WebCredentialSaveOutcomeView {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WebCredentialSaveOutcomeView_Saved value)?  saved,TResult Function( WebCredentialSaveOutcomeView_Failed value)?  failed,TResult Function( WebCredentialSaveOutcomeView_Unchanged value)?  unchanged,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case WebCredentialSaveOutcomeView_Saved() when saved != null:
+return saved(_that);case WebCredentialSaveOutcomeView_Failed() when failed != null:
+return failed(_that);case WebCredentialSaveOutcomeView_Unchanged() when unchanged != null:
+return unchanged(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WebCredentialSaveOutcomeView_Saved value)  saved,required TResult Function( WebCredentialSaveOutcomeView_Failed value)  failed,required TResult Function( WebCredentialSaveOutcomeView_Unchanged value)  unchanged,}){
+final _that = this;
+switch (_that) {
+case WebCredentialSaveOutcomeView_Saved():
+return saved(_that);case WebCredentialSaveOutcomeView_Failed():
+return failed(_that);case WebCredentialSaveOutcomeView_Unchanged():
+return unchanged(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WebCredentialSaveOutcomeView_Saved value)?  saved,TResult? Function( WebCredentialSaveOutcomeView_Failed value)?  failed,TResult? Function( WebCredentialSaveOutcomeView_Unchanged value)?  unchanged,}){
+final _that = this;
+switch (_that) {
+case WebCredentialSaveOutcomeView_Saved() when saved != null:
+return saved(_that);case WebCredentialSaveOutcomeView_Failed() when failed != null:
+return failed(_that);case WebCredentialSaveOutcomeView_Unchanged() when unchanged != null:
+return unchanged(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( bool updated)?  saved,TResult Function( DraftSaveIssueView issue)?  failed,TResult Function()?  unchanged,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case WebCredentialSaveOutcomeView_Saved() when saved != null:
+return saved(_that.updated);case WebCredentialSaveOutcomeView_Failed() when failed != null:
+return failed(_that.issue);case WebCredentialSaveOutcomeView_Unchanged() when unchanged != null:
+return unchanged();case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( bool updated)  saved,required TResult Function( DraftSaveIssueView issue)  failed,required TResult Function()  unchanged,}) {final _that = this;
+switch (_that) {
+case WebCredentialSaveOutcomeView_Saved():
+return saved(_that.updated);case WebCredentialSaveOutcomeView_Failed():
+return failed(_that.issue);case WebCredentialSaveOutcomeView_Unchanged():
+return unchanged();}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( bool updated)?  saved,TResult? Function( DraftSaveIssueView issue)?  failed,TResult? Function()?  unchanged,}) {final _that = this;
+switch (_that) {
+case WebCredentialSaveOutcomeView_Saved() when saved != null:
+return saved(_that.updated);case WebCredentialSaveOutcomeView_Failed() when failed != null:
+return failed(_that.issue);case WebCredentialSaveOutcomeView_Unchanged() when unchanged != null:
+return unchanged();case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class WebCredentialSaveOutcomeView_Saved extends WebCredentialSaveOutcomeView {
+  const WebCredentialSaveOutcomeView_Saved({required this.updated}): super._();
+  
+
+ final  bool updated;
+
+/// Create a copy of WebCredentialSaveOutcomeView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WebCredentialSaveOutcomeView_SavedCopyWith<WebCredentialSaveOutcomeView_Saved> get copyWith => _$WebCredentialSaveOutcomeView_SavedCopyWithImpl<WebCredentialSaveOutcomeView_Saved>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSaveOutcomeView_Saved&&(identical(other.updated, updated) || other.updated == updated));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,updated);
+
+@override
+String toString() {
+  return 'WebCredentialSaveOutcomeView.saved(updated: $updated)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WebCredentialSaveOutcomeView_SavedCopyWith<$Res> implements $WebCredentialSaveOutcomeViewCopyWith<$Res> {
+  factory $WebCredentialSaveOutcomeView_SavedCopyWith(WebCredentialSaveOutcomeView_Saved value, $Res Function(WebCredentialSaveOutcomeView_Saved) _then) = _$WebCredentialSaveOutcomeView_SavedCopyWithImpl;
+@useResult
+$Res call({
+ bool updated
+});
+
+
+
+
+}
+/// @nodoc
+class _$WebCredentialSaveOutcomeView_SavedCopyWithImpl<$Res>
+    implements $WebCredentialSaveOutcomeView_SavedCopyWith<$Res> {
+  _$WebCredentialSaveOutcomeView_SavedCopyWithImpl(this._self, this._then);
+
+  final WebCredentialSaveOutcomeView_Saved _self;
+  final $Res Function(WebCredentialSaveOutcomeView_Saved) _then;
+
+/// Create a copy of WebCredentialSaveOutcomeView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? updated = null,}) {
+  return _then(WebCredentialSaveOutcomeView_Saved(
+updated: null == updated ? _self.updated : updated // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class WebCredentialSaveOutcomeView_Failed extends WebCredentialSaveOutcomeView {
+  const WebCredentialSaveOutcomeView_Failed({required this.issue}): super._();
+  
+
+ final  DraftSaveIssueView issue;
+
+/// Create a copy of WebCredentialSaveOutcomeView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WebCredentialSaveOutcomeView_FailedCopyWith<WebCredentialSaveOutcomeView_Failed> get copyWith => _$WebCredentialSaveOutcomeView_FailedCopyWithImpl<WebCredentialSaveOutcomeView_Failed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSaveOutcomeView_Failed&&(identical(other.issue, issue) || other.issue == issue));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,issue);
+
+@override
+String toString() {
+  return 'WebCredentialSaveOutcomeView.failed(issue: $issue)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WebCredentialSaveOutcomeView_FailedCopyWith<$Res> implements $WebCredentialSaveOutcomeViewCopyWith<$Res> {
+  factory $WebCredentialSaveOutcomeView_FailedCopyWith(WebCredentialSaveOutcomeView_Failed value, $Res Function(WebCredentialSaveOutcomeView_Failed) _then) = _$WebCredentialSaveOutcomeView_FailedCopyWithImpl;
+@useResult
+$Res call({
+ DraftSaveIssueView issue
+});
+
+
+
+
+}
+/// @nodoc
+class _$WebCredentialSaveOutcomeView_FailedCopyWithImpl<$Res>
+    implements $WebCredentialSaveOutcomeView_FailedCopyWith<$Res> {
+  _$WebCredentialSaveOutcomeView_FailedCopyWithImpl(this._self, this._then);
+
+  final WebCredentialSaveOutcomeView_Failed _self;
+  final $Res Function(WebCredentialSaveOutcomeView_Failed) _then;
+
+/// Create a copy of WebCredentialSaveOutcomeView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? issue = null,}) {
+  return _then(WebCredentialSaveOutcomeView_Failed(
+issue: null == issue ? _self.issue : issue // ignore: cast_nullable_to_non_nullable
+as DraftSaveIssueView,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class WebCredentialSaveOutcomeView_Unchanged extends WebCredentialSaveOutcomeView {
+  const WebCredentialSaveOutcomeView_Unchanged(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSaveOutcomeView_Unchanged);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'WebCredentialSaveOutcomeView.unchanged()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+mixin _$WebCredentialSavePhaseView {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSavePhaseView);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'WebCredentialSavePhaseView()';
+}
+
+
+}
+
+/// @nodoc
+class $WebCredentialSavePhaseViewCopyWith<$Res>  {
+$WebCredentialSavePhaseViewCopyWith(WebCredentialSavePhaseView _, $Res Function(WebCredentialSavePhaseView) __);
+}
+
+
+/// Adds pattern-matching-related methods to [WebCredentialSavePhaseView].
+extension WebCredentialSavePhaseViewPatterns on WebCredentialSavePhaseView {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WebCredentialSavePhaseView_PendingConfirm value)?  pendingConfirm,TResult Function( WebCredentialSavePhaseView_Saving value)?  saving,TResult Function( WebCredentialSavePhaseView_ReadbackUncertain value)?  readbackUncertain,TResult Function( WebCredentialSavePhaseView_Completed value)?  completed,TResult Function( WebCredentialSavePhaseView_Failed value)?  failed,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case WebCredentialSavePhaseView_PendingConfirm() when pendingConfirm != null:
+return pendingConfirm(_that);case WebCredentialSavePhaseView_Saving() when saving != null:
+return saving(_that);case WebCredentialSavePhaseView_ReadbackUncertain() when readbackUncertain != null:
+return readbackUncertain(_that);case WebCredentialSavePhaseView_Completed() when completed != null:
+return completed(_that);case WebCredentialSavePhaseView_Failed() when failed != null:
+return failed(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WebCredentialSavePhaseView_PendingConfirm value)  pendingConfirm,required TResult Function( WebCredentialSavePhaseView_Saving value)  saving,required TResult Function( WebCredentialSavePhaseView_ReadbackUncertain value)  readbackUncertain,required TResult Function( WebCredentialSavePhaseView_Completed value)  completed,required TResult Function( WebCredentialSavePhaseView_Failed value)  failed,}){
+final _that = this;
+switch (_that) {
+case WebCredentialSavePhaseView_PendingConfirm():
+return pendingConfirm(_that);case WebCredentialSavePhaseView_Saving():
+return saving(_that);case WebCredentialSavePhaseView_ReadbackUncertain():
+return readbackUncertain(_that);case WebCredentialSavePhaseView_Completed():
+return completed(_that);case WebCredentialSavePhaseView_Failed():
+return failed(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WebCredentialSavePhaseView_PendingConfirm value)?  pendingConfirm,TResult? Function( WebCredentialSavePhaseView_Saving value)?  saving,TResult? Function( WebCredentialSavePhaseView_ReadbackUncertain value)?  readbackUncertain,TResult? Function( WebCredentialSavePhaseView_Completed value)?  completed,TResult? Function( WebCredentialSavePhaseView_Failed value)?  failed,}){
+final _that = this;
+switch (_that) {
+case WebCredentialSavePhaseView_PendingConfirm() when pendingConfirm != null:
+return pendingConfirm(_that);case WebCredentialSavePhaseView_Saving() when saving != null:
+return saving(_that);case WebCredentialSavePhaseView_ReadbackUncertain() when readbackUncertain != null:
+return readbackUncertain(_that);case WebCredentialSavePhaseView_Completed() when completed != null:
+return completed(_that);case WebCredentialSavePhaseView_Failed() when failed != null:
+return failed(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  pendingConfirm,TResult Function()?  saving,TResult Function()?  readbackUncertain,TResult Function( String entryId,  String groupId,  bool updated)?  completed,TResult Function( WebCredentialSaveErrorView error)?  failed,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case WebCredentialSavePhaseView_PendingConfirm() when pendingConfirm != null:
+return pendingConfirm();case WebCredentialSavePhaseView_Saving() when saving != null:
+return saving();case WebCredentialSavePhaseView_ReadbackUncertain() when readbackUncertain != null:
+return readbackUncertain();case WebCredentialSavePhaseView_Completed() when completed != null:
+return completed(_that.entryId,_that.groupId,_that.updated);case WebCredentialSavePhaseView_Failed() when failed != null:
+return failed(_that.error);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  pendingConfirm,required TResult Function()  saving,required TResult Function()  readbackUncertain,required TResult Function( String entryId,  String groupId,  bool updated)  completed,required TResult Function( WebCredentialSaveErrorView error)  failed,}) {final _that = this;
+switch (_that) {
+case WebCredentialSavePhaseView_PendingConfirm():
+return pendingConfirm();case WebCredentialSavePhaseView_Saving():
+return saving();case WebCredentialSavePhaseView_ReadbackUncertain():
+return readbackUncertain();case WebCredentialSavePhaseView_Completed():
+return completed(_that.entryId,_that.groupId,_that.updated);case WebCredentialSavePhaseView_Failed():
+return failed(_that.error);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  pendingConfirm,TResult? Function()?  saving,TResult? Function()?  readbackUncertain,TResult? Function( String entryId,  String groupId,  bool updated)?  completed,TResult? Function( WebCredentialSaveErrorView error)?  failed,}) {final _that = this;
+switch (_that) {
+case WebCredentialSavePhaseView_PendingConfirm() when pendingConfirm != null:
+return pendingConfirm();case WebCredentialSavePhaseView_Saving() when saving != null:
+return saving();case WebCredentialSavePhaseView_ReadbackUncertain() when readbackUncertain != null:
+return readbackUncertain();case WebCredentialSavePhaseView_Completed() when completed != null:
+return completed(_that.entryId,_that.groupId,_that.updated);case WebCredentialSavePhaseView_Failed() when failed != null:
+return failed(_that.error);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class WebCredentialSavePhaseView_PendingConfirm extends WebCredentialSavePhaseView {
+  const WebCredentialSavePhaseView_PendingConfirm(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSavePhaseView_PendingConfirm);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'WebCredentialSavePhaseView.pendingConfirm()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class WebCredentialSavePhaseView_Saving extends WebCredentialSavePhaseView {
+  const WebCredentialSavePhaseView_Saving(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSavePhaseView_Saving);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'WebCredentialSavePhaseView.saving()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class WebCredentialSavePhaseView_ReadbackUncertain extends WebCredentialSavePhaseView {
+  const WebCredentialSavePhaseView_ReadbackUncertain(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSavePhaseView_ReadbackUncertain);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'WebCredentialSavePhaseView.readbackUncertain()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class WebCredentialSavePhaseView_Completed extends WebCredentialSavePhaseView {
+  const WebCredentialSavePhaseView_Completed({required this.entryId, required this.groupId, required this.updated}): super._();
+  
+
+ final  String entryId;
+ final  String groupId;
+ final  bool updated;
+
+/// Create a copy of WebCredentialSavePhaseView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WebCredentialSavePhaseView_CompletedCopyWith<WebCredentialSavePhaseView_Completed> get copyWith => _$WebCredentialSavePhaseView_CompletedCopyWithImpl<WebCredentialSavePhaseView_Completed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSavePhaseView_Completed&&(identical(other.entryId, entryId) || other.entryId == entryId)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.updated, updated) || other.updated == updated));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,entryId,groupId,updated);
+
+@override
+String toString() {
+  return 'WebCredentialSavePhaseView.completed(entryId: $entryId, groupId: $groupId, updated: $updated)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WebCredentialSavePhaseView_CompletedCopyWith<$Res> implements $WebCredentialSavePhaseViewCopyWith<$Res> {
+  factory $WebCredentialSavePhaseView_CompletedCopyWith(WebCredentialSavePhaseView_Completed value, $Res Function(WebCredentialSavePhaseView_Completed) _then) = _$WebCredentialSavePhaseView_CompletedCopyWithImpl;
+@useResult
+$Res call({
+ String entryId, String groupId, bool updated
+});
+
+
+
+
+}
+/// @nodoc
+class _$WebCredentialSavePhaseView_CompletedCopyWithImpl<$Res>
+    implements $WebCredentialSavePhaseView_CompletedCopyWith<$Res> {
+  _$WebCredentialSavePhaseView_CompletedCopyWithImpl(this._self, this._then);
+
+  final WebCredentialSavePhaseView_Completed _self;
+  final $Res Function(WebCredentialSavePhaseView_Completed) _then;
+
+/// Create a copy of WebCredentialSavePhaseView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? entryId = null,Object? groupId = null,Object? updated = null,}) {
+  return _then(WebCredentialSavePhaseView_Completed(
+entryId: null == entryId ? _self.entryId : entryId // ignore: cast_nullable_to_non_nullable
+as String,groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
+as String,updated: null == updated ? _self.updated : updated // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class WebCredentialSavePhaseView_Failed extends WebCredentialSavePhaseView {
+  const WebCredentialSavePhaseView_Failed({required this.error}): super._();
+  
+
+ final  WebCredentialSaveErrorView error;
+
+/// Create a copy of WebCredentialSavePhaseView
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WebCredentialSavePhaseView_FailedCopyWith<WebCredentialSavePhaseView_Failed> get copyWith => _$WebCredentialSavePhaseView_FailedCopyWithImpl<WebCredentialSavePhaseView_Failed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSavePhaseView_Failed&&(identical(other.error, error) || other.error == error));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,error);
+
+@override
+String toString() {
+  return 'WebCredentialSavePhaseView.failed(error: $error)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WebCredentialSavePhaseView_FailedCopyWith<$Res> implements $WebCredentialSavePhaseViewCopyWith<$Res> {
+  factory $WebCredentialSavePhaseView_FailedCopyWith(WebCredentialSavePhaseView_Failed value, $Res Function(WebCredentialSavePhaseView_Failed) _then) = _$WebCredentialSavePhaseView_FailedCopyWithImpl;
+@useResult
+$Res call({
+ WebCredentialSaveErrorView error
+});
+
+
+
+
+}
+/// @nodoc
+class _$WebCredentialSavePhaseView_FailedCopyWithImpl<$Res>
+    implements $WebCredentialSavePhaseView_FailedCopyWith<$Res> {
+  _$WebCredentialSavePhaseView_FailedCopyWithImpl(this._self, this._then);
+
+  final WebCredentialSavePhaseView_Failed _self;
+  final $Res Function(WebCredentialSavePhaseView_Failed) _then;
+
+/// Create a copy of WebCredentialSavePhaseView
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? error = null,}) {
+  return _then(WebCredentialSavePhaseView_Failed(
+error: null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as WebCredentialSaveErrorView,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$WebCredentialSaveTargetInput {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSaveTargetInput);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+  return 'WebCredentialSaveTargetInput()';
+}
+
+
+}
+
+/// @nodoc
+class $WebCredentialSaveTargetInputCopyWith<$Res>  {
+$WebCredentialSaveTargetInputCopyWith(WebCredentialSaveTargetInput _, $Res Function(WebCredentialSaveTargetInput) __);
+}
+
+
+/// Adds pattern-matching-related methods to [WebCredentialSaveTargetInput].
+extension WebCredentialSaveTargetInputPatterns on WebCredentialSaveTargetInput {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WebCredentialSaveTargetInput_Existing value)?  existing,TResult Function( WebCredentialSaveTargetInput_NewLogin value)?  newLogin,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case WebCredentialSaveTargetInput_Existing() when existing != null:
+return existing(_that);case WebCredentialSaveTargetInput_NewLogin() when newLogin != null:
+return newLogin(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WebCredentialSaveTargetInput_Existing value)  existing,required TResult Function( WebCredentialSaveTargetInput_NewLogin value)  newLogin,}){
+final _that = this;
+switch (_that) {
+case WebCredentialSaveTargetInput_Existing():
+return existing(_that);case WebCredentialSaveTargetInput_NewLogin():
+return newLogin(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WebCredentialSaveTargetInput_Existing value)?  existing,TResult? Function( WebCredentialSaveTargetInput_NewLogin value)?  newLogin,}){
+final _that = this;
+switch (_that) {
+case WebCredentialSaveTargetInput_Existing() when existing != null:
+return existing(_that);case WebCredentialSaveTargetInput_NewLogin() when newLogin != null:
+return newLogin(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String entryId)?  existing,TResult Function( String title,  String username,  String url)?  newLogin,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case WebCredentialSaveTargetInput_Existing() when existing != null:
+return existing(_that.entryId);case WebCredentialSaveTargetInput_NewLogin() when newLogin != null:
+return newLogin(_that.title,_that.username,_that.url);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String entryId)  existing,required TResult Function( String title,  String username,  String url)  newLogin,}) {final _that = this;
+switch (_that) {
+case WebCredentialSaveTargetInput_Existing():
+return existing(_that.entryId);case WebCredentialSaveTargetInput_NewLogin():
+return newLogin(_that.title,_that.username,_that.url);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String entryId)?  existing,TResult? Function( String title,  String username,  String url)?  newLogin,}) {final _that = this;
+switch (_that) {
+case WebCredentialSaveTargetInput_Existing() when existing != null:
+return existing(_that.entryId);case WebCredentialSaveTargetInput_NewLogin() when newLogin != null:
+return newLogin(_that.title,_that.username,_that.url);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class WebCredentialSaveTargetInput_Existing extends WebCredentialSaveTargetInput {
+  const WebCredentialSaveTargetInput_Existing({required this.entryId}): super._();
+  
+
+ final  String entryId;
+
+/// Create a copy of WebCredentialSaveTargetInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WebCredentialSaveTargetInput_ExistingCopyWith<WebCredentialSaveTargetInput_Existing> get copyWith => _$WebCredentialSaveTargetInput_ExistingCopyWithImpl<WebCredentialSaveTargetInput_Existing>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSaveTargetInput_Existing&&(identical(other.entryId, entryId) || other.entryId == entryId));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,entryId);
+
+@override
+String toString() {
+  return 'WebCredentialSaveTargetInput.existing(entryId: $entryId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WebCredentialSaveTargetInput_ExistingCopyWith<$Res> implements $WebCredentialSaveTargetInputCopyWith<$Res> {
+  factory $WebCredentialSaveTargetInput_ExistingCopyWith(WebCredentialSaveTargetInput_Existing value, $Res Function(WebCredentialSaveTargetInput_Existing) _then) = _$WebCredentialSaveTargetInput_ExistingCopyWithImpl;
+@useResult
+$Res call({
+ String entryId
+});
+
+
+
+
+}
+/// @nodoc
+class _$WebCredentialSaveTargetInput_ExistingCopyWithImpl<$Res>
+    implements $WebCredentialSaveTargetInput_ExistingCopyWith<$Res> {
+  _$WebCredentialSaveTargetInput_ExistingCopyWithImpl(this._self, this._then);
+
+  final WebCredentialSaveTargetInput_Existing _self;
+  final $Res Function(WebCredentialSaveTargetInput_Existing) _then;
+
+/// Create a copy of WebCredentialSaveTargetInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? entryId = null,}) {
+  return _then(WebCredentialSaveTargetInput_Existing(
+entryId: null == entryId ? _self.entryId : entryId // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class WebCredentialSaveTargetInput_NewLogin extends WebCredentialSaveTargetInput {
+  const WebCredentialSaveTargetInput_NewLogin({required this.title, required this.username, required this.url}): super._();
+  
+
+ final  String title;
+ final  String username;
+ final  String url;
+
+/// Create a copy of WebCredentialSaveTargetInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WebCredentialSaveTargetInput_NewLoginCopyWith<WebCredentialSaveTargetInput_NewLogin> get copyWith => _$WebCredentialSaveTargetInput_NewLoginCopyWithImpl<WebCredentialSaveTargetInput_NewLogin>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WebCredentialSaveTargetInput_NewLogin&&(identical(other.title, title) || other.title == title)&&(identical(other.username, username) || other.username == username)&&(identical(other.url, url) || other.url == url));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,title,username,url);
+
+@override
+String toString() {
+  return 'WebCredentialSaveTargetInput.newLogin(title: $title, username: $username, url: $url)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WebCredentialSaveTargetInput_NewLoginCopyWith<$Res> implements $WebCredentialSaveTargetInputCopyWith<$Res> {
+  factory $WebCredentialSaveTargetInput_NewLoginCopyWith(WebCredentialSaveTargetInput_NewLogin value, $Res Function(WebCredentialSaveTargetInput_NewLogin) _then) = _$WebCredentialSaveTargetInput_NewLoginCopyWithImpl;
+@useResult
+$Res call({
+ String title, String username, String url
+});
+
+
+
+
+}
+/// @nodoc
+class _$WebCredentialSaveTargetInput_NewLoginCopyWithImpl<$Res>
+    implements $WebCredentialSaveTargetInput_NewLoginCopyWith<$Res> {
+  _$WebCredentialSaveTargetInput_NewLoginCopyWithImpl(this._self, this._then);
+
+  final WebCredentialSaveTargetInput_NewLogin _self;
+  final $Res Function(WebCredentialSaveTargetInput_NewLogin) _then;
+
+/// Create a copy of WebCredentialSaveTargetInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? title = null,Object? username = null,Object? url = null,}) {
+  return _then(WebCredentialSaveTargetInput_NewLogin(
+title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,username: null == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
+as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$WebTotpBindOutcomeView {
 
 

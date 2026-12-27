@@ -230,7 +230,7 @@ void main() {
       await mount(tester);
       expect(settingsKey('settings-category-autofill'), findsOneWidget);
       await tapSettings(tester, 'settings-category-autofill');
-      expect(find.text('Chrome 扩展'), findsOneWidget);
+      expect(find.text('浏览器扩展'), findsOneWidget);
       expect(find.text('浏览器自动填充'), findsOneWidget);
       expect(find.text('已授权浏览器'), findsNothing);
       expect(find.byType(SettingsNote), findsNothing);
@@ -268,6 +268,32 @@ void main() {
       expect(revoke.label, '撤销');
       expect(revoke.kind, KButtonKind.neutral);
       expect(revoke.capsule, isTrue);
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+    }),
+  );
+
+  testWidgets(
+    '按前缀区分展示 Chrome / Edge / Firefox 扩展，兼容无前缀旧记录',
+    (t) async {
+      api.view = _view(
+        enabled: true,
+        listening: true,
+        clients: const [
+          'chrome:ChromeId1234',
+          'edge:EdgeId567890',
+          'firefox:FirefoxId999',
+          'LegacyId0000',
+        ],
+      );
+      await open(t);
+      expect(find.text('Chrome 扩展 · ChromeId'), findsOneWidget);
+      expect(find.text('Edge 扩展 · EdgeId56'), findsOneWidget);
+      expect(find.text('Firefox 扩展 · FirefoxI'), findsOneWidget);
+      expect(find.text('浏览器扩展 · LegacyId'), findsOneWidget);
     },
     variant: TargetPlatformVariant({
       TargetPlatform.macOS,

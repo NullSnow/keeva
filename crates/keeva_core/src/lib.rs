@@ -19,6 +19,11 @@ pub use autofill::system::{
     SystemFillQuery, SystemFillQueryResult, SystemFillRelease, SystemFillReleaseError,
     SystemFillTarget, SystemParsedAssistForm, SystemRawOriginQuery, classify_assist_form,
 };
+pub use autofill::web_credential::{
+    WebCredentialCapturedKind, WebCredentialEntryView, WebCredentialSaveConfirm,
+    WebCredentialSaveError, WebCredentialSaveMode, WebCredentialSavePhase, WebCredentialSaveTarget,
+    WebCredentialSaveView,
+};
 pub use autofill::web_passkey::{WebPasskeyCreatePhase, WebPasskeyCreateView};
 pub use autofill::web_totp::{
     WebTotpBindConfirm, WebTotpBindEntry, WebTotpBindError, WebTotpBindPhase, WebTotpBindTarget,

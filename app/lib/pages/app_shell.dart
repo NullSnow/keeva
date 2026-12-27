@@ -29,6 +29,7 @@ import 'shared/entry_visuals.dart';
 import 'shared/workspace_menu_port.dart';
 import 'unlock_page.dart';
 import 'update_banner.dart';
+import 'web_credential_save.dart';
 import 'web_passkey_create.dart';
 import 'web_totp_bind.dart';
 import 'workspace_view.dart';
@@ -66,6 +67,7 @@ class AppShellState extends State<AppShell> with WidgetsBindingObserver {
   PairingConfirmationPresenter? _pairing;
   WebTotpBindPresenter? _bind;
   WebPasskeyCreatePresenter? _passkey;
+  WebCredentialSavePresenter? _credentialSave;
   TargetPlatform? _browserAutofillPlatform;
   MaterialPageRoute<void>? _settingsRoute;
   GlobalKey<AppSettingsPageState>? _settingsPageKey;
@@ -77,7 +79,10 @@ class AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @visibleForTesting
   bool get hasBrowserPresenters =>
-      _pairing != null || _bind != null || _passkey != null;
+      _pairing != null ||
+      _bind != null ||
+      _passkey != null ||
+      _credentialSave != null;
 
   @override
   void initState() {
@@ -185,21 +190,30 @@ class AppShellState extends State<AppShell> with WidgetsBindingObserver {
         contextGetter: () => mounted ? context : null,
         canPresent: () => canRequestClose,
       );
+      final credentialSave = WebCredentialSavePresenter(
+        host: widget.host,
+        contextGetter: () => mounted ? context : null,
+        canPresent: () => canRequestClose,
+      );
       _pairing = pairing;
       _bind = bind;
       _passkey = passkey;
+      _credentialSave = credentialSave;
       _autofillUpdates = widget.host.autofillChanges.listen((_) {
         if (!mounted) return;
         _pairing?.refresh(autofillView().pairing);
         _bind?.refresh(WebTotpBindPresenter.defaultRead());
         _passkey?.refresh(autofillWebPasskeyCreateView());
+        _credentialSave?.refresh(WebCredentialSavePresenter.defaultRead());
       });
       FocusManager.instance.addListener(pairing.schedule);
       FocusManager.instance.addListener(bind.schedule);
       FocusManager.instance.addListener(passkey.schedule);
+      FocusManager.instance.addListener(credentialSave.schedule);
       pairing.refresh(autofillView().pairing);
       bind.refresh(WebTotpBindPresenter.defaultRead());
       passkey.refresh(autofillWebPasskeyCreateView());
+      credentialSave.refresh(WebCredentialSavePresenter.defaultRead());
     } else if (!supported && _pairing != null) {
       _disposeBrowserAutofill();
     }
@@ -209,10 +223,12 @@ class AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final pairing = _pairing;
     final bind = _bind;
     final passkey = _passkey;
+    final credentialSave = _credentialSave;
     final autofillUpdates = _autofillUpdates;
     _pairing = null;
     _bind = null;
     _passkey = null;
+    _credentialSave = null;
     _autofillUpdates = null;
     if (pairing != null) {
       FocusManager.instance.removeListener(pairing.schedule);
@@ -225,6 +241,10 @@ class AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (passkey != null) {
       FocusManager.instance.removeListener(passkey.schedule);
       passkey.dispose();
+    }
+    if (credentialSave != null) {
+      FocusManager.instance.removeListener(credentialSave.schedule);
+      credentialSave.dispose();
     }
     unawaited(autofillUpdates?.cancel());
   }
@@ -265,6 +285,7 @@ class AppShellState extends State<AppShell> with WidgetsBindingObserver {
           _pairing?.schedule();
           _bind?.schedule();
           _passkey?.schedule();
+          _credentialSave?.schedule();
         }
         _nativeMenu.currentState?.queueRefresh();
       }
@@ -328,6 +349,7 @@ class AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _pairing?.schedule();
     _bind?.schedule();
     _passkey?.schedule();
+    _credentialSave?.schedule();
   }
 
   Future<void> _onMenuCommand(MenuItemActionView command) async {

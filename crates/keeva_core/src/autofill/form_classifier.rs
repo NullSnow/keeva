@@ -37,6 +37,35 @@ pub struct WebFormInspection {
     pub explicit_totp: Vec<usize>,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WebCaptureKind {
+    #[default]
+    None,
+    Login,
+    Signup,
+    ChangePassword,
+}
+
+impl WebCaptureKind {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Login => "login",
+            Self::Signup => "signup",
+            Self::ChangePassword => "changePassword",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WebCaptureInspection {
+    pub kind: WebCaptureKind,
+    pub username: Option<usize>,
+    pub current_password: Option<usize>,
+    pub new_password: Option<usize>,
+    pub confirm_password: Option<usize>,
+}
+
 fn is_separator(ch: char) -> bool {
     // Match JS `[\s_-]` including Unicode whitespace and BOM.
     ch.is_whitespace() || ch == '\u{feff}' || matches!(ch, '_' | '-')
@@ -885,6 +914,307 @@ pub fn inspect_web_form(fields: &[WebFormFieldInput<'_>], description: &str) -> 
     }
 }
 
+fn is_change_password_description(description: &str) -> bool {
+    const PASSWORD_PREFIXES: &[&str] = &["change", "reset", "forgot", "recover", "update"];
+    const SIMPLE_CJK: &[&str] = &["修改密码", "重置密码", "更改密碼", "忘记密码"];
+    for (idx, _) in description.char_indices() {
+        let sub = &description[idx..];
+        if SIMPLE_CJK.iter().any(|word| sub.starts_with(word))
+            || PASSWORD_PREFIXES
+                .iter()
+                .any(|prefix| matches_separated_optional(sub, prefix, &["your"], "password"))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_signup_description(description: &str) -> bool {
+    const SIMPLE_ASCII: &[&str] = &["register", "registration"];
+    const SIMPLE_CJK: &[&str] = &["注册", "註冊", "创建账号"];
+    for (idx, _) in description.char_indices() {
+        let sub = &description[idx..];
+        if SIMPLE_ASCII
+            .iter()
+            .any(|word| strip_ascii_prefix(sub, word).is_some())
+            || SIMPLE_CJK.iter().any(|word| sub.starts_with(word))
+            || matches_separated_pair(sub, "sign", "up")
+            || matches_separated_optional(sub, "create", &["an", "a"], "account")
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_current_password_hint(field: &WebFormFieldInput<'_>) -> bool {
+    if has_autocomplete_token(field.autocomplete, "current-password") {
+        return true;
+    }
+    if has_autocomplete_token(field.autocomplete, "new-password") {
+        return false;
+    }
+    const CURRENT_WORDS: &[&str] = &[
+        "old",
+        "current",
+        "oldpassword",
+        "currentpassword",
+        "currpassword",
+        "existing",
+    ];
+    const CURRENT_CJK: &[&str] = &["旧", "原", "当前", "舊", "現有"];
+    contains_ascii_word(field.hints, CURRENT_WORDS) || contains_any_substr(field.hints, CURRENT_CJK)
+}
+
+fn is_confirm_password_hint(field: &WebFormFieldInput<'_>) -> bool {
+    const CONFIRM_WORDS: &[&str] = &[
+        "confirm",
+        "confirmpassword",
+        "repeat",
+        "retype",
+        "verify",
+        "again",
+    ];
+    const CONFIRM_CJK: &[&str] = &["确认", "確認", "重复", "重複", "再次"];
+    contains_ascii_word(field.hints, CONFIRM_WORDS) || contains_any_substr(field.hints, CONFIRM_CJK)
+}
+
+fn pick_preferred_index(candidates: &[usize], before: usize) -> Option<usize> {
+    candidates
+        .iter()
+        .copied()
+        .rfind(|&idx| idx < before)
+        .or_else(|| candidates.first().copied())
+}
+
+fn find_capture_username(fields: &[WebFormFieldInput<'_>], first_password: usize) -> Option<usize> {
+    let eligible: Vec<usize> = fields
+        .iter()
+        .enumerate()
+        .filter(|(_, field)| {
+            is_text_field_type(field.field_type)
+                && !has_disallowed_autocomplete(field.autocomplete)
+                && !has_autocomplete_token(field.autocomplete, "one-time-code")
+                && !is_negative_username_hint(field.hints)
+                && !is_otp_field_hint(field.hints)
+        })
+        .map(|(idx, _)| idx)
+        .collect();
+
+    let explicit_username: Vec<usize> = eligible
+        .iter()
+        .copied()
+        .filter(|&idx| has_autocomplete_token(fields[idx].autocomplete, "username"))
+        .collect();
+    if let Some(idx) = pick_preferred_index(&explicit_username, first_password) {
+        return Some(idx);
+    }
+
+    let email_fields: Vec<usize> = eligible
+        .iter()
+        .copied()
+        .filter(|&idx| {
+            fields[idx].field_type == "email"
+                || has_autocomplete_token(fields[idx].autocomplete, "email")
+        })
+        .collect();
+    if let Some(idx) = pick_preferred_index(&email_fields, first_password) {
+        return Some(idx);
+    }
+
+    let login_named: Vec<usize> = eligible
+        .iter()
+        .copied()
+        .filter(|&idx| is_login_field_name(fields[idx].hints))
+        .collect();
+    if let Some(idx) = pick_preferred_index(&login_named, first_password) {
+        return Some(idx);
+    }
+
+    (0..first_password).rev().find(|&idx| {
+        let field = &fields[idx];
+        is_text_field_type(field.field_type)
+            && is_preceding_username_hints_eligible(field.autocomplete, field.hints)
+    })
+}
+
+pub fn inspect_web_capture_form(
+    fields: &[WebFormFieldInput<'_>],
+    description: &str,
+) -> WebCaptureInspection {
+    let passwords: Vec<usize> = fields
+        .iter()
+        .enumerate()
+        .filter(|(_, field)| {
+            field.field_type == "password"
+                && !(has_autocomplete_token(field.autocomplete, "one-time-code")
+                    && !has_autocomplete_token(field.autocomplete, "current-password")
+                    && !has_autocomplete_token(field.autocomplete, "new-password"))
+        })
+        .map(|(idx, _)| idx)
+        .collect();
+
+    if passwords.is_empty() || passwords.len() > 3 {
+        return WebCaptureInspection::default();
+    }
+
+    let is_change_desc = is_change_password_description(description);
+    let is_signup_desc = is_signup_description(description);
+
+    match *passwords.as_slice() {
+        [p0, p1, p2] => {
+            let username = find_capture_username(fields, p0);
+            let explicit_curr: Vec<usize> = [p0, p1, p2]
+                .into_iter()
+                .filter(|&idx| has_autocomplete_token(fields[idx].autocomplete, "current-password"))
+                .collect();
+            let (current_password, new_password, confirm_password) = if explicit_curr.len() == 1 {
+                let curr = explicit_curr[0];
+                let rest: Vec<usize> = [p0, p1, p2]
+                    .into_iter()
+                    .filter(|&idx| idx != curr)
+                    .collect();
+                let r0 = rest[0];
+                let r1 = rest[1];
+                let r0_new = has_autocomplete_token(fields[r0].autocomplete, "new-password");
+                let r1_new = has_autocomplete_token(fields[r1].autocomplete, "new-password");
+                if (r1_new && !r0_new)
+                    || (is_confirm_password_hint(&fields[r0])
+                        && !is_confirm_password_hint(&fields[r1]))
+                {
+                    (Some(curr), Some(r1), Some(r0))
+                } else {
+                    (Some(curr), Some(r0), Some(r1))
+                }
+            } else {
+                (Some(p0), Some(p1), Some(p2))
+            };
+            WebCaptureInspection {
+                kind: WebCaptureKind::ChangePassword,
+                username,
+                current_password,
+                new_password,
+                confirm_password,
+            }
+        }
+        [p0, p1] => {
+            let username = find_capture_username(fields, p0);
+            let p0_curr = has_autocomplete_token(fields[p0].autocomplete, "current-password");
+            let p1_curr = has_autocomplete_token(fields[p1].autocomplete, "current-password");
+            let p0_new = has_autocomplete_token(fields[p0].autocomplete, "new-password");
+            let p1_new = has_autocomplete_token(fields[p1].autocomplete, "new-password");
+
+            if p0_curr && p1_new {
+                return WebCaptureInspection {
+                    kind: WebCaptureKind::ChangePassword,
+                    username,
+                    current_password: Some(p0),
+                    new_password: Some(p1),
+                    confirm_password: None,
+                };
+            }
+            if p1_curr && p0_new {
+                return WebCaptureInspection {
+                    kind: WebCaptureKind::ChangePassword,
+                    username,
+                    current_password: Some(p1),
+                    new_password: Some(p0),
+                    confirm_password: None,
+                };
+            }
+            if is_change_desc && !is_signup_desc {
+                return if p0_curr
+                    || (is_current_password_hint(&fields[p0])
+                        && !is_current_password_hint(&fields[p1]))
+                {
+                    WebCaptureInspection {
+                        kind: WebCaptureKind::ChangePassword,
+                        username,
+                        current_password: Some(p0),
+                        new_password: Some(p1),
+                        confirm_password: None,
+                    }
+                } else if p1_curr || is_current_password_hint(&fields[p1]) {
+                    WebCaptureInspection {
+                        kind: WebCaptureKind::ChangePassword,
+                        username,
+                        current_password: Some(p1),
+                        new_password: Some(p0),
+                        confirm_password: None,
+                    }
+                } else {
+                    WebCaptureInspection {
+                        kind: WebCaptureKind::ChangePassword,
+                        username,
+                        current_password: None,
+                        new_password: Some(p0),
+                        confirm_password: Some(p1),
+                    }
+                };
+            }
+            if p0_curr && !p1_curr {
+                return WebCaptureInspection {
+                    kind: WebCaptureKind::ChangePassword,
+                    username,
+                    current_password: Some(p0),
+                    new_password: Some(p1),
+                    confirm_password: None,
+                };
+            }
+            if p1_curr && !p0_curr {
+                return WebCaptureInspection {
+                    kind: WebCaptureKind::ChangePassword,
+                    username,
+                    current_password: Some(p1),
+                    new_password: Some(p0),
+                    confirm_password: None,
+                };
+            }
+            WebCaptureInspection {
+                kind: WebCaptureKind::Signup,
+                username,
+                current_password: None,
+                new_password: Some(p0),
+                confirm_password: Some(p1),
+            }
+        }
+        [p0] => {
+            let has_curr = has_autocomplete_token(fields[p0].autocomplete, "current-password");
+            let has_new = has_autocomplete_token(fields[p0].autocomplete, "new-password");
+            if is_change_desc && !is_signup_desc && (has_new || !has_curr) {
+                return WebCaptureInspection {
+                    kind: WebCaptureKind::ChangePassword,
+                    username: find_capture_username(fields, p0),
+                    current_password: None,
+                    new_password: Some(p0),
+                    confirm_password: None,
+                };
+            }
+            if (has_new && !has_curr) || is_signup_desc {
+                return WebCaptureInspection {
+                    kind: WebCaptureKind::Signup,
+                    username: find_capture_username(fields, p0),
+                    current_password: None,
+                    new_password: Some(p0),
+                    confirm_password: None,
+                };
+            }
+            let form = inspect_web_form(fields, description);
+            let username = form.username.or_else(|| find_capture_username(fields, p0));
+            let password = form.password.unwrap_or(p0);
+            WebCaptureInspection {
+                kind: WebCaptureKind::Login,
+                username,
+                current_password: None,
+                new_password: Some(password),
+                confirm_password: None,
+            }
+        }
+        _ => WebCaptureInspection::default(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1260,5 +1590,211 @@ mod tests {
         assert!(!is_preceding_username_hints_eligible("", "验证码"));
         assert!(!is_preceding_username_hints_eligible("one-time-code", ""));
         assert!(is_preceding_username_hints_eligible("off", "acct_x1"));
+    }
+
+    #[test]
+    fn inspect_web_capture_form_classifies_change_password_signup_login_and_non_password() {
+        assert_eq!(WebCaptureKind::None.as_str(), "none");
+        assert_eq!(WebCaptureKind::Login.as_str(), "login");
+        assert_eq!(WebCaptureKind::Signup.as_str(), "signup");
+        assert_eq!(WebCaptureKind::ChangePassword.as_str(), "changePassword");
+
+        // 3-field change password (standard order)
+        let three_pw = inspect_web_capture_form(
+            &[
+                field("text", "username", "user"),
+                field("password", "current-password", "old"),
+                field("password", "new-password", "new"),
+                field("password", "new-password", "confirm"),
+            ],
+            "Change password",
+        );
+        assert_eq!(
+            three_pw,
+            WebCaptureInspection {
+                kind: WebCaptureKind::ChangePassword,
+                username: Some(0),
+                current_password: Some(1),
+                new_password: Some(2),
+                confirm_password: Some(3),
+            }
+        );
+
+        // 3-field change password (out of order autocomplete tokens)
+        let reordered = inspect_web_capture_form(
+            &[
+                field("password", "new-password", "confirm_password"),
+                field("password", "new-password", "new_password"),
+                field("password", "current-password", "current"),
+            ],
+            "",
+        );
+        assert_eq!(
+            reordered,
+            WebCaptureInspection {
+                kind: WebCaptureKind::ChangePassword,
+                username: None,
+                current_password: Some(2),
+                new_password: Some(1),
+                confirm_password: Some(0),
+            }
+        );
+
+        // 2-field current + new password via autocomplete
+        let two_curr_new = inspect_web_capture_form(
+            &[
+                field("email", "email", "email"),
+                field("password", "current-password", ""),
+                field("password", "new-password", ""),
+            ],
+            "",
+        );
+        assert_eq!(
+            two_curr_new,
+            WebCaptureInspection {
+                kind: WebCaptureKind::ChangePassword,
+                username: Some(0),
+                current_password: Some(1),
+                new_password: Some(2),
+                confirm_password: None,
+            }
+        );
+
+        // 2-field change password inferred from description + current hint
+        let two_curr_hint = inspect_web_capture_form(
+            &[
+                field("password", "", "旧密码"),
+                field("password", "", "新密码"),
+            ],
+            "修改密码",
+        );
+        assert_eq!(
+            two_curr_hint,
+            WebCaptureInspection {
+                kind: WebCaptureKind::ChangePassword,
+                username: None,
+                current_password: Some(0),
+                new_password: Some(1),
+                confirm_password: None,
+            }
+        );
+
+        // 2-field reset password (new + confirm, no old hint)
+        let two_reset = inspect_web_capture_form(
+            &[
+                field("password", "", "new_password"),
+                field("password", "", "confirm_password"),
+            ],
+            "Reset your password",
+        );
+        assert_eq!(
+            two_reset,
+            WebCaptureInspection {
+                kind: WebCaptureKind::ChangePassword,
+                username: None,
+                current_password: None,
+                new_password: Some(0),
+                confirm_password: Some(1),
+            }
+        );
+
+        // 1-field reset password
+        let one_reset = inspect_web_capture_form(
+            &[field("password", "new-password", "password")],
+            "Reset password",
+        );
+        assert_eq!(
+            one_reset,
+            WebCaptureInspection {
+                kind: WebCaptureKind::ChangePassword,
+                username: None,
+                current_password: None,
+                new_password: Some(0),
+                confirm_password: None,
+            }
+        );
+
+        // 2-field signup
+        let two_signup = inspect_web_capture_form(
+            &[
+                field("text", "name", "fullname"),
+                field("email", "email", "email"),
+                field("password", "new-password", ""),
+                field("password", "new-password", "confirm"),
+            ],
+            "Create an account",
+        );
+        assert_eq!(
+            two_signup,
+            WebCaptureInspection {
+                kind: WebCaptureKind::Signup,
+                username: Some(1),
+                current_password: None,
+                new_password: Some(2),
+                confirm_password: Some(3),
+            }
+        );
+
+        // 1-field new-password signup
+        let one_signup = inspect_web_capture_form(
+            &[
+                field("text", "username", "user"),
+                field("password", "new-password", ""),
+            ],
+            "Sign up",
+        );
+        assert_eq!(
+            one_signup,
+            WebCaptureInspection {
+                kind: WebCaptureKind::Signup,
+                username: Some(0),
+                current_password: None,
+                new_password: Some(1),
+                confirm_password: None,
+            }
+        );
+
+        // Standard login
+        let login = inspect_web_capture_form(
+            &[
+                field("text", "username", "login"),
+                field("password", "current-password", "password"),
+            ],
+            "Sign in",
+        );
+        assert_eq!(
+            login,
+            WebCaptureInspection {
+                kind: WebCaptureKind::Login,
+                username: Some(0),
+                current_password: None,
+                new_password: Some(1),
+                confirm_password: None,
+            }
+        );
+
+        // OTP-only password field and non-password forms return None
+        assert_eq!(
+            inspect_web_capture_form(&[field("password", "one-time-code", "otp")], "Verify",),
+            WebCaptureInspection::default()
+        );
+        assert_eq!(
+            inspect_web_capture_form(&[field("text", "username", "user")], "Sign in"),
+            WebCaptureInspection::default()
+        );
+
+        // More than 3 password fields returns None
+        assert_eq!(
+            inspect_web_capture_form(
+                &[
+                    field("password", "", ""),
+                    field("password", "", ""),
+                    field("password", "", ""),
+                    field("password", "", ""),
+                ],
+                "",
+            ),
+            WebCaptureInspection::default()
+        );
     }
 }

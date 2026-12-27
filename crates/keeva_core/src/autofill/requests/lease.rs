@@ -118,6 +118,29 @@ impl UnlockSlot {
         self.0 = Arc::downgrade(&lease);
         Some(lease)
     }
+
+    pub(crate) fn renew(
+        &mut self,
+        current: &Arc<UnlockLease>,
+        epoch: u64,
+        lifetime: Lifetime,
+    ) -> Option<Arc<UnlockLease>> {
+        let active = self.0.upgrade()?;
+        if !Arc::ptr_eq(&active, current)
+            || active.epoch != epoch
+            || active.revoked.load(Ordering::Acquire)
+        {
+            return None;
+        }
+        active.revoked.store(true, Ordering::Release);
+        let lease = Arc::new(UnlockLease {
+            epoch,
+            lifetime,
+            revoked: AtomicBool::new(false),
+        });
+        self.0 = Arc::downgrade(&lease);
+        Some(lease)
+    }
 }
 
 impl UnlockLease {

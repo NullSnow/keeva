@@ -337,6 +337,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VaultSummary dco_decode_box_autoadd_vault_summary(dynamic raw);
 
   @protected
+  WebCredentialSaveConfirmInput
+  dco_decode_box_autoadd_web_credential_save_confirm_input(dynamic raw);
+
+  @protected
+  WebCredentialSaveView dco_decode_box_autoadd_web_credential_save_view(
+    dynamic raw,
+  );
+
+  @protected
   WebPasskeyCreateView dco_decode_box_autoadd_web_passkey_create_view(
     dynamic raw,
   );
@@ -714,6 +723,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<VaultSummary> dco_decode_list_vault_summary(dynamic raw);
 
   @protected
+  List<WebCredentialEntryView> dco_decode_list_web_credential_entry_view(
+    dynamic raw,
+  );
+
+  @protected
   List<WebTotpBindEntryView> dco_decode_list_web_totp_bind_entry_view(
     dynamic raw,
   );
@@ -919,6 +933,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VaultSummary? dco_decode_opt_box_autoadd_vault_summary(dynamic raw);
+
+  @protected
+  WebCredentialSaveView? dco_decode_opt_box_autoadd_web_credential_save_view(
+    dynamic raw,
+  );
 
   @protected
   WebPasskeyCreateView? dco_decode_opt_box_autoadd_web_passkey_create_view(
@@ -1222,6 +1241,47 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VaultSummary dco_decode_vault_summary(dynamic raw);
+
+  @protected
+  WebCredentialCapturedKindView dco_decode_web_credential_captured_kind_view(
+    dynamic raw,
+  );
+
+  @protected
+  WebCredentialEntryView dco_decode_web_credential_entry_view(dynamic raw);
+
+  @protected
+  WebCredentialSaveConfirmInput dco_decode_web_credential_save_confirm_input(
+    dynamic raw,
+  );
+
+  @protected
+  WebCredentialSaveErrorView dco_decode_web_credential_save_error_view(
+    dynamic raw,
+  );
+
+  @protected
+  WebCredentialSaveModeView dco_decode_web_credential_save_mode_view(
+    dynamic raw,
+  );
+
+  @protected
+  WebCredentialSaveOutcomeView dco_decode_web_credential_save_outcome_view(
+    dynamic raw,
+  );
+
+  @protected
+  WebCredentialSavePhaseView dco_decode_web_credential_save_phase_view(
+    dynamic raw,
+  );
+
+  @protected
+  WebCredentialSaveTargetInput dco_decode_web_credential_save_target_input(
+    dynamic raw,
+  );
+
+  @protected
+  WebCredentialSaveView dco_decode_web_credential_save_view(dynamic raw);
 
   @protected
   WebPasskeyCreatePhaseView dco_decode_web_passkey_create_phase_view(
@@ -1648,6 +1708,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VaultSummary sse_decode_box_autoadd_vault_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSaveConfirmInput
+  sse_decode_box_autoadd_web_credential_save_confirm_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSaveView sse_decode_box_autoadd_web_credential_save_view(
     SseDeserializer deserializer,
   );
 
@@ -2147,6 +2218,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<WebCredentialEntryView> sse_decode_list_web_credential_entry_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<WebTotpBindEntryView> sse_decode_list_web_totp_bind_entry_view(
     SseDeserializer deserializer,
   );
@@ -2384,6 +2460,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VaultSummary? sse_decode_opt_box_autoadd_vault_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSaveView? sse_decode_opt_box_autoadd_web_credential_save_view(
     SseDeserializer deserializer,
   );
 
@@ -2795,6 +2876,51 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VaultSummary sse_decode_vault_summary(SseDeserializer deserializer);
+
+  @protected
+  WebCredentialCapturedKindView sse_decode_web_credential_captured_kind_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialEntryView sse_decode_web_credential_entry_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSaveConfirmInput sse_decode_web_credential_save_confirm_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSaveErrorView sse_decode_web_credential_save_error_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSaveModeView sse_decode_web_credential_save_mode_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSaveOutcomeView sse_decode_web_credential_save_outcome_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSavePhaseView sse_decode_web_credential_save_phase_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSaveTargetInput sse_decode_web_credential_save_target_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WebCredentialSaveView sse_decode_web_credential_save_view(
+    SseDeserializer deserializer,
+  );
 
   @protected
   WebPasskeyCreatePhaseView sse_decode_web_passkey_create_phase_view(
@@ -3324,6 +3450,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_vault_summary(
     VaultSummary self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_web_credential_save_confirm_input(
+    WebCredentialSaveConfirmInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_web_credential_save_view(
+    WebCredentialSaveView self,
     SseSerializer serializer,
   );
 
@@ -3967,6 +4105,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_web_credential_entry_view(
+    List<WebCredentialEntryView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_web_totp_bind_entry_view(
     List<WebTotpBindEntryView> self,
     SseSerializer serializer,
@@ -4254,6 +4398,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_vault_summary(
     VaultSummary? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_web_credential_save_view(
+    WebCredentialSaveView? self,
     SseSerializer serializer,
   );
 
@@ -4766,6 +4916,60 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_vault_summary(VaultSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_web_credential_captured_kind_view(
+    WebCredentialCapturedKindView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_web_credential_entry_view(
+    WebCredentialEntryView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_web_credential_save_confirm_input(
+    WebCredentialSaveConfirmInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_web_credential_save_error_view(
+    WebCredentialSaveErrorView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_web_credential_save_mode_view(
+    WebCredentialSaveModeView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_web_credential_save_outcome_view(
+    WebCredentialSaveOutcomeView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_web_credential_save_phase_view(
+    WebCredentialSavePhaseView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_web_credential_save_target_input(
+    WebCredentialSaveTargetInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_web_credential_save_view(
+    WebCredentialSaveView self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_web_passkey_create_phase_view(

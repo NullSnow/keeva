@@ -83,7 +83,7 @@ async function run() {
   try {
     connection.start(); await pump(); assert.equal(state.status, 'pairing');
     await receive(await exchange({ op: 'approve' })); await pump();
-    assert.equal(state.status, 'ready'); assert.equal(connection.capabilities, 127);
+    assert.equal(state.status, 'ready'); assert.equal(connection.capabilities, 255);
     const first = makePort(); assert.equal(broker.attach(first), true);
     await broker.handle(first, { op: 'begin', kind: 'create', requestJson: JSON.stringify(create) });
     assert.equal(views.at(-1).status, 'passkeyCreatePending'); assert.equal(registered, undefined);

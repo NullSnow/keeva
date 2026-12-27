@@ -11,7 +11,10 @@ use crate::{ClipboardField, ClipboardSource, LockReason, Token};
 use std::sync::Arc;
 #[path = "bind.rs"]
 mod bind;
+use crate::autofill::web_credential::CredentialCapture;
 use crate::autofill::web_totp::Capture;
+#[path = "web_credential_connection.rs"]
+mod web_credential;
 #[path = "web_passkey_connection.rs"]
 mod web_passkey;
 
@@ -106,6 +109,8 @@ pub struct Connection {
     pending_copy: Option<(Token, String)>,
     last_appearance: Option<Vec<u8>>,
     web_totp: Option<Capture>,
+    web_credential: Option<CredentialCapture>,
+    web_credential_tokens: Option<crate::autofill::web_credential::OfferTokenStore>,
     web_passkey: web_passkey::WebPasskeyConnectionState,
 }
 
@@ -161,6 +166,8 @@ impl Connection {
             pending_copy: None,
             last_appearance: None,
             web_totp: None,
+            web_credential: None,
+            web_credential_tokens: None,
             web_passkey: web_passkey::WebPasskeyConnectionState::default(),
         })
     }
@@ -171,6 +178,13 @@ impl Connection {
 
     pub fn authorized_client(&self, identity: &Identity) -> Option<String> {
         self.channel.authorized_client(identity)
+    }
+
+    pub(crate) fn live_client_browser(
+        &self,
+        identity: &Identity,
+    ) -> Option<([u8; 16], crate::autofill::channel::ClientBrowser)> {
+        self.channel.live_client_browser(identity)
     }
 
     pub fn receive(
@@ -198,6 +212,9 @@ impl Connection {
                 return Ok(dispatch);
             }
             if self.receive_web(&request, identity, core, now_ms, &mut dispatch)? {
+                return Ok(dispatch);
+            }
+            if self.receive_web_credential(&request, identity, core, now_ms, &mut dispatch)? {
                 return Ok(dispatch);
             }
             core.with(|state| {
@@ -283,18 +300,22 @@ impl Connection {
             .next_deadline()
             .into_iter()
             .chain(self.web_deadline())
+            .chain(self.web_credential_deadline())
             .chain(self.passkey_deadline())
             .min()
     }
 
     pub(crate) fn expire_requests(&mut self, core: &Core, now: u64) -> bool {
         let before = self.web_bind_id().map(str::to_owned);
+        let before_cred = self.web_credential_save_id().map(str::to_owned);
         let passkey_changed = core.with(|state| {
             let changed = self.expire_passkeys(state, now);
             self.expire(state, now);
             changed
         });
-        passkey_changed || before.as_deref() != self.web_bind_id()
+        passkey_changed
+            || before.as_deref() != self.web_bind_id()
+            || before_cred.as_deref() != self.web_credential_save_id()
     }
 
     fn expire(&mut self, state: &mut State, now: u64) {
@@ -314,6 +335,7 @@ impl Connection {
         };
         self.requests.expire(now, live);
         self.expire_web(state, now);
+        self.expire_web_credential(state, now);
         self.expire_passkeys(state, now);
         self.retire_cancelled_copy(state);
     }
@@ -372,6 +394,7 @@ impl Connection {
         self.cancel_pending_copy(core);
         self.requests.clear();
         self.clear_web();
+        self.clear_web_credential();
         self.clear_passkeys();
         self.channel.send(br#"{"type":"invalidate"}"#, identity)
     }
@@ -389,6 +412,7 @@ impl Connection {
         core.with(|state| {
             self.resume_passkeys(identity, state, now_ms, &mut dispatch)?;
             self.resume_web(identity, state, now_ms, &mut dispatch)?;
+            self.resume_web_credential(core, identity, state, now_ms, &mut dispatch)?;
             let vault = vault_parts(&state.access, state.unlocked.as_ref(), state.epoch);
             let cache = state.system_fill.cache_mut();
             let action = self.requests.resume_with_cache(vault, now_ms, cache);

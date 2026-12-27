@@ -7,6 +7,7 @@ mod tests;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
+use super::channel::strip_browser_prefix;
 use super::{AutofillIssue, Connection, Dispatch, Identity, PairingPrompt};
 use crate::session::autofill_connection::SendGuard;
 use crate::{Core, Effect, Reply, Token, Zeroizing};
@@ -268,6 +269,214 @@ impl Runtime {
         }
     }
 
+    pub(crate) fn web_credential_view(
+        &self,
+        core: &Core,
+        now: i64,
+    ) -> Option<crate::WebCredentialSaveView> {
+        self.links
+            .values()
+            .filter(|l| l.client.is_some())
+            .find_map(|l| l.protocol.as_ref()?.web_credential_view(core, now))
+    }
+
+    pub(crate) fn can_save_web_credential(
+        &self,
+        core: &Core,
+        confirm: &crate::WebCredentialSaveConfirm,
+        now: u64,
+    ) -> bool {
+        if self
+            .links
+            .values()
+            .filter_map(|l| l.protocol.as_ref())
+            .any(|c| c.web_credential_saving().is_some())
+        {
+            return false;
+        }
+        self.links
+            .values()
+            .filter(|l| l.client.is_some())
+            .filter_map(|l| l.protocol.as_ref())
+            .any(|conn| conn.can_save_web_credential(core, confirm, now))
+    }
+
+    pub(crate) fn confirm_web_credential(
+        &mut self,
+        core: &Core,
+        confirm: crate::WebCredentialSaveConfirm,
+        now: u64,
+        r: &mut Reply,
+    ) {
+        let Some(id) = self
+            .links
+            .iter()
+            .find(|(_, l)| {
+                l.client.is_some()
+                    && l.protocol
+                        .as_ref()
+                        .and_then(Connection::web_credential_save_id)
+                        == Some(confirm.save_id.as_str())
+            })
+            .map(|(id, _)| id.clone())
+        else {
+            return;
+        };
+        if self
+            .links
+            .values()
+            .filter_map(|l| l.protocol.as_ref())
+            .any(|c| c.web_credential_saving().is_some())
+        {
+            return;
+        }
+        let step = self.identity.as_ref().and_then(|identity| {
+            self.links
+                .get_mut(&id)?
+                .protocol
+                .as_mut()?
+                .confirm_web_credential(core, confirm, identity, now)
+                .ok()
+        });
+        self.dispatch(core, &id, step, now, r);
+    }
+
+    pub(crate) fn cancel_web_credential(
+        &mut self,
+        core: &Core,
+        save_id: &str,
+        now: u64,
+        r: &mut Reply,
+    ) {
+        let Some(id) = self
+            .links
+            .iter()
+            .find(|(_, l)| {
+                l.protocol
+                    .as_ref()
+                    .and_then(Connection::web_credential_save_id)
+                    == Some(save_id)
+            })
+            .map(|(id, _)| id.clone())
+        else {
+            return;
+        };
+        let step = self.identity.as_ref().and_then(|identity| {
+            self.links
+                .get_mut(&id)?
+                .protocol
+                .as_mut()?
+                .cancel_web_credential(core, save_id, identity)
+                .ok()
+        });
+        self.dispatch(core, &id, step, now, r);
+    }
+
+    pub(crate) fn verified_web_credential_save(
+        &mut self,
+        core: &Core,
+        verified: &crate::session::save::VerifiedWebCredentialSave,
+        old_epoch: u64,
+        old_open: Option<Token>,
+        now: u64,
+        r: &mut Reply,
+    ) -> bool {
+        if verified.epoch != old_epoch || old_open != Some(verified.old_snapshot) {
+            return false;
+        }
+        let owners: Vec<_> = self
+            .links
+            .iter()
+            .filter(|(_, l)| {
+                l.client.is_some()
+                    && l.protocol
+                        .as_ref()
+                        .and_then(Connection::web_credential_saving)
+                        .is_some()
+            })
+            .map(|(id, _)| id.clone())
+            .collect();
+        if owners.len() != 1 {
+            return false;
+        }
+        let owner = &owners[0];
+        let link = self.links.get(owner).expect("owner link");
+        if link
+            .protocol
+            .as_ref()
+            .and_then(Connection::web_credential_saving)
+            .is_none_or(|c| c.save_id != verified.save_id)
+            || link.sending.as_ref().is_some_and(|s| s.guard.is_some())
+            || link.queue.iter().any(|(_, g)| g.is_some())
+        {
+            return false;
+        }
+        let step = self.identity.as_ref().and_then(|identity| {
+            self.links
+                .get_mut(owner)?
+                .protocol
+                .as_mut()?
+                .finish_web_credential_save(identity, core, verified, now)
+                .ok()
+        });
+        let Some(step) = step else {
+            return false;
+        };
+        for id in self.authenticated().into_iter().filter(|id| id != owner) {
+            self.invalidate_link(core, &id, now, r);
+        }
+        self.dispatch(core, owner, Some(step), now, r);
+        true
+    }
+
+    pub(crate) fn recovered_web_credential_save(
+        &mut self,
+        core: &Core,
+        verified: &crate::session::save::VerifiedWebCredentialSave,
+        now: u64,
+        reply: &mut Reply,
+    ) {
+        let Some(identity) = self.identity.as_ref() else {
+            return;
+        };
+        for id in self.authenticated() {
+            if self
+                .links
+                .get_mut(&id)
+                .and_then(|link| link.protocol.as_mut())
+                .is_some_and(|connection| {
+                    connection.recover_web_credential_save(identity, core, verified, now)
+                })
+            {
+                reply.events.push(crate::Event::WebCredentialSaveChanged);
+            }
+        }
+    }
+
+    pub(crate) fn failed_web_credential_save(
+        &mut self,
+        core: &Core,
+        save_id: &str,
+        code: &'static str,
+        now: u64,
+        r: &mut Reply,
+    ) {
+        let ids = self.authenticated();
+        for id in ids {
+            let step = self.identity.as_ref().and_then(|identity| {
+                self.links
+                    .get_mut(&id)?
+                    .protocol
+                    .as_mut()?
+                    .fail_web_credential_save(identity, core, save_id, code, now)
+                    .ok()
+            });
+            if let Some(step) = step {
+                self.dispatch(core, &id, Some(step), now, r);
+            }
+        }
+    }
+
     pub(crate) fn web_passkey_view(
         &self,
         core: &Core,
@@ -429,10 +638,20 @@ impl Runtime {
         self.issue
     }
     pub(crate) fn clients(&self) -> Vec<String> {
-        self.identity
-            .as_ref()
-            .map(Identity::paired_clients)
-            .unwrap_or_default()
+        let Some(identity) = self.identity.as_ref() else {
+            return Vec::new();
+        };
+        let mut live = std::collections::BTreeMap::new();
+        for link in self.links.values() {
+            if let Some((id, browser)) = link
+                .protocol
+                .as_ref()
+                .and_then(|conn| conn.live_client_browser(identity))
+            {
+                live.insert(id, browser);
+            }
+        }
+        identity.paired_clients_with_live(&live)
     }
     pub(crate) fn prompt(&self) -> Option<PairingPrompt> {
         self.links.values().find_map(|link| link.prompt.clone())
@@ -531,6 +750,7 @@ impl Runtime {
             LocalIpcEvent::Disconnected { connection_id } => {
                 if self.remove(core, &connection_id) {
                     r.events.push(crate::Event::WebTotpBindChanged);
+                    r.events.push(crate::Event::WebCredentialSaveChanged);
                     r.events.push(crate::Event::AutofillChanged);
                 }
                 None
@@ -542,7 +762,9 @@ impl Runtime {
         let mut changed = false;
         if let Some(mut link) = self.links.remove(id) {
             if let Some(protocol) = &mut link.protocol {
-                changed = protocol.web_bind_id().is_some() || protocol.has_web_passkey();
+                changed = protocol.web_bind_id().is_some()
+                    || protocol.web_credential_save_id().is_some()
+                    || protocol.has_web_passkey();
                 protocol.clear_passkeys();
                 protocol.cancel_pending_copy(core);
             }
@@ -558,6 +780,7 @@ impl Runtime {
         if self.remove(core, id) {
             r.events.push(crate::Event::AutofillChanged);
             r.events.push(crate::Event::WebTotpBindChanged);
+            r.events.push(crate::Event::WebCredentialSaveChanged);
         }
         r.effects.push(Effect::LocalIpcClose {
             token: core.autofill_token(),
@@ -626,14 +849,19 @@ impl Runtime {
             || link
                 .client
                 .as_ref()
-                .is_some_and(|client| self.revoked.contains(client))
+                .is_some_and(|client| self.revoked.contains(strip_browser_prefix(client)))
         {
             return;
         }
         let Some(connection) = link.protocol.as_mut() else {
             return;
         };
-        if connection.authorized_client(identity) != link.client {
+        if connection
+            .authorized_client(identity)
+            .as_deref()
+            .map(strip_browser_prefix)
+            != link.client.as_deref().map(strip_browser_prefix)
+        {
             return;
         }
         let step = connection
@@ -660,19 +888,32 @@ impl Runtime {
             .identity
             .as_ref()
             .expect("a live protocol has an identity");
+        let mut backfill_identity = None;
         if let Some(client) = link
             .protocol
             .as_ref()
             .and_then(|conn| conn.authorized_client(identity))
         {
-            if self.revoked.contains(&client) {
+            if self.revoked.contains(strip_browser_prefix(&client)) {
                 self.close(core, id, r);
                 return;
             }
             if self.issue == Some(AutofillIssue::Connection) {
                 self.issue = None;
             }
+            let newly_authorized = link.client.as_deref().map(strip_browser_prefix)
+                != Some(strip_browser_prefix(&client));
+            let live_browser = link
+                .protocol
+                .as_ref()
+                .and_then(|conn| conn.live_client_browser(identity));
             link.client = Some(client);
+            if newly_authorized && let Some((enrollment_id, browser)) = live_browser {
+                r.events.push(crate::Event::AutofillChanged);
+                if self.store.is_none() && self.revoked.is_empty() {
+                    backfill_identity = identity.update_client_browser(enrollment_id, browser);
+                }
+            }
         }
         if link.expired(now) || link.queue.len() + step.outbound.len() > MAX_QUEUED_FRAMES {
             self.close(core, id, r);
@@ -712,6 +953,9 @@ impl Runtime {
                 .map(|bytes| (bytes, step.guard.clone())),
         );
         link.send_next(core, id, r);
+        if let Some(next) = backfill_identity {
+            self.write_identity(core, next, Purpose::UpdateBrowser, r);
+        }
         self.schedule(r);
     }
 
@@ -743,10 +987,15 @@ impl Runtime {
     }
 
     pub(crate) fn revoke(&mut self, core: &Core, client_id: &str, _now: u64, r: &mut Reply) {
-        if !self.clients().iter().any(|id| id == client_id) {
+        let raw_id = strip_browser_prefix(client_id);
+        if !self
+            .clients()
+            .iter()
+            .any(|id| strip_browser_prefix(id) == raw_id)
+        {
             return;
         }
-        self.revoked.insert(client_id.into());
+        self.revoked.insert(raw_id.to_owned());
         // A concurrent re-enrollment of this same key must not defeat revocation.
         let ids: Vec<_> = self
             .links
@@ -754,7 +1003,7 @@ impl Runtime {
             .filter(|(_, link)| {
                 link.client
                     .as_deref()
-                    .is_none_or(|client| client == client_id)
+                    .is_none_or(|client| strip_browser_prefix(client) == raw_id)
             })
             .map(|(id, _)| id.clone())
             .collect();
@@ -824,10 +1073,11 @@ impl Runtime {
         let Some(link) = self.links.get_mut(id) else {
             return;
         };
-        let changed = link
-            .protocol
-            .as_ref()
-            .is_some_and(|conn| conn.web_bind_id().is_some() || conn.has_web_passkey());
+        let changed = link.protocol.as_ref().is_some_and(|conn| {
+            conn.web_bind_id().is_some()
+                || conn.web_credential_save_id().is_some()
+                || conn.has_web_passkey()
+        });
         // Noise sequence numbers cannot skip encrypted queued responses.
         if link
             .sending
@@ -849,6 +1099,7 @@ impl Runtime {
         self.dispatch(core, id, step, now, r);
         if changed {
             r.events.push(crate::Event::WebTotpBindChanged);
+            r.events.push(crate::Event::WebCredentialSaveChanged);
             r.events.push(crate::Event::AutofillChanged);
         }
     }
@@ -908,6 +1159,7 @@ impl Runtime {
                 && conn.expire_requests(core, now)
             {
                 r.events.push(crate::Event::WebTotpBindChanged);
+                r.events.push(crate::Event::WebCredentialSaveChanged);
                 r.events.push(crate::Event::AutofillChanged);
             }
         }

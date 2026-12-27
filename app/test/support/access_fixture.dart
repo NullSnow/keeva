@@ -204,6 +204,50 @@ class AccessFixture with WorkspaceFixtureResponses implements RustLibApi {
     return res;
   }
 
+  WebCredentialSaveView? webCredentialSave;
+
+  @override
+  WebCredentialSaveView? crateApiAutofillAutofillWebCredentialSaveView() =>
+      webCredentialSave;
+
+  @override
+  bool crateApiAutofillAutofillCanSaveWebCredential({
+    required WebCredentialSaveConfirmInput input,
+  }) => webCredentialSave?.canSave ?? false;
+
+  @override
+  Future<WebCredentialSaveOutcomeView>
+  crateApiAutofillAutofillConfirmWebCredentialSave({
+    required WebCredentialSaveConfirmInput input,
+  }) async {
+    uiHub.bump(autofill: true);
+    return const WebCredentialSaveOutcomeView.unchanged();
+  }
+
+  @override
+  void crateApiAutofillAutofillCancelWebCredentialSave({
+    required String saveId,
+  }) {
+    uiHub.bump(autofill: true);
+  }
+
+  @override
+  void crateApiAutofillAutofillDismissWebCredentialSave({
+    required String saveId,
+  }) {
+    uiHub.bump(autofill: true);
+  }
+
+  @override
+  Future<WebCredentialSaveOutcomeView>
+  crateApiAutofillAutofillRetryWebCredentialReadback({
+    required String session,
+    required String saveId,
+  }) async {
+    uiHub.bump(workspace: true, autofill: true);
+    return const WebCredentialSaveOutcomeView.unchanged();
+  }
+
   // Tests supply the Rust projection and resolution independently. Keep all
   // command policy, history selection and stale-reference checks in Rust.
   List<BoundMenuItemView> menuItems = const [];
