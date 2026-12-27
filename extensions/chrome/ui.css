@@ -310,6 +310,7 @@ body.kl-popup { margin: 0; inline-size: 304px; background: var(--kl-container); 
   background: var(--kl-container); color: var(--kl-ink);
   font: inherit; font-size: 13px;
 }
+.kl-cred-select { padding-right: 30px; text-overflow: ellipsis; }
 .kl-cred-input:focus, .kl-cred-select:focus {
   outline: 2px solid var(--kl-accent); outline-offset: -1px;
   background: var(--kl-surface);

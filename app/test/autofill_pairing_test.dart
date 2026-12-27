@@ -59,8 +59,8 @@ void main() {
 
   testWidgets('新浏览器请求连接时默认聚焦拒绝', (t) async {
     await mount(t);
-    expect(find.text('允许新的 浏览器扩展连接？'), findsOneWidget);
-    expect(find.text('仅在你刚点击 浏览器扩展时允许，允许后可在解锁时自动填充'), findsOneWidget);
+    expect(find.text('允许新的浏览器扩展连接？'), findsOneWidget);
+    expect(find.text('仅在你刚点击浏览器扩展时允许，解锁后可自动填充'), findsOneWidget);
     expect(find.byType(KConfirmation), findsOneWidget);
     final focus = find.descendant(
       of: find.widgetWithText(KButton, '拒绝'),
@@ -122,7 +122,7 @@ void main() {
     api.pending = const AutofillPairingView(id: 'firefox:ff-req-1');
     await mount(t);
     expect(find.text('允许新的 Firefox 扩展连接？'), findsOneWidget);
-    expect(find.text('仅在你刚点击 Firefox 扩展时允许，允许后可在解锁时自动填充'), findsOneWidget);
+    expect(find.text('仅在你刚点击 Firefox 扩展时允许，解锁后可自动填充'), findsOneWidget);
     await t.tap(find.text('允许'));
     await t.pumpAndSettle();
     expect(api.decisions, [('firefox:ff-req-1', true)]);
@@ -131,7 +131,7 @@ void main() {
     api.uiHub.bump(autofill: true);
     await t.pumpAndSettle();
     expect(find.text('允许新的 Edge 扩展连接？'), findsOneWidget);
-    expect(find.text('仅在你刚点击 Edge 扩展时允许，允许后可在解锁时自动填充'), findsOneWidget);
+    expect(find.text('仅在你刚点击 Edge 扩展时允许，解锁后可自动填充'), findsOneWidget);
     await t.tap(find.text('拒绝'));
     await t.pumpAndSettle();
     expect(api.decisions.last, ('edge:edge-req-2', false));

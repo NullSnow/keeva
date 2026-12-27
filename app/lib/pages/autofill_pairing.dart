@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../src/rust/api/autofill.dart';
 import '../ui/ui.dart';
+import 'autofill_settings.dart' show parseAutofillClientId;
 
 class PairingConfirmationPresenter {
   PairingConfirmationPresenter({
@@ -53,20 +54,17 @@ class PairingConfirmationPresenter {
     if (pending == null || !_canPresent()) return;
     final context = _contextGetter();
     if (context == null || !context.mounted) return;
-    final (browserLabel, rawId) = switch (pending.id) {
-      final s when s.startsWith('chrome:') => ('Chrome 扩展', s.substring(7)),
-      final s when s.startsWith('edge:') => ('Edge 扩展', s.substring(5)),
-      final s when s.startsWith('firefox:') => ('Firefox 扩展', s.substring(8)),
-      _ => ('浏览器扩展', pending.id),
-    };
-    final shortId = rawId.length <= 8 ? rawId : rawId.substring(0, 8);
+    final parsed = parseAutofillClientId(pending.id);
+    final browserPhrase = parsed.startsWithAscii
+        ? ' ${parsed.browserLabel}'
+        : parsed.browserLabel;
     final dialog = confirmationRoute<bool>(
       context,
       cancelled: false,
       builder: (close) => KConfirmation(
-        title: '允许新的 $browserLabel连接？',
-        subject: '扩展标识：$shortId',
-        detail: '仅在你刚点击 $browserLabel时允许，允许后可在解锁时自动填充',
+        title: '允许新的$browserPhrase连接？',
+        subject: '扩展标识：${parsed.shortId}',
+        detail: '仅在你刚点击$browserPhrase时允许，解锁后可自动填充',
         cancel: '拒绝',
         onCancel: () => close(false),
         action: '允许',
@@ -89,7 +87,7 @@ class PairingConfirmationPresenter {
           if (!_disposed && ctx != null && ctx.mounted) {
             KStatusToast.show(
               ctx,
-              '处理 $browserLabel授权失败，请重试',
+              '处理$browserPhrase授权失败，请重试',
               tone: KToastTone.error,
             );
           }

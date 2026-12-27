@@ -317,7 +317,7 @@
   function buildCandidateRow(doc, entry, buttonEl) {
     const rawTitle = entry.title?.trim() || '';
     const displayTitle = rawTitle || '（无标题）';
-    const avatar = createNode(doc, 'span', 'kl-avatar', Array.from(rawTitle)[0] || 'K');
+    const avatar = createNode(doc, 'span', 'kl-avatar', (Array.from(rawTitle)[0] || 'K').toUpperCase());
     avatar.setAttribute('aria-hidden', 'true');
     const summary = createNode(doc, 'span', 'kl-summary');
     summary.append(

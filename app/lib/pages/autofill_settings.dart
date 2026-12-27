@@ -10,6 +10,22 @@ import '../theme/theme.dart';
 import '../ui/ui.dart';
 import 'app_settings_detail_pane.dart' show SettingsNote;
 
+({String browserLabel, String shortId, bool startsWithAscii})
+parseAutofillClientId(String raw) {
+  final (label, rest, ascii) = switch (raw) {
+    final s when s.startsWith('chrome:') => ('Chrome 扩展', s.substring(7), true),
+    final s when s.startsWith('edge:') => ('Edge 扩展', s.substring(5), true),
+    final s when s.startsWith('firefox:') => (
+      'Firefox 扩展',
+      s.substring(8),
+      true,
+    ),
+    _ => ('浏览器扩展', raw, false),
+  };
+  final shortId = rest.length <= 8 ? rest : rest.substring(0, 8);
+  return (browserLabel: label, shortId: shortId, startsWithAscii: ascii);
+}
+
 class AutofillSettings extends StatefulWidget {
   const AutofillSettings({
     super.key,
@@ -177,6 +193,7 @@ class _AutofillSettingsState extends State<AutofillSettings> {
                     key: const Key('autofill-retry'),
                     kind: KButtonKind.secondary,
                     layout: KButtonLayout.compact,
+                    capsule: true,
                     busy: busy,
                     onPressed: busy
                         ? null
@@ -392,25 +409,15 @@ class _AuthorizedBrowserRowState extends State<_AuthorizedBrowserRow> {
     super.dispose();
   }
 
-  static ({String browserLabel, String shortId}) _parseClient(String raw) {
-    final (prefix, rest) = switch (raw) {
-      final s when s.startsWith('chrome:') => ('Chrome 扩展', s.substring(7)),
-      final s when s.startsWith('edge:') => ('Edge 扩展', s.substring(5)),
-      final s when s.startsWith('firefox:') => ('Firefox 扩展', s.substring(8)),
-      _ => ('浏览器扩展', raw),
-    };
-    final shortId = rest.length <= 8 ? rest : rest.substring(0, 8);
-    return (browserLabel: prefix, shortId: shortId);
-  }
-
   @override
   Widget build(BuildContext context) {
     final id = widget.id;
-    final parsed = _parseClient(id);
-    final label = '${parsed.browserLabel} · ${parsed.shortId}';
+    final parsed = parseAutofillClientId(id);
+    final subject = '${parsed.browserLabel} · ${parsed.shortId}';
     final onRevoke = widget.onRevoke;
     return SettingsActionRow(
-      title: label,
+      title: parsed.browserLabel,
+      subtitle: '扩展标识 · ${parsed.shortId}',
       actions: [
         KButton(
           '撤销',
@@ -421,7 +428,7 @@ class _AuthorizedBrowserRowState extends State<_AuthorizedBrowserRow> {
           capsule: true,
           onPressed: onRevoke == null
               ? null
-              : () => onRevoke(id, label, _revokeFocus),
+              : () => onRevoke(id, subject, _revokeFocus),
         ),
       ],
     );

@@ -261,6 +261,7 @@ void main() {
       final retry = t.widget<KButton>(settingsKey('autofill-retry'));
       expect(retry.label, '重试');
       expect(retry.kind, KButtonKind.secondary);
+      expect(retry.capsule, isTrue);
 
       final revoke = t.widget<KButton>(
         settingsKey('autofill-revoke-client01-synthetic'),
@@ -290,10 +291,14 @@ void main() {
         ],
       );
       await open(t);
-      expect(find.text('Chrome 扩展 · ChromeId'), findsOneWidget);
-      expect(find.text('Edge 扩展 · EdgeId56'), findsOneWidget);
-      expect(find.text('Firefox 扩展 · FirefoxI'), findsOneWidget);
-      expect(find.text('浏览器扩展 · LegacyId'), findsOneWidget);
+      expect(find.text('Chrome 扩展'), findsOneWidget);
+      expect(find.text('扩展标识 · ChromeId'), findsOneWidget);
+      expect(find.text('Edge 扩展'), findsOneWidget);
+      expect(find.text('扩展标识 · EdgeId56'), findsOneWidget);
+      expect(find.text('Firefox 扩展'), findsOneWidget);
+      expect(find.text('扩展标识 · FirefoxI'), findsOneWidget);
+      expect(find.text('浏览器扩展'), findsNWidgets(2));
+      expect(find.text('扩展标识 · LegacyId'), findsOneWidget);
     },
     variant: TargetPlatformVariant({
       TargetPlatform.macOS,

@@ -610,6 +610,7 @@ class _WebCredentialSaveDialogState extends State<WebCredentialSaveDialog>
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
     final (title, body, actions) = _layout();
     final canDismiss =
         !_busy &&
@@ -620,7 +621,9 @@ class _WebCredentialSaveDialogState extends State<WebCredentialSaveDialog>
       child: KDialogShell(
         key: const Key('workspace-web-credential-save'),
         title: title,
-        showClose: canDismiss,
+        compact: compact,
+        showClose: !compact && canDismiss,
+        maxWidth: KLayout.dialogMax,
         onClose: canDismiss ? _escape : null,
         footer: actions.isEmpty
             ? null
