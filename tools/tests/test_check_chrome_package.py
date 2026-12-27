@@ -187,6 +187,42 @@ class ChromePackageTests(unittest.TestCase):
         )
         self.assertEqual(module.parse_cargo_args('', is_windows=True), [])
 
+    def test_release_extension_upload_paths_share_parent_dir(self):
+        workflow = REPO_ROOT / '.github' / 'workflows' / 'release.yml'
+        lines = workflow.read_text(encoding='utf-8').splitlines()
+        step_idx = next(
+            (i for i, line in enumerate(lines) if 'name: Upload browser extension artifacts' in line),
+            None,
+        )
+        self.assertIsNotNone(step_idx, 'Missing Upload browser extension artifacts step')
+        path_idx = next(
+            (i for i in range(step_idx + 1, len(lines)) if lines[i].strip() == 'path: |'),
+            None,
+        )
+        self.assertIsNotNone(path_idx, 'Missing multiline path: | block for extension artifacts')
+        path_indent = len(lines[path_idx]) - len(lines[path_idx].lstrip())
+        paths = []
+        for line in lines[path_idx + 1 :]:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            indent = len(line) - len(line.lstrip())
+            if indent <= path_indent:
+                break
+            paths.append(stripped)
+        self.assertEqual(len(paths), 3, f'Expected 3 extension artifact paths, got: {paths}')
+        for suffix in ('chrome-extension.zip', 'edge-extension.zip', 'firefox-extension.xpi'):
+            self.assertTrue(
+                any(p.endswith(suffix) for p in paths),
+                f'Missing {suffix} in extension upload paths: {paths}',
+            )
+        parents = {Path(p).parent for p in paths}
+        self.assertEqual(
+            len(parents),
+            1,
+            f'Extension upload paths must share one parent dir so download-artifact stays flat: {paths}',
+        )
+
 
 if __name__ == '__main__':
     unittest.main()

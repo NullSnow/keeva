@@ -682,7 +682,7 @@ jobs:
       - name: Build and package Chrome, Edge, and Firefox extensions
         run: |
           set -euo pipefail
-          python3 -B tools/chrome/package.py --output-dir target/package/chrome
+          python3 -B tools/chrome/package.py --output-dir target/package/extensions
           python3 -B tools/extensions/build.py --target edge --skip-build --zip --dist-root target/package/extensions
           python3 -B tools/extensions/build.py --target firefox --skip-build --zip --dist-root target/package/extensions
 
@@ -697,7 +697,7 @@ jobs:
         with:
           name: release-chrome
           path: |
-            target/package/chrome/Keeva-${{ needs.prepare.outputs.version }}-chrome-extension.zip
+            target/package/extensions/Keeva-${{ needs.prepare.outputs.version }}-chrome-extension.zip
             target/package/extensions/Keeva-${{ needs.prepare.outputs.version }}-edge-extension.zip
             target/package/extensions/Keeva-${{ needs.prepare.outputs.version }}-firefox-extension.xpi
           if-no-files-found: error
