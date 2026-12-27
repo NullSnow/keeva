@@ -252,7 +252,9 @@ bool Win32Window::Create(const std::wstring& title,
   ::SetWindowPos(
       window, nullptr, 0, 0, 0, 0,
       SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+#ifndef _DEBUG
   ::SetWindowDisplayAffinity(window, WDA_EXCLUDEFROMCAPTURE);
+#endif
 
   return OnCreate();
 }
