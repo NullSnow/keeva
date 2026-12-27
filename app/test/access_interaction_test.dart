@@ -1730,14 +1730,12 @@ void main() {
       addTearDown(tester.view.reset);
       await pump(tester, [for (var i = 0; i < 20; i++) _v('$i')]);
       final trigger = tester.getRect(find.byKey(const Key('vault-trigger')));
-      if (platform == TargetPlatform.android) {
-        final settings = tester.getRect(find.byKey(const Key('app-settings')));
-        expect(trigger.top, greaterThanOrEqualTo(settings.bottom));
-        expect(
-          find.byKey(const Key('app-settings')).hitTestable(),
-          findsOneWidget,
-        );
-      }
+      final settings = tester.getRect(find.byKey(const Key('app-settings')));
+      expect(trigger.top, greaterThanOrEqualTo(settings.bottom));
+      expect(
+        find.byKey(const Key('app-settings')).hitTestable(),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('vault-trigger')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -1998,8 +1996,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('app-generator')), findsNothing);
 
-    // 3. macOS 有系统菜单栏，不显示右上角入口。
+    // 3. macOS 同样显示右上角「生成密码」与「设置」，进入新建页时隐藏。
+    tester.view.physicalSize = const Size(1120, 760);
     await pumpTouch(TargetPlatform.macOS, [_v('a')]);
+    expect(find.byKey(const Key('app-generator')), findsOneWidget);
+    expect(find.byKey(const Key('app-settings')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('app-generator')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('password-generator')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('password-generator')), findsNothing);
+    expect(find.byKey(const Key('app-generator')), findsOneWidget);
+    expect(find.byKey(const Key('app-settings')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('vault-trigger')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create-menu')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('app-generator')), findsNothing);
     expect(find.byKey(const Key('app-settings')), findsNothing);
 
@@ -2034,7 +2047,11 @@ void main() {
     expect(find.byKey(const Key('app-settings')), findsNothing);
   });
 
-  for (final platform in [TargetPlatform.android, TargetPlatform.windows]) {
+  for (final platform in [
+    TargetPlatform.android,
+    TargetPlatform.windows,
+    TargetPlatform.macOS,
+  ]) {
     testWidgets('$platform 恢复阶段与开场早期隐藏右上角生成器与设置按钮，展开后可见', (tester) async {
       debugDefaultTargetPlatformOverride = platform;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -2101,7 +2118,7 @@ void main() {
       );
       expect(find.byKey(const Key('app-generator')), findsNothing);
       expect(find.byKey(const Key('app-settings')), findsNothing);
-      if (platform == TargetPlatform.windows) {
+      if (platform != TargetPlatform.android) {
         await tester.pump(KDurations.splashHold);
         await tester.pump();
         expect(find.byKey(const Key('app-generator')), findsNothing);

@@ -568,7 +568,7 @@ class _UnlockPageState extends State<UnlockPage> with TickerProviderStateMixin {
     final keyboardOpen = KAmbientCanvas.viewInsetsBottomOf(context) > 0;
     return KAccessStage(
       reserveKeyboardToast: true,
-      reserveTopAction: ui.touch,
+      reserveTopAction: ui.touch || (compact && widget.topActions != null),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -665,15 +665,12 @@ class AppShellState extends State<AppShell> with WidgetsBindingObserver {
       onRemoteSources: _remoteSources,
       onReauthorizeWebdav: (id) => _remoteSources(reauthorizeConnectionId: id),
       onCreate: () => _coordinator.openCreate(),
-      topActions: _buildUnlockTopActions(ui),
+      topActions: _buildUnlockTopActions(),
       skipSplashHold: widget.host.isReattach || _introPlayed,
     );
   }
 
-  Widget? _buildUnlockTopActions(KUi ui) {
-    final showTopActions =
-        ui.touch || !hasSystemMenuBar(Theme.of(context).platform);
-    if (!showTopActions) return null;
+  Widget _buildUnlockTopActions() {
     final l10n =
         AppLocalizations.of(context) ??
         lookupAppLocalizations(const Locale('en'));
