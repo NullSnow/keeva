@@ -1,3 +1,12 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart'
+    show
+        BoxHitTestResult,
+        BoxParentData,
+        ContainerBoxParentData,
+        ContainerRenderObjectMixin,
+        RenderBoxContainerDefaultsMixin;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:material_ui/material_ui.dart';
 
@@ -55,30 +64,23 @@ class KPageHeader extends StatelessWidget {
       ),
     );
     if (compact) {
-      final sideReserve = (hasLeft || hasRight)
-          ? ui.actionExtent + KSpace.sm
-          : 0.0;
       return ConstrainedBox(
         constraints: BoxConstraints(
           minWidth: double.infinity,
           minHeight: ui.actionExtent,
         ),
-        child: Stack(
-          alignment: Alignment.center,
+        child: _KCompactHeaderRow(
+          minHeight: ui.actionExtent,
+          gap: KSpace.sm,
+          hasLeading: hasLeft,
+          hasTrailing: hasRight,
+          direction: Directionality.of(context),
           children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: sideReserve),
-              child: titleFocusNode != null
-                  ? Focus(focusNode: titleFocusNode, child: heading)
-                  : heading,
-            ),
-            if (leading != null)
-              PositionedDirectional(
-                start: 0,
-                child: _KHeaderOpticalLeading(child: leading!),
-              ),
-            if (trailing != null)
-              PositionedDirectional(end: 0, child: trailing!),
+            if (leading != null) _KHeaderOpticalLeading(child: leading!),
+            titleFocusNode != null
+                ? Focus(focusNode: titleFocusNode, child: heading)
+                : heading,
+            ?trailing,
           ],
         ),
       );
@@ -101,6 +103,223 @@ class KPageHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+class _KCompactHeaderParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _KCompactHeaderRow extends MultiChildRenderObjectWidget {
+  const _KCompactHeaderRow({
+    required this.minHeight,
+    required this.gap,
+    required this.hasLeading,
+    required this.hasTrailing,
+    required this.direction,
+    required super.children,
+  });
+
+  final double minHeight;
+  final double gap;
+  final bool hasLeading;
+  final bool hasTrailing;
+  final TextDirection direction;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderKCompactHeader(
+        minHeight: minHeight,
+        gap: gap,
+        hasLeading: hasLeading,
+        hasTrailing: hasTrailing,
+        direction: direction,
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderKCompactHeader renderObject,
+  ) {
+    renderObject
+      ..minHeight = minHeight
+      ..gap = gap
+      ..hasLeading = hasLeading
+      ..hasTrailing = hasTrailing
+      ..direction = direction;
+  }
+}
+
+class _RenderKCompactHeader extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _KCompactHeaderParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _KCompactHeaderParentData> {
+  _RenderKCompactHeader({
+    required double minHeight,
+    required double gap,
+    required bool hasLeading,
+    required bool hasTrailing,
+    required TextDirection direction,
+  }) : this._(
+         minHeight: minHeight,
+         gap: gap,
+         hasLeading: hasLeading,
+         hasTrailing: hasTrailing,
+         direction: direction,
+       );
+
+  _RenderKCompactHeader._({
+    required this._minHeight,
+    required this._gap,
+    required this._hasLeading,
+    required this._hasTrailing,
+    required this._direction,
+  });
+
+  double _minHeight;
+  set minHeight(double value) {
+    if (_minHeight == value) return;
+    _minHeight = value;
+    markNeedsLayout();
+  }
+
+  double _gap;
+  set gap(double value) {
+    if (_gap == value) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  bool _hasLeading;
+  set hasLeading(bool value) {
+    if (_hasLeading == value) return;
+    _hasLeading = value;
+    markNeedsLayout();
+  }
+
+  bool _hasTrailing;
+  set hasTrailing(bool value) {
+    if (_hasTrailing == value) return;
+    _hasTrailing = value;
+    markNeedsLayout();
+  }
+
+  TextDirection _direction;
+  set direction(TextDirection value) {
+    if (_direction == value) return;
+    _direction = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _KCompactHeaderParentData) {
+      child.parentData = _KCompactHeaderParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final maxW = constraints.maxWidth.isFinite ? constraints.maxWidth : 0.0;
+    final maxH = constraints.maxHeight;
+    final childMaxH = maxH.isFinite ? maxH : double.infinity;
+
+    var cursor = firstChild;
+    final leadingBox = _hasLeading ? cursor : null;
+    if (_hasLeading) cursor = childAfter(cursor!);
+    final titleBox = cursor;
+    final trailingBox = _hasTrailing && titleBox != null
+        ? childAfter(titleBox)
+        : null;
+
+    Size leadingSize = Size.zero;
+    if (leadingBox != null) {
+      leadingBox.layout(
+        BoxConstraints(maxWidth: maxW / 2, maxHeight: childMaxH),
+        parentUsesSize: true,
+      );
+      leadingSize = leadingBox.size;
+    }
+
+    Size trailingSize = Size.zero;
+    if (trailingBox != null) {
+      trailingBox.layout(
+        BoxConstraints(
+          maxWidth: maxW * KLayout.settingsPaletteLineFraction,
+          maxHeight: childMaxH,
+        ),
+        parentUsesSize: true,
+      );
+      trailingSize = trailingBox.size;
+    }
+
+    final startGap = leadingBox != null ? _gap : 0.0;
+    final endGap = trailingBox != null ? _gap : 0.0;
+    final availW = math.max(
+      0.0,
+      maxW - leadingSize.width - trailingSize.width - startGap - endGap,
+    );
+
+    Size titleSize = Size.zero;
+    if (titleBox != null) {
+      titleBox.layout(
+        BoxConstraints(maxWidth: availW, maxHeight: childMaxH),
+        parentUsesSize: true,
+      );
+      titleSize = titleBox.size;
+    }
+
+    final barH = [
+      _minHeight,
+      leadingSize.height,
+      titleSize.height,
+      trailingSize.height,
+    ].reduce(math.max);
+    size = constraints.constrain(Size(maxW, barH));
+    final centerY = size.height / 2;
+
+    final symSide = (leadingBox != null || trailingBox != null)
+        ? math.max(leadingSize.width, trailingSize.width) + _gap
+        : 0.0;
+    final double titleStart;
+    if (titleSize.width <= size.width - 2 * symSide) {
+      titleStart = (size.width - titleSize.width) / 2;
+    } else {
+      final minStart = leadingSize.width + startGap;
+      final maxStart =
+          size.width - trailingSize.width - endGap - titleSize.width;
+      titleStart = ((size.width - titleSize.width) / 2).clamp(
+        minStart,
+        maxStart < minStart ? minStart : maxStart,
+      );
+    }
+
+    final isLtr = _direction == TextDirection.ltr;
+    if (leadingBox != null) {
+      (leadingBox.parentData! as BoxParentData).offset = Offset(
+        isLtr ? 0 : size.width - leadingSize.width,
+        centerY - leadingSize.height / 2,
+      );
+    }
+    if (trailingBox != null) {
+      (trailingBox.parentData! as BoxParentData).offset = Offset(
+        isLtr ? size.width - trailingSize.width : 0,
+        centerY - trailingSize.height / 2,
+      );
+    }
+    if (titleBox != null) {
+      (titleBox.parentData! as BoxParentData).offset = Offset(
+        isLtr ? titleStart : size.width - titleStart - titleSize.width,
+        centerY - titleSize.height / 2,
+      );
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// 顶栏与垂直滚动区联动：未滚动时完全透明无边线，向上滚动后显现半透底板与细分隔线。

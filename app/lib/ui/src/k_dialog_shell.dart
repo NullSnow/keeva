@@ -48,6 +48,9 @@ class KDialogShell extends StatelessWidget {
   final Widget child;
 
   Widget _header(KUi ui, bool isCompact) {
+    final titleRole = isCompact && (leading != null || trailing != null)
+        ? KTypeScale.touch.barTitle
+        : KTypeTokens.dialogTitle;
     final row = Row(
       spacing: KSpace.sm,
       children: [
@@ -58,7 +61,12 @@ class KDialogShell extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (title != null)
-                Text(title!, style: ui.style(KTypeTokens.dialogTitle)),
+                Text(
+                  title!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ui.style(titleRole),
+                ),
               ?subtitle,
             ],
           ),

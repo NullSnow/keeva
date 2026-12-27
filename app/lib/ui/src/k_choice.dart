@@ -172,6 +172,7 @@ class KNavigationItem extends StatelessWidget {
     super.key,
     required this.label,
     this.subtitle,
+    this.trailingValue,
     required this.glyph,
     required this.iconFill,
     required this.iconInk,
@@ -183,6 +184,7 @@ class KNavigationItem extends StatelessWidget {
 
   final String label;
   final String? subtitle;
+  final String? trailingValue;
   final IdentityGlyph glyph;
   final Color iconFill, iconInk;
   final VoidCallback? onPressed;
@@ -283,6 +285,21 @@ class KNavigationItem extends StatelessWidget {
                   ],
                 ),
         ),
+        if (trailingValue case final value?) ...[
+          const SizedBox(width: KSpace.sm),
+          Flexible(
+            flex: 0,
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ui.style(
+                ui.type.caption,
+                color: selected ? c.onPrimaryContainer : c.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
         if (drillIn) ...[
           const SizedBox(width: KSpace.sm),
           RotatedBox(
@@ -296,12 +313,15 @@ class KNavigationItem extends StatelessWidget {
         ],
       ],
     );
+    final semanticDetail = subtitle ?? trailingValue;
     return Semantics(
       selected: selected,
       child: _KPressable(
         onPressed: onPressed,
         focusNode: focusNode,
-        semanticLabel: subtitle == null ? label : '$label，$subtitle',
+        semanticLabel: semanticDetail == null
+            ? label
+            : '$label，$semanticDetail',
         builder: (context, hovered, pressed, ring) => _surface(
           ui: ui,
           fill: selected ? c.primaryContainer : Colors.transparent,
@@ -309,6 +329,7 @@ class KNavigationItem extends StatelessWidget {
           hovered: hovered,
           pressed: pressed,
           focusRing: ring,
+          cornerRadius: drillIn ? 0.0 : KRadius.row,
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minHeight: drillIn

@@ -250,8 +250,8 @@ void main() {
         title.left - surface.left,
         compact ? KControlMetrics.touch.pageInset : KSpace.xl,
       );
-      expect(subject.top - title.bottom, KSpace.md);
-      expect(detail.top - subject.bottom, KSpace.xs);
+      expect(subject.top - title.bottom, KSpace.sm + KControlShared.chipPadV);
+      expect(detail.top - subject.bottom, KSpace.md + KControlShared.chipPadV);
       expect(save.top - detail.bottom, compact ? KSpace.lg : KSpace.xl);
       expect(cancel.top, compact ? greaterThan(save.bottom) : equals(save.top));
     });
@@ -308,7 +308,7 @@ void main() {
     }
     expect(
       t.widget<Text>(subject).style?.fontWeight,
-      KTypeTokens.confirmSubject.weight,
+      KUi.of(t.element(subject)).type.caption.weight,
     );
     expect(
       t.getTopLeft(subject).dy,

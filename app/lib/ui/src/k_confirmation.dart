@@ -239,7 +239,7 @@ class KConfirmation extends StatelessWidget {
       action,
       key: actionKey,
       autofocus: cancel == null,
-      kind: danger ? KButtonKind.destructive : KButtonKind.primary,
+      kind: danger ? KButtonKind.danger : KButtonKind.primary,
       layout: KButtonLayout.confirmation,
       onPressed: onAction,
     );
@@ -264,11 +264,34 @@ class KConfirmation extends StatelessWidget {
             children: [
               Text(title, style: ui.style(KTypeTokens.dialogTitle)),
               if (subject case final subject?) ...[
-                const SizedBox(height: KSpace.md),
-                Text(subject, style: ui.style(KTypeTokens.confirmSubject)),
+                const SizedBox(height: KSpace.sm),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: DecoratedBox(
+                    decoration: kCornerDecoration(
+                      color: ui.colors.container,
+                      borderRadius: BorderRadius.circular(KRadius.chip),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: KControlShared.chipPadH,
+                        vertical: KControlShared.chipPadV,
+                      ),
+                      child: Text(
+                        subject,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: ui.style(
+                          ui.type.caption,
+                          color: ui.colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
               if (detail case final message?) ...[
-                SizedBox(height: subject == null ? KSpace.md : KSpace.xs),
+                const SizedBox(height: KSpace.md),
                 Text(
                   message,
                   style: ui.style(

@@ -62,6 +62,7 @@ List<Widget> _buildSheetMenuSections(List<Widget> items) {
   final normal = <Widget>[];
   final destructive = <Widget>[];
   for (final item in items) {
+    if (item is Divider || (item is Padding && item.child is Divider)) continue;
     if (item is KMenuRow && item.destructive) {
       destructive.add(item);
     } else {

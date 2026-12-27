@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme.dart';
+import 'glyphs.dart' show Glyph, GlyphIcon;
+import 'src/k_action.dart' show KListAction, KSpinner;
 import 'src/k_context.dart';
 
 /// Focus the first available control after the detail pane rebuilds.
@@ -49,9 +51,9 @@ class SettingsSection extends StatelessWidget {
         if (footer case final note?)
           Padding(
             padding: const EdgeInsets.only(
-              top: KSpace.xs,
-              left: KSpace.md,
-              right: KSpace.md,
+              top: KSpace.sm,
+              left: KSpace.xs,
+              right: KSpace.xs,
             ),
             child: Text(
               note,
@@ -170,36 +172,127 @@ class SettingsActionRow extends StatelessWidget {
     if (actions.isEmpty) {
       body = Align(alignment: AlignmentDirectional.centerStart, child: label);
     } else {
-      final stackCompact =
-          compact ?? (MediaQuery.sizeOf(context).width < KBreakpoint.medium);
       final wrappedActions = Wrap(
-        alignment: stackCompact ? WrapAlignment.start : WrapAlignment.end,
+        alignment: WrapAlignment.end,
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: KSpace.sm,
         runSpacing: KSpace.sm,
         children: actions,
       );
-      if (stackCompact) {
-        body = Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: KSpace.sm,
-          children: [label, wrappedActions],
-        );
-      } else {
-        body = Row(
-          spacing: KSpace.md,
-          children: [
-            Expanded(child: label),
-            Flexible(flex: 0, child: wrappedActions),
-          ],
-        );
-      }
+      body = OverflowBar(
+        alignment: MainAxisAlignment.spaceBetween,
+        overflowAlignment: OverflowBarAlignment.start,
+        spacing: KSpace.md,
+        overflowSpacing: KSpace.sm,
+        children: [label, wrappedActions],
+      );
     }
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: ui.metrics.settingsRow),
       child: Padding(padding: ui.settingsRowPadding, child: body),
+    );
+  }
+}
+
+class SettingsDisclosureRow extends StatelessWidget {
+  const SettingsDisclosureRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.value,
+    this.valueColor,
+    this.titleColor,
+    this.busy = false,
+    this.showChevron = true,
+    this.focusNode,
+    this.onPressed,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final Color? valueColor;
+  final Color? titleColor;
+  final bool busy;
+  final bool showChevron;
+  final FocusNode? focusNode;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ui = KUi.of(context);
+    final labelParts = <String>[
+      title,
+      if (subtitle case final text? when text.isNotEmpty) text,
+      if (value case final text? when text.isNotEmpty) text,
+    ];
+    final semanticLabel = labelParts.join('，');
+    final titleText = Text(
+      title,
+      style: ui.style(ui.settingsRowTitle, color: titleColor),
+    );
+    final label = subtitle == null
+        ? titleText
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: KSpace.xs,
+            children: [
+              titleText,
+              Text(
+                subtitle!,
+                style: ui.style(
+                  ui.type.caption,
+                  color: ui.colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          );
+    final indicator = busy
+        ? const KSpinner()
+        : showChevron
+        ? GlyphIcon(
+            Glyph.chevronRight,
+            size: ui.metrics.buttonIcon,
+            color: ui.colors.onSurfaceVariant,
+          )
+        : null;
+    final body = LayoutBuilder(
+      builder: (context, constraints) => Row(
+        spacing: KSpace.sm,
+        children: [
+          Expanded(child: label),
+          if (value case final text? when text.isNotEmpty)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth / 2),
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ui.style(
+                  ui.type.caption,
+                  color: valueColor ?? ui.colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ?indicator,
+        ],
+      ),
+    );
+    final padded = Padding(padding: ui.settingsRowPadding, child: body);
+    if (!showChevron && onPressed == null) {
+      return ConstrainedBox(
+        constraints: BoxConstraints(minHeight: ui.metrics.settingsRow),
+        child: padded,
+      );
+    }
+    return KListAction(
+      label: semanticLabel,
+      cornerRadius: 0,
+      minHeight: ui.metrics.settingsRow,
+      focusNode: focusNode,
+      onPressed: busy ? null : onPressed,
+      child: padded,
     );
   }
 }

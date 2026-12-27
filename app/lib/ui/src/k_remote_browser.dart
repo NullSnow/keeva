@@ -349,11 +349,49 @@ class _KRemoteBrowserState extends State<KRemoteBrowser> {
     );
   }
 
-  Widget _loadingStatus() => KRemoteStatus(
+  Widget _buildEmptyLoading(KUi ui) => Semantics(
     key: const Key('remote-loading'),
-    message: widget.loadingMessage ?? '正在读取远端文件夹…',
-    error: false,
-    loading: true,
+    liveRegion: true,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: KSpace.sm,
+      children: [
+        const KSpinner(size: KIconSize.lg),
+        Text(
+          widget.loadingMessage ?? '正在读取远端文件夹…',
+          style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildOverlayLoading(KUi ui) => Semantics(
+    key: const Key('remote-loading'),
+    liveRegion: true,
+    child: DecoratedBox(
+      decoration: kCornerDecoration(
+        color: ui.colors.surface,
+        borderRadius: BorderRadius.circular(KRadius.pill),
+        side: BorderSide(color: ui.colors.outline, width: KStroke.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: KSpace.md,
+          vertical: KSpace.sm,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: KSpace.sm,
+          children: [
+            const KSpinner(size: KIconSize.sm),
+            Text(
+              widget.loadingMessage ?? '正在读取远端文件夹…',
+              style: ui.style(ui.type.caption, color: ui.colors.onSurface),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 
   @override
@@ -367,8 +405,13 @@ class _KRemoteBrowserState extends State<KRemoteBrowser> {
         final bounded = constraints.hasBoundedHeight;
         final Widget content;
         if (widget.loading && activeView == null) {
-          final status = _loadingStatus();
-          content = bounded ? Center(child: status) : status;
+          final status = _buildEmptyLoading(ui);
+          content = bounded
+              ? Center(child: status)
+              : Padding(
+                  padding: const EdgeInsets.symmetric(vertical: KSpace.xl),
+                  child: Center(child: status),
+                );
         } else if (activeView != null && !hasError && entries.isEmpty) {
           final empty = _buildEmptyState(ui);
           content = bounded ? Center(child: empty) : empty;
@@ -386,9 +429,9 @@ class _KRemoteBrowserState extends State<KRemoteBrowser> {
                     Positioned.fill(
                       child: ColoredBox(
                         color: ui.colors.surface.withValues(
-                          alpha: KStateOpacity.iconClose,
+                          alpha: KStateOpacity.navigationDivider,
                         ),
-                        child: Center(child: _loadingStatus()),
+                        child: Center(child: _buildOverlayLoading(ui)),
                       ),
                     ),
                 ],
