@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keeva Chrome 扩展本地测试夹具</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-muted: #f0f2f5;
+      --border: #dcdfe4;
+      --text: #16181d;
+      --text-muted: #5c6470;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --surface: #171a21;
+        --surface-muted: #1f242e;
+        --border: #2c3340;
+        --text: #e6e9ef;
+        --text-muted: #98a2b3;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.14);
+        --shadow: none;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.55;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 20px 56px;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+
+    .card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      font-family: var(--mono);
+      color: var(--accent);
+    }
+
+    .note {
+      margin-top: 20px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+
+    .note code {
+      font-family: var(--mono);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Keeva Chrome 扩展本地测试夹具</h1>
+      <p>通过 <code>make serve-fixtures</code> 在 <code>http://localhost:8787/</code> 提供本地合成凭证测试环境。</p>
+    </header>
+
+    <div class="grid">
+      <a class="card" href="./autofill/">
+        <div>
+          <span class="tag">29 项场景</span>
+          <h2>Keeva Chrome 扩展全功能测试台</h2>
+          <p>一体化覆盖自动填充、分步登录、6 格 OTP、GitHub Sudo、Shadow DOM、同源 Iframe、SPA 动态挂载、受控组件、手动回退、Web TOTP 二维码、修改密码更新与注册保存、Passkey 注册/登录/边界及负向不触发用例。</p>
+        </div>
+        <div class="card-foot">
+          <span>./autofill/</span>
+          <span>进入测试台 →</span>
+        </div>
+      </a>
+
+      <a class="card" href="./passkey/">
+        <div>
+          <span class="tag">24 项用例</span>
+          <h2>Passkey / WebAuthn 测试台</h2>
+          <p>覆盖 Passkey 注册、发现式/指定登录、Conditional UI、跨源/同源 Iframe、原生回退、中止与并发边界。</p>
+        </div>
+        <div class="card-foot">
+          <span>./passkey/</span>
+          <span>进入测试台 →</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="note">
+      仅使用合成密码库与合成测试凭证（如 <code>alice.demo@localhost</code>）。请勿在本页输入任何真实密码或真实密钥。
+    </div>
+  </div>
+</body>
+</html>
