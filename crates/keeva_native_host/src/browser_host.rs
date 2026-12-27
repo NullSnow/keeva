@@ -16,13 +16,20 @@ use crate::protocol::HELPER_BINARY_NAME_UNIX;
 pub const DEFAULT_APP_NAME: &str = "Keeva";
 pub const DEFAULT_HOST_ID: &str = "tech.taicheng.keeva";
 pub const DEFAULT_CHROME_ORIGIN: &str = "chrome-extension://ilbggiplepcnckedpafmnenhdgjobpab/";
+pub const DEFAULT_FIREFOX_EXTENSION_ID: &str = "keeva@taicheng.tech";
 pub const CHROME_WINDOWS_REGISTRY_SUBKEY: &str =
     "Software\\Google\\Chrome\\NativeMessagingHosts\\tech.taicheng.keeva";
+pub const EDGE_WINDOWS_REGISTRY_SUBKEY: &str =
+    "Software\\Microsoft\\Edge\\NativeMessagingHosts\\tech.taicheng.keeva";
+pub const FIREFOX_WINDOWS_REGISTRY_SUBKEY: &str =
+    "Software\\Mozilla\\NativeMessagingHosts\\tech.taicheng.keeva";
 const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BrowserKind {
     Chrome,
+    Edge,
+    Firefox,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,6 +70,12 @@ impl BrowserHostRegistry {
         let mut registrars: Vec<Box<dyn BrowserHostRegistrar>> = Vec::new();
         if let Some(chrome) = ChromeRegistrar::system_default() {
             registrars.push(Box::new(chrome));
+        }
+        if let Some(edge) = EdgeRegistrar::system_default() {
+            registrars.push(Box::new(edge));
+        }
+        if let Some(firefox) = FirefoxRegistrar::system_default() {
+            registrars.push(Box::new(firefox));
         }
         Self { registrars }
     }
@@ -168,6 +181,31 @@ pub fn build_manifest_json(target: &HostRegistrationTarget) -> Result<String, Fi
     Ok(text)
 }
 
+pub fn build_firefox_manifest_json(
+    target: &HostRegistrationTarget,
+    allowed_extension_id: &str,
+) -> Result<String, FileError> {
+    validate_host_id(&target.host_id)?;
+    let helper_str = target
+        .helper_path
+        .to_str()
+        .ok_or(FileError::InvalidReference)?;
+    validate_helper_path(helper_str)?;
+    if allowed_extension_id.is_empty() || allowed_extension_id.chars().any(char::is_control) {
+        return Err(FileError::InvalidReference);
+    }
+    let value = serde_json::json!({
+        "name": target.host_id,
+        "description": target.app_name,
+        "path": helper_str,
+        "type": "stdio",
+        "allowed_extensions": [allowed_extension_id],
+    });
+    let mut text = serde_json::to_string_pretty(&value).map_err(|_| FileError::Io)?;
+    text.push('\n');
+    Ok(text)
+}
+
 fn ensure_no_symlink_in_ancestors(path: &Path, base_root: &Path) -> Result<(), FileError> {
     if !path.starts_with(base_root) {
         return Err(FileError::PermissionDenied);
@@ -214,8 +252,26 @@ pub fn write_manifest_atomic(
     base_root: &Path,
     target: &HostRegistrationTarget,
 ) -> Result<(), FileError> {
-    let parent = manifest_path.parent().ok_or(FileError::InvalidReference)?;
     let json_text = build_manifest_json(target)?;
+    write_manifest_text_atomic(manifest_path, base_root, &json_text)
+}
+
+pub fn write_firefox_manifest_atomic(
+    manifest_path: &Path,
+    base_root: &Path,
+    target: &HostRegistrationTarget,
+    allowed_extension_id: &str,
+) -> Result<(), FileError> {
+    let json_text = build_firefox_manifest_json(target, allowed_extension_id)?;
+    write_manifest_text_atomic(manifest_path, base_root, &json_text)
+}
+
+fn write_manifest_text_atomic(
+    manifest_path: &Path,
+    base_root: &Path,
+    json_text: &str,
+) -> Result<(), FileError> {
+    let parent = manifest_path.parent().ok_or(FileError::InvalidReference)?;
     ensure_directory_no_symlink(parent, base_root)?;
     if let Ok(meta) = fs::symlink_metadata(manifest_path)
         && meta.file_type().is_symlink()
@@ -436,6 +492,199 @@ impl BrowserHostRegistrar for ChromeRegistrar {
             windows_registry::delete_key(
                 all_users,
                 &format!("Software\\Google\\Chrome\\NativeMessagingHosts\\{host_id}"),
+            )?;
+        }
+        Ok(())
+    }
+}
+
+pub struct EdgeRegistrar {
+    base_root: PathBuf,
+    manifest_dir: PathBuf,
+    #[cfg(target_os = "windows")]
+    registry_all_users: Option<bool>,
+}
+
+impl EdgeRegistrar {
+    pub fn with_manifest_dir(base_root: PathBuf, manifest_dir: PathBuf) -> Self {
+        Self {
+            base_root,
+            manifest_dir,
+            #[cfg(target_os = "windows")]
+            registry_all_users: None,
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    pub fn for_windows_install(install_dir: PathBuf, all_users: bool) -> Self {
+        Self {
+            base_root: install_dir.clone(),
+            manifest_dir: install_dir,
+            registry_all_users: Some(all_users),
+        }
+    }
+
+    pub fn system_default() -> Option<Self> {
+        #[cfg(target_os = "macos")]
+        {
+            let home = current_user_home()?;
+            let manifest_dir = home
+                .join("Library")
+                .join("Application Support")
+                .join("Microsoft Edge")
+                .join("NativeMessagingHosts");
+            Some(Self::with_manifest_dir(home, manifest_dir))
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let home = current_user_home()?;
+            let manifest_dir = home
+                .join(".config")
+                .join("microsoft-edge")
+                .join("NativeMessagingHosts");
+            Some(Self::with_manifest_dir(home, manifest_dir))
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        {
+            None
+        }
+    }
+
+    pub fn manifest_path(&self, host_id: &str) -> PathBuf {
+        self.manifest_dir.join(format!("{host_id}.json"))
+    }
+}
+
+impl BrowserHostRegistrar for EdgeRegistrar {
+    fn browser(&self) -> BrowserKind {
+        BrowserKind::Edge
+    }
+
+    fn register(&self, target: &HostRegistrationTarget) -> Result<(), FileError> {
+        let manifest_path = self.manifest_path(&target.host_id);
+        write_manifest_atomic(&manifest_path, &self.base_root, target)?;
+        #[cfg(target_os = "windows")]
+        if let Some(all_users) = self.registry_all_users {
+            windows_registry::write_default_string(
+                all_users,
+                &format!(
+                    "Software\\Microsoft\\Edge\\NativeMessagingHosts\\{}",
+                    target.host_id
+                ),
+                manifest_path.to_str().ok_or(FileError::InvalidReference)?,
+            )?;
+        }
+        Ok(())
+    }
+
+    fn unregister(&self, host_id: &str) -> Result<(), FileError> {
+        let manifest_path = self.manifest_path(host_id);
+        remove_owned_manifest(&manifest_path, &self.base_root, host_id)?;
+        #[cfg(target_os = "windows")]
+        if let Some(all_users) = self.registry_all_users {
+            windows_registry::delete_key(
+                all_users,
+                &format!("Software\\Microsoft\\Edge\\NativeMessagingHosts\\{host_id}"),
+            )?;
+        }
+        Ok(())
+    }
+}
+
+pub struct FirefoxRegistrar {
+    base_root: PathBuf,
+    manifest_dir: PathBuf,
+    extension_id: String,
+    manifest_filename_override: Option<String>,
+    #[cfg(target_os = "windows")]
+    registry_all_users: Option<bool>,
+}
+
+impl FirefoxRegistrar {
+    pub fn with_manifest_dir(base_root: PathBuf, manifest_dir: PathBuf) -> Self {
+        Self {
+            base_root,
+            manifest_dir,
+            extension_id: DEFAULT_FIREFOX_EXTENSION_ID.to_owned(),
+            manifest_filename_override: None,
+            #[cfg(target_os = "windows")]
+            registry_all_users: None,
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    pub fn for_windows_install(install_dir: PathBuf, all_users: bool) -> Self {
+        Self {
+            base_root: install_dir.clone(),
+            manifest_dir: install_dir,
+            extension_id: DEFAULT_FIREFOX_EXTENSION_ID.to_owned(),
+            manifest_filename_override: Some(format!("{DEFAULT_HOST_ID}.firefox.json")),
+            registry_all_users: Some(all_users),
+        }
+    }
+
+    pub fn system_default() -> Option<Self> {
+        #[cfg(target_os = "macos")]
+        {
+            let home = current_user_home()?;
+            let manifest_dir = home
+                .join("Library")
+                .join("Application Support")
+                .join("Mozilla")
+                .join("NativeMessagingHosts");
+            Some(Self::with_manifest_dir(home, manifest_dir))
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let home = current_user_home()?;
+            let manifest_dir = home.join(".mozilla").join("native-messaging-hosts");
+            Some(Self::with_manifest_dir(home, manifest_dir))
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        {
+            None
+        }
+    }
+
+    pub fn manifest_path(&self, host_id: &str) -> PathBuf {
+        if let Some(name) = &self.manifest_filename_override {
+            self.manifest_dir.join(name)
+        } else {
+            self.manifest_dir.join(format!("{host_id}.json"))
+        }
+    }
+}
+
+impl BrowserHostRegistrar for FirefoxRegistrar {
+    fn browser(&self) -> BrowserKind {
+        BrowserKind::Firefox
+    }
+
+    fn register(&self, target: &HostRegistrationTarget) -> Result<(), FileError> {
+        let manifest_path = self.manifest_path(&target.host_id);
+        write_firefox_manifest_atomic(&manifest_path, &self.base_root, target, &self.extension_id)?;
+        #[cfg(target_os = "windows")]
+        if let Some(all_users) = self.registry_all_users {
+            windows_registry::write_default_string(
+                all_users,
+                &format!(
+                    "Software\\Mozilla\\NativeMessagingHosts\\{}",
+                    target.host_id
+                ),
+                manifest_path.to_str().ok_or(FileError::InvalidReference)?,
+            )?;
+        }
+        Ok(())
+    }
+
+    fn unregister(&self, host_id: &str) -> Result<(), FileError> {
+        let manifest_path = self.manifest_path(host_id);
+        remove_owned_manifest(&manifest_path, &self.base_root, host_id)?;
+        #[cfg(target_os = "windows")]
+        if let Some(all_users) = self.registry_all_users {
+            windows_registry::delete_key(
+                all_users,
+                &format!("Software\\Mozilla\\NativeMessagingHosts\\{host_id}"),
             )?;
         }
         Ok(())
@@ -714,5 +963,45 @@ mod tests {
                 None
             );
         }
+    }
+
+    #[test]
+    fn edge_and_firefox_registrars_write_browser_specific_manifests() {
+        let temp = tempfile::tempdir().unwrap();
+        let base = temp.path().to_path_buf();
+        let helper =
+            PathBuf::from("/Applications/Keeva.app/Contents/Helpers/KeevaNativeMessagingHost");
+        let target = HostRegistrationTarget::default_for_helper(helper.clone());
+
+        let edge_dir = base.join("Microsoft Edge/NativeMessagingHosts");
+        let edge = EdgeRegistrar::with_manifest_dir(base.clone(), edge_dir);
+        assert_eq!(edge.browser(), BrowserKind::Edge);
+        edge.register(&target).unwrap();
+        let edge_json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(edge.manifest_path(DEFAULT_HOST_ID)).unwrap())
+                .unwrap();
+        assert_eq!(
+            edge_json["allowed_origins"],
+            serde_json::json!([DEFAULT_CHROME_ORIGIN])
+        );
+        assert!(edge_json.get("allowed_extensions").is_none());
+        edge.unregister(DEFAULT_HOST_ID).unwrap();
+        assert!(!edge.manifest_path(DEFAULT_HOST_ID).exists());
+
+        let ff_dir = base.join("Mozilla/NativeMessagingHosts");
+        let firefox = FirefoxRegistrar::with_manifest_dir(base, ff_dir);
+        assert_eq!(firefox.browser(), BrowserKind::Firefox);
+        firefox.register(&target).unwrap();
+        let ff_json: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(firefox.manifest_path(DEFAULT_HOST_ID)).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            ff_json["allowed_extensions"],
+            serde_json::json!([DEFAULT_FIREFOX_EXTENSION_ID])
+        );
+        assert!(ff_json.get("allowed_origins").is_none());
+        firefox.unregister(DEFAULT_HOST_ID).unwrap();
+        assert!(!firefox.manifest_path(DEFAULT_HOST_ID).exists());
     }
 }

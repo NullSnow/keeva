@@ -12,6 +12,7 @@ __pycache__/
 .env.*
 !.env.example
 /test-vaults/
+/extensions/dist/
 *.kdbx
 *.keyx
 *.key

@@ -138,7 +138,7 @@ test-extension: build-extension
 
 FIXTURE_PORT ?= 8787
 
-# 启动本地 Web 测试夹具服务（如 http://localhost:8787/passkey/）。
+# 启动本地 Web 测试夹具服务（http://localhost:8787/，含 autofill/ 与 passkey/）。
 serve-fixtures:
 	$(PYTHON) -m http.server $(FIXTURE_PORT) --bind localhost --directory tests/fixtures
 

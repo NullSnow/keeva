@@ -69,8 +69,10 @@ class UpdateManifestTest(unittest.TestCase):
             priv, pub = _generate_keypair(root)
             assets = root / "assets"
             expected = _write_assets(assets, "1.2.3")
-            # Chrome extension zip should be ignored and not added to manifest.
+            # Browser extension archives should be ignored and not added to manifest.
             (assets / "Keeva-1.2.3-chrome-extension.zip").write_bytes(b"chrome-zip")
+            (assets / "Keeva-1.2.3-edge-extension.zip").write_bytes(b"edge-zip")
+            (assets / "Keeva-1.2.3-firefox-extension.xpi").write_bytes(b"firefox-xpi")
             manifest = root / "update-manifest.json"
             release_url = "https://github.com/iamdennisme/keeva/releases/tag/v1.2.3"
 
