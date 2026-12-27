@@ -4650,4 +4650,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get createVaultAlreadyExists =>
       'A vault with this name already exists here. Rename it or choose another location.';
+
+  @override
+  String get aboutOpenSourceLicenseTitle => 'Open source licenses';
+
+  @override
+  String get aboutPrivacyPolicyTitle => 'Privacy policy';
+
+  @override
+  String get aboutOpenLinkFailed => 'Could not open the link';
+
+  @override
+  String get aboutLicenseDialogTitle => 'Open source licenses';
+
+  @override
+  String get aboutLicenseAppSummary =>
+      'Keeva is licensed under the Apache License, Version 2.0. Third-party software and assets retain their respective licenses.';
+
+  @override
+  String get aboutLicenseViewFull => 'View full license';
+
+  @override
+  String get aboutLicenseThirdPartyTitle => 'Third-party packages';
+
+  @override
+  String get aboutLicenseBundledTitle => 'Bundled assets and vendored code';
+
+  @override
+  String get aboutLicenseRustTitle => 'Rust runtime dependencies';
+
+  @override
+  String get aboutLicenseFlutterTitle => 'Flutter and Dart components';
+
+  @override
+  String aboutLicenseVersionLabel(String version) {
+    return 'Version: $version';
+  }
+
+  @override
+  String aboutLicenseSpdxLabel(String license) {
+    return 'License: $license';
+  }
+
+  @override
+  String aboutLicenseSourceLabel(String url) {
+    return 'Source: $url';
+  }
+
+  @override
+  String aboutLicenseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count licenses',
+      one: '1 license',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aboutLicenseEmpty => 'No third-party license notices found.';
 }

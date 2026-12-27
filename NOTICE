@@ -8,3 +8,6 @@ in docs/THIRD_PARTY_NOTICES.md. This notice does not replace those licenses.
 Xiaomi MiSans fonts in app/assets/fonts/misans_10k/ and
 app/assets/fonts/misans_latin/ are governed by the Xiaomi MiSans Font
 Intellectual Property License Agreement, not the Apache License, Version 2.0.
+
+The compiled Public Suffix List in crates/keeva_core/resources/psl.dafsa is
+derived from Mozilla's Public Suffix List and licensed under MPL-2.0.

@@ -1,16 +1,18 @@
-"""Authenticode-safe PE overlay archive (`KVINST01`) packer/reader matching Rust `payload.rs`."""
+"""Authenticode-safe PE overlay archive (`KVINST02`) packer/reader matching Rust `payload.rs`."""
 from __future__ import annotations
 
-import gzip
 import hashlib
 import io
 import json
 from pathlib import Path
 import struct
 
-PAYLOAD_MAGIC = b'KVINST01'
+import zstandard
+
+PAYLOAD_MAGIC = b'KVINST02'
 FOOTER_FMT = '<QQ32s8s'
 FOOTER_LEN = struct.calcsize(FOOTER_FMT)
+ZSTD_LEVEL = 19
 
 
 def validate_relative_path(rel_path: str) -> str:
@@ -62,7 +64,7 @@ def find_overlay_end(exe_bytes: bytes) -> int:
             break
         if exe_bytes[end - 8:end] == PAYLOAD_MAGIC:
             return end
-    raise ValueError('Missing KVINST01 payload footer')
+    raise ValueError('Missing KVINST02 payload footer')
 
 
 def pack_payload_onto_stub(
@@ -102,21 +104,19 @@ def pack_payload_onto_stub(
     for _, data in entries_data:
         raw_stream.write(data)
 
-    gz_buf = io.BytesIO()
-    with gzip.GzipFile(filename='', mode='wb', fileobj=gz_buf, mtime=0) as gz:
-        gz.write(raw_stream.getvalue())
-    gz_bytes = gz_buf.getvalue()
+    compressor = zstandard.ZstdCompressor(level=ZSTD_LEVEL)
+    compressed_bytes = compressor.compress(raw_stream.getvalue())
 
     stub_bytes = stub_path.read_bytes()
     footer = struct.pack(
         FOOTER_FMT,
         len(stub_bytes),
-        len(gz_bytes),
-        hashlib.sha256(gz_bytes).digest(),
+        len(compressed_bytes),
+        hashlib.sha256(compressed_bytes).digest(),
         PAYLOAD_MAGIC,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_bytes(stub_bytes + gz_bytes + footer)
+    output_path.write_bytes(stub_bytes + compressed_bytes + footer)
 
 
 def read_payload(exe_bytes: bytes) -> tuple[dict, dict[str, bytes]]:
@@ -125,11 +125,13 @@ def read_payload(exe_bytes: bytes) -> tuple[dict, dict[str, bytes]]:
         FOOTER_FMT, exe_bytes, end - FOOTER_LEN
     )
     if magic != PAYLOAD_MAGIC or payload_offset + payload_len != end - FOOTER_LEN:
-        raise ValueError('Corrupt KVINST01 footer')
-    gz_bytes = exe_bytes[payload_offset:payload_offset + payload_len]
-    if hashlib.sha256(gz_bytes).digest() != expected_sha:
-        raise ValueError('KVINST01 payload SHA-256 mismatch')
-    raw = gzip.decompress(gz_bytes)
+        raise ValueError('Corrupt KVINST02 footer')
+    compressed_bytes = exe_bytes[payload_offset:payload_offset + payload_len]
+    if hashlib.sha256(compressed_bytes).digest() != expected_sha:
+        raise ValueError('KVINST02 payload SHA-256 mismatch')
+    decompressor = zstandard.ZstdDecompressor()
+    with decompressor.stream_reader(io.BytesIO(compressed_bytes)) as reader:
+        raw = reader.read()
     manifest_len = struct.unpack_from('<I', raw, 0)[0]
     pos = 4
     manifest = json.loads(raw[pos:pos + manifest_len].decode('utf-8'))
@@ -144,5 +146,5 @@ def read_payload(exe_bytes: bytes) -> tuple[dict, dict[str, bytes]]:
         files[rel] = blob
         pos += size
     if pos != len(raw):
-        raise ValueError('Trailing bytes inside KVINST01 payload')
+        raise ValueError('Trailing bytes inside KVINST02 payload')
     return manifest, files

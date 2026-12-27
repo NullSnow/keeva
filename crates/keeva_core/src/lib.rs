@@ -45,6 +45,7 @@ pub mod connections;
 mod credential_generator;
 mod diagnostics;
 mod kdbx;
+mod psl;
 mod recent;
 pub mod remote;
 pub mod secure_envelope;

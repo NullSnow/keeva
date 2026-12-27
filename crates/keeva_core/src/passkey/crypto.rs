@@ -222,7 +222,7 @@ pub fn validate_rp_id(raw_rp_id: &str) -> Result<String, PasskeyError> {
             if normalized == "localhost" {
                 return Ok(normalized);
             }
-            if psl::domain_str(&normalized).is_none() {
+            if crate::psl::domain_str(&normalized).is_none() {
                 return Err(PasskeyError::RpIdMismatch);
             }
             Ok(normalized)
@@ -243,7 +243,7 @@ pub fn validate_rp_id_for_browser_origin(
     if rp_id == "localhost" {
         return Err(PasskeyError::RpIdMismatch);
     }
-    if origin.ends_with(&format!(".{rp_id}")) && psl::domain_str(rp_id).is_some() {
+    if origin.ends_with(&format!(".{rp_id}")) && crate::psl::domain_str(rp_id).is_some() {
         return Ok(());
     }
     Err(PasskeyError::RpIdMismatch)

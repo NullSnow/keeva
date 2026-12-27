@@ -46,6 +46,35 @@ def _verify_elf(blob: bytes, expected_machine: int, name: str) -> None:
         raise ValueError(f'ELF mismatch in {name}: expected 0x{expected_machine:04x}, got 0x{actual:04x}')
 
 
+def _verify_elf_stripped(blob: bytes, name: str) -> None:
+    if len(blob) < 64 or blob[:4] != b'\x7fELF' or blob[4] != 2:
+        return
+    e_shoff = struct.unpack_from('<Q', blob, 40)[0]
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack_from('<HHH', blob, 58)
+    if e_shnum == 0 or e_shentsize < 64 or e_shoff + e_shentsize * e_shnum > len(blob):
+        return
+    if e_shstrndx >= e_shnum:
+        return
+    shstr_hdr = e_shoff + e_shstrndx * e_shentsize
+    shstr_off = struct.unpack_from('<Q', blob, shstr_hdr + 24)[0]
+    shstr_sz = struct.unpack_from('<Q', blob, shstr_hdr + 32)[0]
+    if shstr_off + shstr_sz > len(blob):
+        return
+    shstr = blob[shstr_off : shstr_off + shstr_sz]
+    forbidden = []
+    for idx in range(e_shnum):
+        hdr = e_shoff + idx * e_shentsize
+        name_off = struct.unpack_from('<I', blob, hdr)[0]
+        if name_off >= len(shstr):
+            continue
+        end = shstr.find(b'\x00', name_off)
+        sec_name = shstr[name_off : end if end >= 0 else len(shstr)].decode('ascii', errors='replace')
+        if sec_name == '.symtab' or sec_name.startswith('.debug_'):
+            forbidden.append(sec_name)
+    if forbidden:
+        raise ValueError(f'Unstripped ELF sections in {name}: {", ".join(sorted(forbidden))}')
+
+
 def check_packages(output_dir: Path, arch: str, spec=None) -> None:
     spec = load_spec() if spec is None else spec
     tar_name = f'Keeva-{spec.version_short}-linux-{arch}.tar.gz'
@@ -78,9 +107,11 @@ def check_packages(output_dir: Path, arch: str, spec=None) -> None:
                 raise ValueError(f'Missing payload in tar.gz: {key}')
             blob = tar.extractfile(names[key]).read()
             _verify_elf(blob, expected_elf, key)
+            if rel in (spec.linux.app_bin, spec.linux.helper_bin, spec.linux.facade_so):
+                _verify_elf_stripped(blob, key)
 
     ar = _parse_ar(deb_path.read_bytes())
-    for required in ('debian-binary', 'control.tar.gz', 'data.tar.gz'):
+    for required in ('debian-binary', 'control.tar.gz', 'data.tar.xz'):
         if required not in ar:
             raise ValueError(f'Missing .deb member: {required}')
     if ar['debian-binary'] != b'2.0\n':
@@ -100,18 +131,23 @@ def check_packages(output_dir: Path, arch: str, spec=None) -> None:
     install_rel = spec.linux.install_dir.lstrip('/')
     helper_abs = f'{spec.linux.install_dir}/{spec.linux.helper_bin}'
     expected_manifest = build_manifest(spec, helper_abs)
-    with tarfile.open(fileobj=io.BytesIO(ar['data.tar.gz']), mode='r:gz') as dtar:
+    with tarfile.open(fileobj=io.BytesIO(ar['data.tar.xz']), mode='r:xz') as dtar:
         dnames = {m.name: m for m in dtar.getmembers()}
         for rel in (spec.linux.app_bin, spec.linux.helper_bin):
             key = f'./{install_rel}/{rel}'
             if key not in dnames or (dnames[key].mode & 0o111) == 0:
                 raise ValueError(f'Missing executable in .deb: {key}')
-            _verify_elf(dtar.extractfile(dnames[key]).read(), expected_elf, key)
+            blob = dtar.extractfile(dnames[key]).read()
+            _verify_elf(blob, expected_elf, key)
+            _verify_elf_stripped(blob, key)
         for rel in (spec.linux.facade_so, 'lib/libflutter_linux_gtk.so', 'lib/libapp.so'):
             key = f'./{install_rel}/{rel}'
             if key not in dnames:
                 raise ValueError(f'Missing library in .deb: {key}')
-            _verify_elf(dtar.extractfile(dnames[key]).read(), expected_elf, key)
+            blob = dtar.extractfile(dnames[key]).read()
+            _verify_elf(blob, expected_elf, key)
+            if rel == spec.linux.facade_so:
+                _verify_elf_stripped(blob, key)
         desktop_key = f'./usr/share/applications/{spec.linux.desktop_file}'
         if desktop_key not in dnames:
             raise ValueError(f'Missing desktop entry in .deb: {desktop_key}')

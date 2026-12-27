@@ -304,6 +304,35 @@ class LinuxInstallerTest(unittest.TestCase):
                 self.assertTrue(lic_path.is_file(), f'missing license {lic_path}')
                 self.assertEqual(lic_path.stat().st_mode & 0o777, 0o644)
 
+    def test_strips_real_elf_binaries_without_mutating_input_bundle(self):
+        import shutil
+        cc = shutil.which('clang') or shutil.which('cc') or shutil.which('gcc')
+        if os.name == 'nt' or not cc or not (shutil.which('llvm-strip') or shutil.which('strip')):
+            return
+        spec = load_spec()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle = self.make_bundle(root, arch='x64')
+            src_exe = root / 'hello.c'
+            src_exe.write_text('int main(void) { return 0; }\n', encoding='utf-8')
+            src_so = root / 'lib.c'
+            src_so.write_text('int keeva_sym(void) { return 42; }\n', encoding='utf-8')
+            subprocess.run([cc, '-g', '-o', str(bundle / spec.linux.app_bin), str(src_exe)], check=True)
+            subprocess.run([cc, '-g', '-o', str(bundle / spec.linux.helper_bin), str(src_exe)], check=True)
+            subprocess.run(
+                [cc, '-g', '-shared', '-fPIC', '-o', str(bundle / spec.linux.facade_so), str(src_so)],
+                check=True,
+            )
+            orig_so_size = (bundle / spec.linux.facade_so).stat().st_size
+            output = root / 'out'
+            deb_path, tar_path = package(bundle, output, 'x64', spec)
+            check_packages(output, 'x64', spec)
+            self.assertEqual((bundle / spec.linux.facade_so).stat().st_size, orig_so_size)
+            self.assertTrue(deb_path.is_file() and tar_path.is_file())
+            if shutil.which('dpkg-deb'):
+                info = subprocess.run(['dpkg-deb', '--info', str(deb_path)], capture_output=True, text=True)
+                self.assertEqual(info.returncode, 0, info.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

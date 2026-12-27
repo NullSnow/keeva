@@ -7,8 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `default_state`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `about_link_url`, `default_state`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`
 
 UpdateStateView updateState() =>
     RustLib.instance.api.crateApiUpdateUpdateState();
@@ -33,6 +33,11 @@ Future<UpdateStateView> updateSkipVersion() =>
 
 Future<bool> setAutoCheckUpdates({required bool enabled}) =>
     RustLib.instance.api.crateApiUpdateSetAutoCheckUpdates(enabled: enabled);
+
+Future<bool> openAboutLink({required AboutLinkView link}) =>
+    RustLib.instance.api.crateApiUpdateOpenAboutLink(link: link);
+
+enum AboutLinkView { openSourceLicense, privacyPolicy }
 
 enum UpdateErrorView {
   network,

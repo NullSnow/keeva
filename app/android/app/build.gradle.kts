@@ -130,6 +130,7 @@ android {
 
     packaging {
         jniLibs {
+            useLegacyPackaging = true
             excludes += listOf(
                 "lib/armeabi/**",
                 "lib/armeabi-v7a/**",

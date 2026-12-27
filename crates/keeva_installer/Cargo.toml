@@ -14,9 +14,9 @@ crate-type = ["rlib", "staticlib"]
 workspace = true
 
 [dependencies]
-flate2.workspace = true
 keeva_native_host.workspace = true
 keeva_platform.workspace = true
+ruzstd = "0.9.1"
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

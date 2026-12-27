@@ -177,8 +177,8 @@ def build(app: Path, output: Path, sign_identity: str | None = None, profile: st
 
         dmg = stage / f'{SPEC.app_name}.dmg'
         run(
-            'hdiutil', 'convert', rw_dmg, '-format', 'UDZO',
-            '-imagekey', 'zlib-level=9', '-ov', '-o', dmg,
+            'hdiutil', 'convert', rw_dmg, '-format', 'ULMO',
+            '-ov', '-o', dmg,
         )
         if sign_identity:
             timestamp_arg = (

@@ -31,7 +31,6 @@ sha2.workspace = true
 p256.workspace = true
 zxcvbn.workspace = true
 url.workspace = true
-psl = "2"
 image.workspace = true
 rqrr.workspace = true
 curve25519-dalek = { version = "5.1", default-features = false }

@@ -1,0 +1,16 @@
+{
+  "source_url": "https://publicsuffix.org/list/public_suffix_list.dat",
+  "license": "MPL-2.0",
+  "source_sha256": "1e517643606d13f3eff2f0b10e76e2617a257784f0737cd1e75e11134b6b52c7",
+  "output_file": "psl.dafsa",
+  "output_bytes": 145392,
+  "output_sha256": "5ffa362c680c8cf5b44e53db7a3e12ee5bd136774c1c3bd3ba05902c535d8f0f",
+  "stats": {
+    "total_rules": 10637,
+    "icann_rules": 6953,
+    "private_rules": 3684,
+    "wildcard_rules": 326,
+    "exception_rules": 8
+  },
+  "unique_rule_keys": 10637
+}

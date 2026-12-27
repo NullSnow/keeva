@@ -2279,5 +2279,48 @@
   "webCredentialCompletedSavedTitle": "Login saved",
   "webCredentialCompletedUpdatedBody": "The previous password is kept in entry history and can be viewed in entry details",
   "webCredentialCompletedSavedBody": "The new entry has been saved to the current vault and can be viewed in entry details",
-  "createVaultAlreadyExists": "A vault with this name already exists here. Rename it or choose another location."
+  "createVaultAlreadyExists": "A vault with this name already exists here. Rename it or choose another location.",
+  "aboutOpenSourceLicenseTitle": "Open source licenses",
+  "aboutPrivacyPolicyTitle": "Privacy policy",
+  "aboutOpenLinkFailed": "Could not open the link",
+  "aboutLicenseDialogTitle": "Open source licenses",
+  "aboutLicenseAppSummary": "Keeva is licensed under the Apache License, Version 2.0. Third-party software and assets retain their respective licenses.",
+  "aboutLicenseViewFull": "View full license",
+  "aboutLicenseThirdPartyTitle": "Third-party packages",
+  "aboutLicenseBundledTitle": "Bundled assets and vendored code",
+  "aboutLicenseRustTitle": "Rust runtime dependencies",
+  "aboutLicenseFlutterTitle": "Flutter and Dart components",
+  "aboutLicenseVersionLabel": "Version: {version}",
+  "@aboutLicenseVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicenseSpdxLabel": "License: {license}",
+  "@aboutLicenseSpdxLabel": {
+    "placeholders": {
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicenseSourceLabel": "Source: {url}",
+  "@aboutLicenseSourceLabel": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicenseCount": "{count, plural, =1{1 license} other{{count} licenses}}",
+  "@aboutLicenseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutLicenseEmpty": "No third-party license notices found."
 }

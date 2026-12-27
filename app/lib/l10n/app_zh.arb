@@ -1320,5 +1320,20 @@
   "webCredentialCompletedSavedTitle": "登录信息已保存",
   "webCredentialCompletedUpdatedBody": "旧密码已保留在条目历史记录中，可在条目详情中查看",
   "webCredentialCompletedSavedBody": "新条目已保存到当前密码库，可在条目详情中查看",
-  "createVaultAlreadyExists": "该位置已存在同名密码库，请修改名称或更换保存位置"
+  "createVaultAlreadyExists": "该位置已存在同名密码库，请修改名称或更换保存位置",
+  "aboutOpenSourceLicenseTitle": "开源许可",
+  "aboutPrivacyPolicyTitle": "隐私政策",
+  "aboutOpenLinkFailed": "无法打开链接",
+  "aboutLicenseDialogTitle": "开源许可",
+  "aboutLicenseAppSummary": "Keeva 基于 Apache License 2.0 协议开源，第三方组件与资源保留各自原有许可协议。",
+  "aboutLicenseViewFull": "查看完整协议",
+  "aboutLicenseThirdPartyTitle": "第三方组件",
+  "aboutLicenseBundledTitle": "内置资源与随包代码",
+  "aboutLicenseRustTitle": "Rust 运行时依赖",
+  "aboutLicenseFlutterTitle": "Flutter 与 Dart 组件",
+  "aboutLicenseVersionLabel": "版本：{version}",
+  "aboutLicenseSpdxLabel": "许可：{license}",
+  "aboutLicenseSourceLabel": "来源：{url}",
+  "aboutLicenseCount": "{count} 份许可",
+  "aboutLicenseEmpty": "未找到第三方许可声明。"
 }

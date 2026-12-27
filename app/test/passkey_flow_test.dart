@@ -61,6 +61,11 @@ class _PasskeyTestApi implements RustLibApi {
   }) async => true;
 
   @override
+  Future<bool> crateApiUpdateOpenAboutLink({
+    required AboutLinkView link,
+  }) async => true;
+
+  @override
   AccessView crateApiAccessAccessView() => AccessView(
     phase: phase,
     target: const VaultSummary(

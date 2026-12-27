@@ -8,6 +8,7 @@ import '../src/rust/api/update.dart';
 import '../theme/theme.dart';
 import '../ui/glyphs.dart' show Glyph, GlyphIcon;
 import '../ui/ui.dart';
+import 'about_licenses_dialog.dart';
 import 'shared/access_visuals.dart';
 
 String formatUpdateBytes(BigInt bytes) {
@@ -179,6 +180,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
   bool _actionBusy = false;
   bool _cancelling = false;
   bool _togglingAutoCheck = false;
+  bool _openingPrivacy = false;
 
   @override
   void initState() {
@@ -314,6 +316,24 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
     }
   }
 
+  Future<void> _openPrivacyPolicy() async {
+    if (_openingPrivacy) return;
+    setState(() => _openingPrivacy = true);
+    var opened = false;
+    try {
+      opened = await openAboutLink(link: AboutLinkView.privacyPolicy);
+    } on Object {
+      opened = false;
+    } finally {
+      if (mounted) {
+        setState(() => _openingPrivacy = false);
+      }
+    }
+    if (!opened && mounted) {
+      _showError(_l10n.aboutOpenLinkFailed);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
@@ -352,6 +372,24 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
       title: _l10n.updateAutoCheckTitle,
       value: _autoCheck,
       onChanged: _togglingAutoCheck ? null : _toggleAutoCheck,
+    );
+    final legalRows = SettingsRows(
+      children: [
+        SettingsDisclosureRow(
+          key: const Key('about-open-source-license'),
+          title: _l10n.aboutOpenSourceLicenseTitle,
+          value: 'Apache-2.0',
+          onPressed: () => unawaited(showAboutLicensesDialog(context)),
+        ),
+        SettingsDisclosureRow(
+          key: const Key('about-privacy-policy'),
+          title: _l10n.aboutPrivacyPolicyTitle,
+          busy: _openingPrivacy,
+          onPressed: _openingPrivacy
+              ? null
+              : () => unawaited(_openPrivacyPolicy()),
+        ),
+      ],
     );
 
     if (compact) {
@@ -411,6 +449,8 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
                 autoCheckRow,
               ],
             ),
+          gap,
+          legalRows,
         ],
       );
     }
@@ -495,6 +535,8 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
           ],
         ),
         if (activeBlock != null) ...[gap, activeBlock],
+        gap,
+        legalRows,
       ],
     );
   }

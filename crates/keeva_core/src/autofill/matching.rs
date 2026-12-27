@@ -101,7 +101,7 @@ fn registrable(url: &Url) -> Option<&str> {
     if port_sensitive(url) {
         return None;
     }
-    psl::domain_str(url.domain()?)
+    crate::psl::domain_str(url.domain()?)
 }
 
 fn same_site(a: &Url, b: &Url) -> bool {

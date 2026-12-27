@@ -4254,4 +4254,58 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get createVaultAlreadyExists => '该位置已存在同名密码库，请修改名称或更换保存位置';
+
+  @override
+  String get aboutOpenSourceLicenseTitle => '开源许可';
+
+  @override
+  String get aboutPrivacyPolicyTitle => '隐私政策';
+
+  @override
+  String get aboutOpenLinkFailed => '无法打开链接';
+
+  @override
+  String get aboutLicenseDialogTitle => '开源许可';
+
+  @override
+  String get aboutLicenseAppSummary =>
+      'Keeva 基于 Apache License 2.0 协议开源，第三方组件与资源保留各自原有许可协议。';
+
+  @override
+  String get aboutLicenseViewFull => '查看完整协议';
+
+  @override
+  String get aboutLicenseThirdPartyTitle => '第三方组件';
+
+  @override
+  String get aboutLicenseBundledTitle => '内置资源与随包代码';
+
+  @override
+  String get aboutLicenseRustTitle => 'Rust 运行时依赖';
+
+  @override
+  String get aboutLicenseFlutterTitle => 'Flutter 与 Dart 组件';
+
+  @override
+  String aboutLicenseVersionLabel(String version) {
+    return '版本：$version';
+  }
+
+  @override
+  String aboutLicenseSpdxLabel(String license) {
+    return '许可：$license';
+  }
+
+  @override
+  String aboutLicenseSourceLabel(String url) {
+    return '来源：$url';
+  }
+
+  @override
+  String aboutLicenseCount(int count) {
+    return '$count 份许可';
+  }
+
+  @override
+  String get aboutLicenseEmpty => '未找到第三方许可声明。';
 }
