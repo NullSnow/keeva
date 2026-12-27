@@ -378,7 +378,7 @@ class _SettingsViewAppState extends State<SettingsViewApp>
     return MaterialApp(
       navigatorKey: widget.navigatorKey,
       onGenerateTitle: (ctx) => ctx.l10n.settingsWindowTitle,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: kAppLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: resolveAppLocale(_prefs.appLanguage),
       debugShowCheckedModeBanner: false,
@@ -674,7 +674,7 @@ class _KeevaAppState extends State<KeevaApp> with WidgetsBindingObserver {
         ...widget.navigatorObservers,
       ],
       title: 'Keeva',
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: kAppLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: resolveAppLocale(_prefs.appLanguage),
       debugShowCheckedModeBanner: false,

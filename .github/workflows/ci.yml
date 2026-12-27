@@ -51,11 +51,6 @@ jobs:
           python3 -B tools/check_i18n.py
           python3 -B -m unittest discover -s tools/tests -p 'test_check_*.py'
 
-      - name: Verify generated Flutter l10n is up to date
-        run: |
-          (cd app && flutter gen-l10n)
-          git diff --exit-code app/lib/l10n/generated
-
       - name: Check Rust formatting
         run: |
           cargo fmt --all -- --check
@@ -65,6 +60,7 @@ jobs:
         working-directory: app
         run: |
           dart format --output=none --set-exit-if-changed lib test test_shots integration_test
+          flutter gen-l10n
           flutter analyze --fatal-infos
           flutter test
 

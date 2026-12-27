@@ -5,6 +5,19 @@ import 'generated/app_localizations.dart';
 
 export 'generated/app_localizations.dart';
 
+/// App-wide localization delegates matching `package:material_ui` and
+/// `package:cupertino_ui`.
+///
+/// Do not pass `AppLocalizations.localizationsDelegates` directly to
+/// `MaterialApp`: `flutter gen-l10n` wires `package:flutter_localizations`'s
+/// legacy `MaterialLocalizations`, which does not satisfy `material_ui`
+/// widgets under non-English locales (e.g. `zh`).
+const List<LocalizationsDelegate<dynamic>> kAppLocalizationsDelegates =
+    <LocalizationsDelegate<dynamic>>[
+      AppLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
+    ];
+
 extension L10nContext on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this)!;
 }

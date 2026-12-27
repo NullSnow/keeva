@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart' show EventChannel, MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keeva/host/effect_host.dart';
+import 'package:keeva/l10n/l10n.dart';
 import 'package:keeva/main.dart';
 import 'package:keeva/pages/app_settings.dart';
 import 'package:keeva/pages/app_settings_navigation.dart';
@@ -601,4 +602,52 @@ void main() {
       }
     });
   }
+
+  testWidgets(
+    'Every supported locale provides material_ui MaterialLocalizations for TextField',
+    (tester) async {
+      for (final locale in AppLocalizations.supportedLocales) {
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+        MaterialLocalizations? resolvedMaterial;
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: kAppLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: locale,
+            theme: keevaTheme(brightness: Brightness.light),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  resolvedMaterial = Localizations.of<MaterialLocalizations>(
+                    context,
+                    MaterialLocalizations,
+                  );
+                  return KField(
+                    label: 'Test',
+                    controller: controller,
+                    hint: 'Test',
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        _assertNoFlutterError(
+          tester,
+          'KField locale=${locale.toLanguageTag()}',
+        );
+        expect(
+          resolvedMaterial,
+          isNotNull,
+          reason:
+              'material_ui MaterialLocalizations missing for ${locale.toLanguageTag()}',
+        );
+        await tester.enterText(find.byType(TextField), 'synthetic');
+        await tester.pump();
+        expect(controller.text, 'synthetic');
+      }
+    },
+  );
 }

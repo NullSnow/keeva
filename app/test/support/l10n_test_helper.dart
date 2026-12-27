@@ -1,7 +1,7 @@
 import 'package:keeva/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
-const kTestLocalizationsDelegates = AppLocalizations.localizationsDelegates;
+const kTestLocalizationsDelegates = kAppLocalizationsDelegates;
 const kTestSupportedLocales = AppLocalizations.supportedLocales;
 const kTestLocaleZh = Locale('zh');
 const kTestLocaleEn = Locale('en');

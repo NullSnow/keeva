@@ -90,6 +90,7 @@ check-rust-android:
 
 check-desktop:
 	cd $(DESKTOP) && $(DART) format --output=none --set-exit-if-changed lib test test_shots integration_test
+	cd $(DESKTOP) && $(FLUTTER) gen-l10n
 	cd $(DESKTOP) && $(FLUTTER) analyze --fatal-infos
 
 test: test-rust test-desktop
@@ -104,6 +105,7 @@ test-interop:
 	@CARGO_ARGS="$(_EXTENSION_CARGO_ARGS)" $(PYTHON) -B tools/test_interop.py
 
 test-desktop:
+	cd $(DESKTOP) && $(FLUTTER) gen-l10n
 	cd $(DESKTOP) && $(FLUTTER) test $(FLUTTER_TEST_ARGS)
 
 SWIFT_TEST_DIR ?= $(CURDIR)/target/native-tests

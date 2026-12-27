@@ -119,7 +119,7 @@ void main() {
     // 6. Open real main-window Settings route and update + verify reversible preferences.
     await t.pumpWidget(
       MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: kAppLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: resolveAppLocale(initialSettings.appLanguage),
         theme: keevaTheme(brightness: Brightness.light),

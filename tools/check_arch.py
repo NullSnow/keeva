@@ -492,6 +492,32 @@ def check_source(relative, raw):
     def report(pos, message):
         problems.append(f'{relative}:{raw.count(chr(10), 0, pos) + 1}: {message}')
 
+    if (
+        relative.startswith('app/')
+        and relative.endswith('.dart')
+        and not relative.startswith('app/lib/l10n/generated/')
+        and not relative.startswith('app/lib/src/rust/')
+    ):
+        for match in IMPORT.finditer(mask(raw, strings=False)):
+            name = match[1]
+            if name in {'package:flutter/material.dart', 'package:flutter/cupertino.dart'}:
+                report(
+                    match.start(),
+                    'Keeva 统一使用 package:material_ui/material_ui.dart，禁止导入旧版 Flutter SDK 的 material.dart / cupertino.dart（会导致 MaterialLocalizations 等 InheritedWidget 类型分裂）',
+                )
+            elif name.startswith('package:flutter_localizations/'):
+                report(
+                    match.start(),
+                    '禁止直接导入 package:flutter_localizations/；本地化委托统一使用 app/lib/l10n/l10n.dart 导出的 kAppLocalizationsDelegates（基于 material_ui）',
+                )
+        if 'localizationsDelegates' in raw:
+            masked_l10n = mask(raw)
+            for match in re.finditer(r'\bAppLocalizations\s*\.\s*localizationsDelegates\b', masked_l10n):
+                report(
+                    match.start(),
+                    '禁止直接使用 AppLocalizations.localizationsDelegates（其内部绑定旧版 flutter_localizations，在非英文 locale 下会导致 material_ui TextField 红屏）；请改用 kAppLocalizationsDelegates（测试中使用 kTestLocalizationsDelegates）',
+                )
+
     if relative.startswith('app/lib/pages/') and relative.endswith('.dart'):
         is_top_page = relative == 'app/lib/pages/' + Path(relative).name
         page_name = Path(relative).name

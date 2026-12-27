@@ -81,9 +81,38 @@ class GenTokensImportTest(unittest.TestCase):
 
 
 class CheckArchTest(unittest.TestCase):
-    def test_page_forbidden_imports_and_channels(self):
+    def test_material_ui_localization_and_legacy_material_imports_rejected(self):
         raw = (
             "import 'package:flutter/material.dart';\n"
+            "import 'package:flutter/cupertino.dart';\n"
+            "import 'package:flutter_localizations/flutter_localizations.dart';\n"
+            "final d = AppLocalizations.localizationsDelegates;\n"
+        )
+        problems = check_arch.check_source('app/lib/main.dart', raw)
+        self.assertEqual(len(problems), 4, problems)
+        self.assertIn('material.dart', problems[0])
+        self.assertIn('cupertino.dart', problems[1])
+        self.assertIn('flutter_localizations', problems[2])
+        self.assertIn('kAppLocalizationsDelegates', problems[3])
+
+        # Generated gen-l10n output is exempt because Flutter SDK emits flutter_localizations there.
+        self.assertEqual(
+            check_arch.check_source('app/lib/l10n/generated/app_localizations.dart', raw),
+            [],
+        )
+        # Comments mentioning AppLocalizations.localizationsDelegates do not trigger.
+        self.assertEqual(
+            check_arch.check_source(
+                'app/lib/l10n/l10n.dart',
+                "// Do not pass AppLocalizations.localizationsDelegates\n"
+                "import 'package:material_ui/material_ui.dart';\n",
+            ),
+            [],
+        )
+
+    def test_page_forbidden_imports_and_channels(self):
+        raw = (
+            "import 'package:material_ui/material_ui.dart';\n"
             "import 'dart:io';\n"
             "import 'dart:ffi';\n"
             "import 'package:http/http.dart' as http;\n"

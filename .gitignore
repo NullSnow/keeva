@@ -13,6 +13,7 @@ __pycache__/
 !.env.example
 /test-vaults/
 /extensions/dist/
+/app/lib/l10n/generated/
 *.kdbx
 *.keyx
 *.key
