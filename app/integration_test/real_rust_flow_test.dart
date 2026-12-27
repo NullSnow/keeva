@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keeva/host/effect_host.dart';
+import 'package:keeva/l10n/l10n.dart';
 import 'package:keeva/main.dart' show KeevaApp;
 import 'package:keeva/pages/app_settings.dart';
 import 'package:keeva/platform/platform_channel.dart';
@@ -118,6 +119,9 @@ void main() {
     // 6. Open real main-window Settings route and update + verify reversible preferences.
     await t.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: resolveAppLocale(initialSettings.appLanguage),
         theme: keevaTheme(brightness: Brightness.light),
         home: AppSettingsPage(host: host, platform: platform),
       ),

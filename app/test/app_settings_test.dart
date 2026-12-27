@@ -35,11 +35,13 @@ import 'package:keeva/ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/ui_push_fixture.dart';
+import 'support/l10n_test_helper.dart';
 
 class _FakeApi implements RustLibApi {
   final uiHub = FakeUiPushHub();
   ColorStyleView style = ColorStyleView.ocean;
   AppearanceModeView mode = AppearanceModeView.system;
+  AppLanguageView language = AppLanguageView.system;
   SurfaceMaterialView material = SurfaceMaterialView.liquid;
   IconPackView pack = IconPackView.mingcute;
   bool screenLock = true, writeSucceeds = true;
@@ -163,6 +165,7 @@ class _FakeApi implements RustLibApi {
         unlockLanding: UnlockLandingView.all,
         colorStyle: style,
         appearanceMode: mode,
+        appLanguage: language,
         surfaceMaterial: material,
         iconPack: pack,
         idleTimeout: idle,
@@ -215,6 +218,14 @@ class _FakeApi implements RustLibApi {
     required AppearanceModeView mode,
   }) async {
     if (writeSucceeds) this.mode = mode;
+    return writeSucceeds;
+  }
+
+  @override
+  Future<bool> crateApiVaultSetAppLanguage({
+    required AppLanguageView language,
+  }) async {
+    if (writeSucceeds) this.language = language;
     return writeSucceeds;
   }
 
@@ -540,6 +551,9 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         navigatorKey: navigator,
         theme: keevaTheme(brightness: Brightness.light)
             .copyWith(platform: platform),

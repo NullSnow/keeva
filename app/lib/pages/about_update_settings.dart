@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../host/effect_host.dart';
+import '../l10n/l10n.dart';
 import '../src/rust/api/update.dart';
 import '../theme/theme.dart';
 import '../ui/glyphs.dart' show Glyph, GlyphIcon;
@@ -30,37 +31,50 @@ double? updateDownloadProgress(UpdateStateView state) {
   return (downloaded / total).clamp(0.0, 1.0);
 }
 
-String updateInstallLabel(TargetPlatform platform) =>
-    platform == TargetPlatform.android ? '安装更新' : '安装并重启';
+String updateInstallLabel(TargetPlatform platform, {AppLocalizations? l10n}) {
+  final l = l10n ?? lookupAppLocalizations(const Locale('zh'));
+  return platform == TargetPlatform.android
+      ? l.updateInstall
+      : l.updateInstallAndRestart;
+}
 
-String updateErrorTitle(UpdateStateView state) => switch (state.error) {
-  UpdateErrorView.installFailed || UpdateErrorView.unsupported => '安装失败',
-  UpdateErrorView.network ||
-  UpdateErrorView.timeout when state.available != null => '下载失败',
-  UpdateErrorView.downloadTooLarge ||
-  UpdateErrorView.checksumMismatch ||
-  UpdateErrorView.cancelled ||
-  UpdateErrorView.io => '下载失败',
-  UpdateErrorView.signatureInvalid when state.available != null => '校验失败',
-  _ => '检查失败',
-};
+String updateErrorTitle(UpdateStateView state, {AppLocalizations? l10n}) {
+  final l = l10n ?? lookupAppLocalizations(const Locale('zh'));
+  return switch (state.error) {
+    UpdateErrorView.installFailed ||
+    UpdateErrorView.unsupported => l.updateInstallFailedTitle,
+    UpdateErrorView.network || UpdateErrorView.timeout
+        when state.available != null =>
+      l.updateDownloadFailedTitle,
+    UpdateErrorView.downloadTooLarge ||
+    UpdateErrorView.checksumMismatch ||
+    UpdateErrorView.cancelled ||
+    UpdateErrorView.io => l.updateDownloadFailedTitle,
+    UpdateErrorView.signatureInvalid when state.available != null =>
+      l.updateVerifyFailedTitle,
+    _ => l.updateCheckFailedTitle,
+  };
+}
 
-String updateErrorText(UpdateErrorView? error) => switch (error) {
-  UpdateErrorView.network => '网络连接失败',
-  UpdateErrorView.timeout => '连接超时',
-  UpdateErrorView.signatureInvalid => '签名校验失败',
-  UpdateErrorView.keyNotConfigured => '未配置更新公钥',
-  UpdateErrorView.manifestInvalid => '更新清单无效',
-  UpdateErrorView.artifactMissing => '暂无当前系统安装包',
-  UpdateErrorView.downloadTooLarge => '安装包超出大小限制',
-  UpdateErrorView.checksumMismatch => '文件校验失败',
-  UpdateErrorView.cancelled => '已取消下载',
-  UpdateErrorView.hostNotAllowed => '更新地址不受信任',
-  UpdateErrorView.installFailed => '启动安装失败',
-  UpdateErrorView.unsupported => '当前平台不支持自动更新',
-  UpdateErrorView.io => '读写更新文件失败',
-  null => '检查更新失败',
-};
+String updateErrorText(UpdateErrorView? error, {AppLocalizations? l10n}) {
+  final l = l10n ?? lookupAppLocalizations(const Locale('zh'));
+  return switch (error) {
+    UpdateErrorView.network => l.updateErrorNetwork,
+    UpdateErrorView.timeout => l.updateErrorTimeout,
+    UpdateErrorView.signatureInvalid => l.updateErrorSignatureInvalid,
+    UpdateErrorView.keyNotConfigured => l.updateErrorKeyNotConfigured,
+    UpdateErrorView.manifestInvalid => l.updateErrorManifestInvalid,
+    UpdateErrorView.artifactMissing => l.updateErrorArtifactMissing,
+    UpdateErrorView.downloadTooLarge => l.updateErrorDownloadTooLarge,
+    UpdateErrorView.checksumMismatch => l.updateErrorChecksumMismatch,
+    UpdateErrorView.cancelled => l.updateErrorCancelled,
+    UpdateErrorView.hostNotAllowed => l.updateErrorHostNotAllowed,
+    UpdateErrorView.installFailed => l.updateErrorInstallFailed,
+    UpdateErrorView.unsupported => l.updateErrorUnsupported,
+    UpdateErrorView.io => l.updateErrorIo,
+    null => l.updateErrorCheckFailed,
+  };
+}
 
 UpdateStateView? readUpdateStateSafely() {
   try {
@@ -203,6 +217,10 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
     }
   }
 
+  AppLocalizations get _l10n =>
+      AppLocalizations.of(context) ??
+      lookupAppLocalizations(const Locale('en'));
+
   void _showError(String message) {
     if (!mounted) return;
     KStatusToast.show(context, message, tone: KToastTone.error);
@@ -218,7 +236,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
     } on Object {
       if (!mounted) return;
       _syncState();
-      _showError('更新操作失败');
+      _showError(_l10n.updateActionFailed);
     } finally {
       if (mounted) {
         setState(() => _actionBusy = false);
@@ -236,7 +254,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
     } on Object {
       if (!mounted) return;
       _syncState();
-      _showError('取消下载失败');
+      _showError(_l10n.updateCancelDownloadFailed);
     } finally {
       if (mounted) {
         setState(() => _cancelling = false);
@@ -281,14 +299,14 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
       if (!mounted) return;
       if (!persisted) {
         setState(() => _autoCheck = previous);
-        _showError('无法保存设置');
+        _showError(_l10n.updateSaveSettingFailed);
       } else {
         widget.onAutoCheckChanged?.call(enabled);
       }
     } on Object {
       if (!mounted) return;
       setState(() => _autoCheck = previous);
-      _showError('无法保存设置');
+      _showError(_l10n.updateSaveSettingFailed);
     } finally {
       if (mounted) {
         setState(() => _togglingAutoCheck = false);
@@ -315,7 +333,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
       UpdatePhaseView.idle ||
       UpdatePhaseView.upToDate ||
       UpdatePhaseView.checking => KButton(
-        '检查更新',
+        _l10n.updateCheckButton,
         key: const Key('update-check-button'),
         kind: KButtonKind.neutral,
         layout: KButtonLayout.compact,
@@ -331,7 +349,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
     final autoCheckRow = KSwitchRow(
       key: const Key('settings-auto-check-updates'),
       fill: Colors.transparent,
-      title: '自动检查更新',
+      title: _l10n.updateAutoCheckTitle,
       value: _autoCheck,
       onChanged: _togglingAutoCheck ? null : _toggleAutoCheck,
     );
@@ -339,7 +357,10 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
     if (compact) {
       final versionText = state.currentVersion == '—'
           ? '—'
-          : '版本 ${state.currentVersion} · Build ${state.currentBuild}';
+          : _l10n.updateVersionBuild(
+              state.currentVersion,
+              state.currentBuild.toString(),
+            );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -368,8 +389,8 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
                   ),
                 ),
                 if (state.phase == UpdatePhaseView.upToDate)
-                  const KStatusChip(
-                    label: '已是最新',
+                  KStatusChip(
+                    label: _l10n.updateUpToDateShort,
                     tone: KStatusTone.success,
                     pill: true,
                   ),
@@ -383,7 +404,10 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
           ] else
             SettingsRows(
               children: [
-                SettingsActionRow(title: '检查更新', actions: [?trailingAction]),
+                SettingsActionRow(
+                  title: _l10n.updateCheckButton,
+                  actions: [?trailingAction],
+                ),
                 autoCheckRow,
               ],
             ),
@@ -426,8 +450,8 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
                               style: ui.style(KTypeTokens.workspaceHeading),
                             ),
                             if (state.phase == UpdatePhaseView.upToDate)
-                              const KStatusChip(
-                                label: '已是最新',
+                              KStatusChip(
+                                label: _l10n.updateUpToDateShort,
                                 tone: KStatusTone.success,
                                 pill: true,
                               ),
@@ -448,7 +472,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
                             runSpacing: KSpace.xs,
                             children: [
                               Text(
-                                '版本 ${state.currentVersion}',
+                                _l10n.updateVersionLabel(state.currentVersion),
                                 style: ui.style(
                                   ui.type.caption,
                                   color: ui.colors.onSurfaceVariant,
@@ -489,10 +513,10 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
         semanticKey: const Key('update-error-notice'),
         glyph: Glyph.error,
         iconColor: ui.colors.error,
-        title: updateErrorTitle(state),
-        body: updateErrorText(state.error),
+        title: updateErrorTitle(state, l10n: _l10n),
+        body: updateErrorText(state.error, l10n: _l10n),
         action: KButton(
-          '重试',
+          _l10n.commonRetry,
           key: const Key('update-retry-button'),
           kind: KButtonKind.neutral,
           layout: KButtonLayout.compact,
@@ -512,11 +536,11 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
         semanticKey: const Key('update-fallback-notice'),
         glyph: Glyph.info,
         iconColor: ui.colors.primary,
-        title: '已打开下载页',
-        body: state.fallbackHint ?? '请在浏览器中完成下载',
+        title: _l10n.updateFallbackOpenedTitle,
+        body: state.fallbackHint ?? _l10n.updateFallbackOpenedBody,
         liveRegion: false,
         action: KButton(
-          '重新检查',
+          _l10n.updateRecheckButton,
           key: const Key('update-check-button'),
           kind: KButtonKind.neutral,
           layout: KButtonLayout.compact,
@@ -531,10 +555,10 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
         semanticKey: const Key('update-permission-notice'),
         glyph: Glyph.error,
         iconColor: ui.colors.orange,
-        title: '需要安装权限',
-        body: '请在系统设置中允许安装未知来源应用',
+        title: _l10n.updatePermissionTitle,
+        body: _l10n.updatePermissionBody,
         action: KButton(
-          '重试',
+          _l10n.commonRetry,
           key: const Key('update-install-button'),
           kind: KButtonKind.neutral,
           layout: KButtonLayout.compact,
@@ -607,13 +631,16 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
     final sizeText = release != null
         ? formatUpdateBytes(release.fileSize)
         : null;
-    final installLabel = updateInstallLabel(Theme.of(context).platform);
+    final installLabel = updateInstallLabel(
+      Theme.of(context).platform,
+      l10n: _l10n,
+    );
     final footerMinHeight = ui.touch
         ? ui.metrics.target
         : KControlShared.tonalFace;
     final availableActions = [
       KButton(
-        '跳过',
+        _l10n.commonSkip,
         key: const Key('update-skip-version-button'),
         kind: KButtonKind.quiet,
         layout: KButtonLayout.compact,
@@ -623,7 +650,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
             : () => unawaited(_runAction(updateSkipVersion)),
       ),
       KButton(
-        '立即更新',
+        _l10n.updateNowButton,
         key: const Key('update-download-button'),
         kind: KButtonKind.primary,
         layout: KButtonLayout.compact,
@@ -645,7 +672,9 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
       return SettingsRows(
         children: [
           SettingsActionRow(
-            title: release != null ? '新版本 v${release.version}' : '有可用更新',
+            title: release != null
+                ? _l10n.updateNewVersion(release.version)
+                : _l10n.updateAvailableFallback,
             actions: [
               if (sizeText != null)
                 KStatusChip(label: sizeText, tone: KStatusTone.neutral),
@@ -659,7 +688,9 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
       return SettingsRows(
         children: [
           SettingsActionRow(
-            title: release != null ? 'v${release.version} 已就绪' : '更新已就绪',
+            title: release != null
+                ? _l10n.updateReadyVersion(release.version)
+                : _l10n.updateReadyFallback,
             actions: [
               if (sizeText != null)
                 KStatusChip(label: sizeText, tone: KStatusTone.neutral),
@@ -678,14 +709,23 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
         : formatUpdateBytes(state.downloadedBytes);
     final headerTitle = switch (state.phase) {
       UpdatePhaseView.available =>
-        release != null ? '新版本 v${release.version}' : '有可用更新',
+        release != null
+            ? _l10n.updateNewVersion(release.version)
+            : _l10n.updateAvailableFallback,
       UpdatePhaseView.downloading =>
-        release != null ? '正在下载 v${release.version}' : '正在下载…',
-      UpdatePhaseView.verifying => '正在校验…',
+        release != null
+            ? _l10n.updateDownloadingVersion(release.version)
+            : _l10n.updateDownloadingFallback,
+      UpdatePhaseView.verifying => _l10n.updateVerifying,
       UpdatePhaseView.readyToInstall =>
-        release != null ? 'v${release.version} 已就绪' : '更新已就绪',
-      UpdatePhaseView.installing => '正在安装…',
-      _ => release != null ? '新版本 v${release.version}' : '有可用更新',
+        release != null
+            ? _l10n.updateReadyVersion(release.version)
+            : _l10n.updateReadyFallback,
+      UpdatePhaseView.installing => _l10n.updateInstalling,
+      _ =>
+        release != null
+            ? _l10n.updateNewVersion(release.version)
+            : _l10n.updateAvailableFallback,
     };
     final headerBadge = switch (state.phase) {
       UpdatePhaseView.downloading => null,
@@ -716,7 +756,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
                 KProgressBar(
                   key: const Key('update-progress-bar'),
                   value: progress,
-                  semanticLabel: '下载进度',
+                  semanticLabel: _l10n.updateDownloadProgressLabel,
                   semanticValue: percentText,
                 ),
                 Row(
@@ -746,8 +786,9 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
               ],
             ),
           ),
+
           KButton(
-            '取消',
+            _l10n.commonCancel,
             key: const Key('update-cancel-button'),
             kind: KButtonKind.neutral,
             layout: KButtonLayout.compact,
@@ -756,20 +797,20 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
           ),
         ],
       ),
-      UpdatePhaseView.verifying => const Center(
+      UpdatePhaseView.verifying => Center(
         child: KProgressBar(
-          key: Key('update-progress-bar'),
-          semanticLabel: '正在校验',
+          key: const Key('update-progress-bar'),
+          semanticLabel: _l10n.updateVerifyingLabel,
         ),
       ),
       UpdatePhaseView.readyToInstall => Align(
         alignment: AlignmentDirectional.centerEnd,
         child: installButton,
       ),
-      UpdatePhaseView.installing => const Center(
+      UpdatePhaseView.installing => Center(
         child: KProgressBar(
-          key: Key('update-progress-bar'),
-          semanticLabel: '正在安装',
+          key: const Key('update-progress-bar'),
+          semanticLabel: _l10n.updateInstallingLabel,
         ),
       ),
       _ => const SizedBox.shrink(),

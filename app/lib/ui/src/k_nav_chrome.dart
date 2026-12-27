@@ -76,10 +76,13 @@ class KNavTile extends StatelessWidget {
                   ),
           ]
         : null;
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final effectiveLabel = semanticsLabel ?? label;
     final a11yLabel = count == null
         ? effectiveLabel
-        : '$effectiveLabel，$count 个条目';
+        : l10n.uiNavItemCountA11y(effectiveLabel, count!);
     return Semantics(
       selected: selected,
       child: _KPressable(
@@ -216,12 +219,27 @@ class KNavUtilityTray extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(KSpace.xs),
         child: axis == Axis.horizontal
-            ? Row(
-                spacing: KSpace.xs,
-                children: [
-                  for (final item in items)
-                    Expanded(child: _buildHorizontalItem(ui, item)),
-                ],
+            ? LayoutBuilder(
+                builder: (context, constraints) {
+                  final showLabels = _canShowHorizontalLabels(
+                    context,
+                    ui,
+                    constraints.maxWidth,
+                  );
+                  return Row(
+                    spacing: KSpace.xs,
+                    children: [
+                      for (final item in items)
+                        Expanded(
+                          child: _buildHorizontalItem(
+                            ui,
+                            item,
+                            showLabel: showLabels,
+                          ),
+                        ),
+                    ],
+                  );
+                },
               )
             : Column(
                 mainAxisSize: MainAxisSize.min,
@@ -240,7 +258,35 @@ class KNavUtilityTray extends StatelessWidget {
     return tray;
   }
 
-  Widget _buildHorizontalItem(KUi ui, KNavUtilityTrayItem item) {
+  bool _canShowHorizontalLabels(BuildContext context, KUi ui, double maxWidth) {
+    if (items.isEmpty || !maxWidth.isFinite) return true;
+    final slotWidth =
+        (maxWidth - KSpace.xs * (items.length - 1)) / items.length;
+    final textStyle = ui
+        .style(ui.type.caption, color: ui.colors.onSurface)
+        .copyWith(fontWeight: KTypeTokens.medium);
+    final textDirection = Directionality.of(context);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final reserved = KSpace.xs * 2 + KIconSize.md + KSpace.xs;
+    for (final item in items) {
+      final painter = TextPainter(
+        text: TextSpan(text: item.label, style: textStyle),
+        maxLines: 1,
+        textDirection: textDirection,
+        textScaler: textScaler,
+      )..layout();
+      final needed = reserved + painter.width;
+      painter.dispose();
+      if (needed > slotWidth) return false;
+    }
+    return true;
+  }
+
+  Widget _buildHorizontalItem(
+    KUi ui,
+    KNavUtilityTrayItem item, {
+    required bool showLabel,
+  }) {
     final c = ui.colors;
     final minHeight = ui.touch ? ui.actionExtent : KControlShared.navTrayHeight;
     return KTooltip(
@@ -262,27 +308,31 @@ class KNavUtilityTray extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: minHeight),
             child: ExcludeSemantics(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: KSpace.xs),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: KSpace.xs,
-                  children: [
-                    item.icon,
-                    Flexible(
-                      child: Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ui
-                            .style(ui.type.caption, color: c.onSurface)
-                            .copyWith(fontWeight: KTypeTokens.medium),
+              child: showLabel
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: KSpace.xs,
                       ),
-                    ),
-                  ],
-                ),
-              ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: KSpace.xs,
+                        children: [
+                          item.icon,
+                          Flexible(
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ui
+                                  .style(ui.type.caption, color: c.onSurface)
+                                  .copyWith(fontWeight: KTypeTokens.medium),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Center(child: item.icon),
             ),
           ),
         ),

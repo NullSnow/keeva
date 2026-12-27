@@ -12,6 +12,7 @@ import 'package:keeva/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/credentials_fixture.dart';
+import '../test/support/l10n_test_helper.dart';
 import '../test/support/workspace_harness.dart';
 import 'shot_fonts.dart';
 
@@ -38,6 +39,7 @@ Future<GlobalKey> mountSettingsShot(
   IconPackView pack = IconPackView.mingcute,
   AccessPhase phase = AccessPhase.unlocked,
   bool biometricAvailable = true,
+  Locale locale = kTestLocaleZh,
 }) async {
   const platformChannel = MethodChannel('keeva/ui');
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -67,6 +69,7 @@ Future<GlobalKey> mountSettingsShot(
       tester,
       api,
       size: size,
+      locale: locale,
       inputPlatform: TargetPlatform.android,
       textScale: textScale,
       theme: keevaTheme(
@@ -143,6 +146,9 @@ Future<GlobalKey> mountSettingsShot(
           textScaler: TextScaler.linear(textScale),
         ),
         child: MaterialApp(
+          localizationsDelegates: kTestLocalizationsDelegates,
+          supportedLocales: kTestSupportedLocales,
+          locale: locale,
           debugShowCheckedModeBanner: false,
           theme: theme,
           home: AppSettingsPage(host: host, platform: platform),

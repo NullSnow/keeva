@@ -10,6 +10,7 @@ import 'package:keeva/theme/theme.dart';
 import 'package:keeva/ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/l10n_test_helper.dart';
 import 'support/library_settings_harness.dart';
 import 'support/transfer_fixture.dart';
 import 'support/workspace_fixture.dart';
@@ -81,6 +82,9 @@ Future<int> _mountStandaloneTransfer(
   addTearDown(host.dispose);
   await tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: kTestLocalizationsDelegates,
+      supportedLocales: kTestSupportedLocales,
+      locale: kTestLocaleZh,
       theme: keevaTheme(brightness: Brightness.light, highContrast: false),
       home: Scaffold(
         body: KFocusVisibility(

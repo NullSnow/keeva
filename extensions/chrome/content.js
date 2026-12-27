@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const t = (key, subs) => globalThis.KeevaI18n?.t(key, subs) ?? (globalThis.chrome?.i18n?.getMessage?.(key, subs) || key);
   const { initialField, samePlan, fallbackPlanFromRole } = KeevaForms;
   const {
     isHtmlDocument,
@@ -113,7 +114,7 @@
     trigger.type = 'button';
     trigger.className = 'kl-trigger';
     trigger.hidden = true;
-    trigger.setAttribute('aria-label', '选择 Keeva 账号');
+    trigger.setAttribute('aria-label', t('trigger_select_account'));
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-expanded', 'false');
     trigger.style.cssText =
@@ -141,8 +142,8 @@
     qrMark.alt = '';
     qrMark.width = qrMark.height = 18;
     qrLabel = document.createElement('span');
-    qrLabel.textContent = '保存到 Keeva';
-    qrBadge.setAttribute('aria-label', '保存到 Keeva');
+    qrLabel.textContent = t('qr_save_to_keeva');
+    qrBadge.setAttribute('aria-label', t('qr_save_to_keeva'));
     qrBadge.setAttribute('aria-busy', 'false');
     qrBadge.append(qrMark, qrLabel);
 
@@ -150,7 +151,7 @@
     credBanner.className = 'kl-cred-banner';
     credBanner.hidden = true;
     credBanner.setAttribute('role', 'dialog');
-    credBanner.setAttribute('aria-label', 'Keeva 密码保存提示');
+    credBanner.setAttribute('aria-label', t('web_cred_banner_label'));
     const credHeader = document.createElement('header');
     credHeader.className = 'kl-header';
     const credBrand = document.createElement('img');
@@ -169,7 +170,7 @@
     credClose = document.createElement('button');
     credClose.type = 'button';
     credClose.className = 'kl-close';
-    credClose.setAttribute('aria-label', '关闭');
+    credClose.setAttribute('aria-label', t('close'));
     if (globalThis.KeevaUIViews?.createIcon) {
       credClose.append(globalThis.KeevaUIViews.createIcon(document, 'close'));
     } else {
@@ -382,7 +383,7 @@
   function resetQrState() {
     qrState = 'idle';
     qrContextKey = null;
-    setQrBadgeLabel('保存到 Keeva');
+    setQrBadgeLabel(t('qr_save_to_keeva'));
     placeQrBadge();
   }
 
@@ -391,15 +392,15 @@
     if (status === 'webTotpUploading') {
       ensureUi();
       qrState = 'uploading';
-      setQrBadgeLabel('正在保存…', { disabled: true, busy: true });
+      setQrBadgeLabel(t('qr_saving'), { disabled: true, busy: true });
     } else if (status === 'webTotpLocked') {
       ensureUi();
       qrState = 'locked';
-      setQrBadgeLabel('打开 Keeva 解锁');
+      setQrBadgeLabel(t('qr_unlock_keeva'));
     } else if (status === 'webTotpPending') {
       ensureUi();
       qrState = 'pending';
-      setQrBadgeLabel('请在 Keeva 确认', { disabled: true });
+      setQrBadgeLabel(t('qr_confirm_in_keeva'), { disabled: true });
     } else if (status === 'webTotpSaved') {
       if (qrTarget && qrTargetSig) savedQrSigs.set(qrTarget, qrTargetSig);
       qrTarget = null;
@@ -833,12 +834,12 @@
       const contextKey = `inline-${[...keyBytes].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
       qrContextKey = contextKey;
       qrState = 'uploading';
-      setQrBadgeLabel('正在保存…', { disabled: true, busy: true });
+      setQrBadgeLabel(t('qr_saving'), { disabled: true, busy: true });
       const imageDataUrl = await qrDom.rasterizeToPng(target);
       if (disposed || qrContextKey !== contextKey || qrState !== 'uploading') return;
       if (!imageDataUrl) {
         resetQrState();
-        showToast({ title: '无法读取此二维码图片', text: '请使用工具栏图标或快捷键识别', tone: 'warning' });
+        showToast({ title: t('web_totp_err_unreadable_image_text'), text: t('qr_read_failed_hint'), tone: 'warning' });
         return;
       }
       const view = await send({ action: 'webTotpElement', op: 'begin', contextKey, imageDataUrl });
@@ -847,7 +848,7 @@
     } else if (qrState === 'locked' && qrContextKey) {
       const contextKey = qrContextKey;
       qrState = 'uploading';
-      setQrBadgeLabel('正在保存…', { disabled: true, busy: true });
+      setQrBadgeLabel(t('qr_saving'), { disabled: true, busy: true });
       const view = await send({ action: 'webTotpElement', op: 'unlock', contextKey });
       if (disposed || qrContextKey !== contextKey) return;
       applyQrStatus(view);
@@ -932,12 +933,12 @@
       const updated = view.mode === 'updated';
       credHeading.textContent = 'Keeva';
       const detail = updated
-        ? '旧密码已保留在历史记录中'
+        ? t('web_cred_history_kept')
         : [view.title, view.username].filter(Boolean).join(' · ');
       credBody.append(
         renderCredStrip({
           icon: 'check',
-          title: updated ? '已更新密码' : '已保存到 Keeva',
+          title: updated ? t('web_cred_updated_title') : t('web_cred_saved_title'),
           subtitle: detail,
         }),
       );
@@ -954,7 +955,7 @@
         renderCredStrip({
           icon: 'error',
           tone: 'error',
-          title: resolved?.title || '无法保存密码',
+          title: resolved?.title || t('web_cred_err_save_failed_title'),
           subtitle: resolved?.text || '',
         }),
       );
@@ -965,20 +966,20 @@
     }
 
     if (credBusy || status === 'saving') {
-      credHeading.textContent = credMode === 'update' ? '正在更新密码' : '正在保存登录信息';
-      credBody.append(renderCredLoading(status === 'locked' ? '等待 Keeva 解锁…' : '正在保存到 Keeva…'));
+      credHeading.textContent = credMode === 'update' ? t('web_cred_updating_heading') : t('web_cred_saving_heading');
+      credBody.append(renderCredLoading(status === 'locked' ? t('waiting_unlock') : t('web_cred_saving_status')));
       credBanner.hidden = false;
       return;
     }
 
     if (status === 'locked' || view.vaultLocked) {
-      credHeading.textContent = 'Keeva 已锁定';
+      credHeading.textContent = t('web_cred_locked_heading');
       credBody.append(
         renderCredStrip({
           icon: 'lock',
           tone: 'warning',
-          title: '密码库已锁定',
-          subtitle: '解锁 Keeva 后自动完成保存',
+          title: t('status_locked_title'),
+          subtitle: t('web_cred_locked_subtitle'),
         }),
       );
       const actions = document.createElement('div');
@@ -986,12 +987,12 @@
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
       cancelBtn.className = 'kl-action';
-      cancelBtn.textContent = '忽略';
+      cancelBtn.textContent = t('web_cred_ignore');
       cancelBtn.addEventListener('click', onCredCloseClick);
       const unlockBtn = document.createElement('button');
       unlockBtn.type = 'button';
       unlockBtn.className = 'kl-primary';
-      unlockBtn.textContent = '解锁并保存';
+      unlockBtn.textContent = t('web_cred_unlock_and_save');
       unlockBtn.addEventListener('click', onCredPrimaryClick);
       actions.append(cancelBtn, unlockBtn);
       credBody.append(actions);
@@ -1001,13 +1002,13 @@
 
     if (status === 'pending') {
       credHeading.textContent = 'Keeva';
-      credBody.append(renderCredLoading('正在等待确认…'));
+      credBody.append(renderCredLoading(t('web_cred_waiting_confirm')));
       const actions = document.createElement('div');
       actions.className = 'kl-actions';
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
       cancelBtn.className = 'kl-action';
-      cancelBtn.textContent = '取消';
+      cancelBtn.textContent = t('cancel');
       cancelBtn.addEventListener('click', onCredCloseClick);
       actions.append(cancelBtn);
       credBody.append(actions);
@@ -1018,7 +1019,7 @@
     // status === 'offer'
     const entries = Array.isArray(view.entries) ? view.entries : [];
     const isUpdate = credMode === 'update' && entries.length > 0;
-    credHeading.textContent = isUpdate ? '更新密码' : '保存登录信息';
+    credHeading.textContent = isUpdate ? t('web_cred_update_heading') : t('web_cred_save_heading');
 
     const card = document.createElement('div');
     card.className = 'kl-cred-card';
@@ -1036,13 +1037,13 @@
         avatar.textContent = Array.from((selected.title || 'K').trim())[0] || 'K';
         const summary = document.createElement('div');
         summary.className = 'kl-summary';
-        const t = document.createElement('strong');
-        t.className = 'kl-title';
-        t.textContent = selected.title || '（无标题）';
+        const tEl = document.createElement('strong');
+        tEl.className = 'kl-title';
+        tEl.textContent = selected.title || t('untitled');
         const u = document.createElement('small');
         u.className = 'kl-username';
         u.textContent = selected.username || credUserValue || '';
-        summary.append(t, u);
+        summary.append(tEl, u);
         row.append(avatar, summary);
         card.append(row);
       } else {
@@ -1050,7 +1051,7 @@
         field.className = 'kl-cred-field';
         const label = document.createElement('span');
         label.className = 'kl-cred-label';
-        label.textContent = '更新条目';
+        label.textContent = t('web_cred_update_entry_label');
         const select = document.createElement('select');
         select.className = 'kl-cred-select';
         for (const item of entries) {
@@ -1070,7 +1071,7 @@
       hint.className = 'kl-cred-hint';
       hint.append(makeCredIcon('clock'));
       const hintText = document.createElement('span');
-      hintText.textContent = '旧密码将自动保留在历史记录中';
+      hintText.textContent = t('web_cred_history_auto_hint');
       hint.append(hintText);
       card.append(hint);
     } else {
@@ -1081,7 +1082,7 @@
       titleField.className = 'kl-cred-field';
       const titleLabel = document.createElement('span');
       titleLabel.className = 'kl-cred-label';
-      titleLabel.textContent = '标题';
+      titleLabel.textContent = t('web_cred_title_label');
       const titleInput = document.createElement('input');
       titleInput.type = 'text';
       titleInput.className = 'kl-cred-input';
@@ -1098,12 +1099,12 @@
       userField.className = 'kl-cred-field';
       const userLabel = document.createElement('span');
       userLabel.className = 'kl-cred-label';
-      userLabel.textContent = '用户名';
+      userLabel.textContent = t('field_username');
       const userInput = document.createElement('input');
       userInput.type = 'text';
       userInput.className = 'kl-cred-input';
       userInput.value = credUserValue;
-      userInput.placeholder = '（可选）';
+      userInput.placeholder = t('web_cred_optional_placeholder');
       userInput.autocomplete = 'off';
       userInput.spellcheck = false;
       userInput.addEventListener('input', () => {
@@ -1119,13 +1120,13 @@
     meta.className = 'kl-cred-meta';
     const pwLen = Number.isInteger(view.passwordLength) && view.passwordLength > 0 ? view.passwordLength : 0;
     const pwInfo = document.createElement('span');
-    pwInfo.textContent = pwLen ? `密码 ••••••••（${pwLen} 位）` : '密码已捕获';
+    pwInfo.textContent = pwLen ? t('web_cred_password_len', String(pwLen)) : t('web_cred_password_captured');
     meta.append(pwInfo);
     if (entries.length > 0) {
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
       toggleBtn.className = 'kl-cred-link';
-      toggleBtn.textContent = isUpdate ? '存为新条目' : '更新已有条目';
+      toggleBtn.textContent = isUpdate ? t('web_cred_save_as_new') : t('web_cred_update_existing');
       toggleBtn.addEventListener('click', (event) => {
         if (!event.isTrusted || credBusy) return;
         credMode = isUpdate ? 'save' : 'update';
@@ -1141,12 +1142,12 @@
     const ignoreBtn = document.createElement('button');
     ignoreBtn.type = 'button';
     ignoreBtn.className = 'kl-action';
-    ignoreBtn.textContent = '忽略';
+    ignoreBtn.textContent = t('web_cred_ignore');
     ignoreBtn.addEventListener('click', onCredCloseClick);
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
     saveBtn.className = 'kl-primary';
-    saveBtn.textContent = isUpdate ? '更新密码' : '保存';
+    saveBtn.textContent = isUpdate ? t('web_cred_update_heading') : t('save');
     saveBtn.addEventListener('click', onCredPrimaryClick);
     actions.append(ignoreBtn, saveBtn);
     credBody.append(actions);

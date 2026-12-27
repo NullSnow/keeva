@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/workspace_transfer.dart';
 import '../theme/theme.dart';
 import '../ui/glyphs.dart';
@@ -31,7 +32,7 @@ KModalRoute<CsvExportDialogResult?> buildCsvExportModalRoute({
   context: context,
   dismissResult: null,
   barrierDismissible: false,
-  barrierLabel: '关闭导出明文 CSV',
+  barrierLabel: context.l10n.transferCloseCsvExport,
   sheetTransition: MediaQuery.sizeOf(context).width < KBreakpoint.medium,
   builder: (_) => WorkspaceCsvExportDialog(
     session: session,
@@ -89,10 +90,11 @@ class _WorkspaceCsvExportDialogState extends State<WorkspaceCsvExportDialog> {
   }
 
   Future<void> _submitCsvExport() async {
+    final l10n = context.l10n;
     if (_exporting || _closed) return;
     final password = _passwordController.text;
     if (password.isEmpty) {
-      setState(() => _passwordError = '主密码不正确');
+      setState(() => _passwordError = l10n.transferErrorWrongPassword);
       _passwordFocus.requestFocus();
       return;
     }
@@ -118,23 +120,23 @@ class _WorkspaceCsvExportDialogState extends State<WorkspaceCsvExportDialog> {
           if (error case TransferFailureView_Transfer(
             field0: TransferErrorView.wrongPassword,
           )) {
-            setState(() => _passwordError = '主密码不正确');
+            setState(() => _passwordError = l10n.transferErrorWrongPassword);
             _passwordFocus.requestFocus();
           } else {
-            _close(CsvExportFailed(transferFailureText(error)));
+            _close(CsvExportFailed(transferFailureText(error, l10n: l10n)));
           }
       }
     } on TransferApiErrorView catch (error) {
       if (!mounted || _closed) return;
       if (error == TransferApiErrorView.wrongPassword) {
-        setState(() => _passwordError = '主密码不正确');
+        setState(() => _passwordError = l10n.transferErrorWrongPassword);
         _passwordFocus.requestFocus();
       } else {
-        _close(CsvExportFailed(transferApiErrorText(error)));
+        _close(CsvExportFailed(transferApiErrorText(error, l10n: l10n)));
       }
     } on Object {
       if (!mounted || _closed) return;
-      _close(const CsvExportFailed('生成导出文件失败'));
+      _close(CsvExportFailed(l10n.transferErrorEncodeFailed));
     } finally {
       if (_exporting) {
         _exporting = false;
@@ -146,6 +148,7 @@ class _WorkspaceCsvExportDialogState extends State<WorkspaceCsvExportDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
     return PopScope(
       canPop: !_exporting,
@@ -160,28 +163,28 @@ class _WorkspaceCsvExportDialogState extends State<WorkspaceCsvExportDialog> {
         },
         child: KDialogShell(
           key: const Key('transfer-csv-dialog'),
-          title: '导出明文 CSV？',
+          title: l10n.transferExportCsvDialogTitle,
           compact: compact,
           showClose: !compact,
           maxWidth: KLayout.dialogMax,
           headerDivider: true,
           footerDivider: true,
           closeKey: const Key('transfer-csv-close'),
-          closeLabel: '取消',
+          closeLabel: l10n.commonCancel,
           onClose: _exporting ? null : () => _close(null),
           footer: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             spacing: KSpace.sm,
             children: [
               KButton(
-                '取消',
+                l10n.commonCancel,
                 key: const Key('transfer-csv-cancel'),
                 kind: KButtonKind.neutral,
                 capsule: true,
                 onPressed: _exporting ? null : () => _close(null),
               ),
               KButton(
-                '导出',
+                l10n.commonExport,
                 key: const Key('transfer-csv-submit'),
                 kind: KButtonKind.primary,
                 capsule: true,
@@ -202,7 +205,7 @@ class _WorkspaceCsvExportDialogState extends State<WorkspaceCsvExportDialog> {
               ),
               KField(
                 key: const Key('transfer-csv-password'),
-                label: '当前主密码',
+                label: l10n.commonCurrentMasterPassword,
                 controller: _passwordController,
                 focusNode: _passwordFocus,
                 obscure: !_revealPassword,
@@ -212,7 +215,9 @@ class _WorkspaceCsvExportDialogState extends State<WorkspaceCsvExportDialog> {
                 reserveValidationSpace: false,
                 error: _passwordError,
                 trailing: KIconAction(
-                  label: _revealPassword ? '隐藏密码' : '显示密码',
+                  label: _revealPassword
+                      ? l10n.transferHidePassword
+                      : l10n.transferShowPassword,
                   glyph: _revealPassword ? Glyph.eyeOff : Glyph.eye,
                   onPressed: _exporting
                       ? null

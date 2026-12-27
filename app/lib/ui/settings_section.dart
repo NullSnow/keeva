@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/theme.dart';
 import 'glyphs.dart' show Glyph, GlyphIcon;
 import 'src/k_action.dart' show KListAction, KSpinner;
@@ -226,7 +227,9 @@ class SettingsDisclosureRow extends StatelessWidget {
       if (subtitle case final text? when text.isNotEmpty) text,
       if (value case final text? when text.isNotEmpty) text,
     ];
-    final semanticLabel = labelParts.join('，');
+    final semanticLabel = labelParts.join(
+      AppLocalizations.of(context)?.listSeparator ?? ', ',
+    );
     final titleText = Text(
       title,
       style: ui.style(ui.settingsRowTitle, color: titleColor),

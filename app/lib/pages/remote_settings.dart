@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../host/effect_host.dart';
+import '../l10n/l10n.dart';
 import '../src/rust/api/remote.dart' show ConnectionKindView;
 import '../src/rust/api/ui.dart' show ClipboardCopyOutcomeView_Copied;
 import '../src/rust/api/vault.dart';
@@ -42,13 +43,16 @@ Future<bool> showDropboxAppKeyDialog(
   BuildContext context, {
   required EffectHost host,
 }) async {
+  final l10n =
+      AppLocalizations.of(context) ??
+      lookupAppLocalizations(const Locale('en'));
   final previousFocus = FocusManager.instance.primaryFocus;
   final saved = await Navigator.of(context).push(
     confirmationRoute<bool>(
       context,
       cancelled: false,
       barrierDismissible: true,
-      barrierLabel: '关闭 Dropbox App Key 设置',
+      barrierLabel: l10n.remoteDropboxCloseDialog,
       sheetTransition: MediaQuery.sizeOf(context).width < KBreakpoint.medium,
       builder: (close) => DropboxAppKeyDialog(host: host, onClose: close),
     ),
@@ -119,6 +123,10 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
     });
   }
 
+  AppLocalizations get _l10n =>
+      AppLocalizations.of(context) ??
+      lookupAppLocalizations(const Locale('en'));
+
   Future<void> _copyRedirect() async {
     if (_copying) return;
     setState(() => _copying = true);
@@ -127,13 +135,15 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
       if (!mounted) return;
       final copied = outcome is ClipboardCopyOutcomeView_Copied;
       setState(() {
-        _feedback = copied ? '已复制回调地址' : '复制回调地址失败，请手动选中复制';
+        _feedback = copied
+            ? _l10n.remoteDropboxRedirectCopied
+            : _l10n.remoteDropboxRedirectCopyFailed;
         _feedbackError = !copied;
       });
     } on Object {
       if (!mounted) return;
       setState(() {
-        _feedback = '复制回调地址失败，请手动选中复制';
+        _feedback = _l10n.remoteDropboxRedirectCopyFailed;
         _feedbackError = true;
       });
     } finally {
@@ -148,7 +158,7 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
     if (_busy || !allowed) return;
     final trimmed = _appKey.text.trim();
     if (!resetToDefault && trimmed.isEmpty) {
-      setState(() => _appKeyError = '请输入 App Key');
+      setState(() => _appKeyError = _l10n.remoteDropboxKeyRequired);
       _appKeyFocus.requestFocus();
       return;
     }
@@ -170,9 +180,9 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
         context,
         resetToDefault
             ? (_settings.hasBuiltinDropboxAppKey
-                  ? '已恢复默认 App Key'
-                  : '已清除自定义 App Key')
-            : '已保存 Dropbox App Key',
+                  ? _l10n.remoteDropboxResetDone
+                  : _l10n.remoteDropboxClearedDone)
+            : _l10n.remoteDropboxSavedDone,
         tone: KToastTone.success,
       );
       widget.onClose(next.dropboxEnabled);
@@ -182,7 +192,7 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
     } on Object {
       if (!mounted) return;
       setState(() {
-        _feedback = '保存失败，请稍后重试';
+        _feedback = _l10n.remoteDropboxSaveFailed;
         _feedbackError = true;
       });
     } finally {
@@ -198,18 +208,18 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
   void _handleSaveError(DropboxSupportErrorView error) {
     switch (error) {
       case DropboxSupportErrorView.invalidAppKey:
-        setState(() => _appKeyError = 'App Key 格式无效，请勿包含空格');
+        setState(() => _appKeyError = _l10n.remoteDropboxKeyInvalid);
         _appKeyFocus.requestFocus();
       case DropboxSupportErrorView.activeDropboxVault:
         final next = settingsProjection();
         setState(() {
           _settings = next;
-          _feedback = '请先锁定当前 Dropbox 密码库';
+          _feedback = _l10n.remoteDropboxLockFirst;
           _feedbackError = false;
         });
       case DropboxSupportErrorView.storage:
         setState(() {
-          _feedback = '保存失败，请稍后重试';
+          _feedback = _l10n.remoteDropboxSaveFailed;
           _feedbackError = true;
         });
     }
@@ -217,12 +227,12 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
 
   String _statusSummary() {
     if ((_settings.customDropboxAppKey ?? '').isNotEmpty) {
-      return '当前：自定义';
+      return _l10n.remoteDropboxStatusCustom;
     }
     if (_settings.hasBuiltinDropboxAppKey) {
-      return '当前：内置';
+      return _l10n.remoteDropboxStatusBuiltin;
     }
-    return '当前：未配置（Dropbox 暂不可用）';
+    return _l10n.remoteDropboxStatusUnconfiguredLong;
   }
 
   Widget _buildFooter({required bool canEdit, required bool canReset}) {
@@ -233,7 +243,9 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
       children: [
         if (hasCustom || _settings.canResetDropboxAppKey)
           KButton(
-            _settings.hasBuiltinDropboxAppKey ? '恢复默认' : '清除自定义',
+            _settings.hasBuiltinDropboxAppKey
+                ? _l10n.remoteDropboxResetDefault
+                : _l10n.remoteDropboxClearCustom,
             key: const Key('dropbox-app-key-reset'),
             kind: KButtonKind.neutral,
             capsule: true,
@@ -241,7 +253,7 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
             onPressed: canReset ? () => _save(resetToDefault: true) : null,
           ),
         KButton(
-          '保存',
+          _l10n.commonSave,
           key: const Key('dropbox-app-key-save'),
           kind: KButtonKind.primary,
           capsule: true,
@@ -257,18 +269,18 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
     spacing: KSpace.labelField,
     children: [
       Text(
-        '回调地址',
+        _l10n.remoteDropboxRedirectLabel,
         style: ui.style(ui.type.fieldLabel, color: ui.colors.onSurfaceVariant),
       ),
       KRemoteCopyBar(
         key: const Key('dropbox-redirect'),
         copyKey: const Key('dropbox-copy-redirect'),
         value: dropboxRedirectUri(),
-        copyLabel: '复制回调地址',
+        copyLabel: _l10n.remoteDropboxRedirectCopy,
         onCopy: _copyRedirect,
       ),
       Text(
-        '在 Dropbox 开发者控制台将此地址添加为 OAuth 回调',
+        _l10n.remoteDropboxRedirectHelper,
         style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
       ),
     ],
@@ -289,15 +301,15 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
           key: const Key('dropbox-app-key-locked-notice'),
           message: switch (_settings.dropboxAppKeyBlockReason) {
             DropboxAppKeyBlockReasonView.activeDropboxVault =>
-              '请先锁定当前 Dropbox 密码库后再修改',
+              _l10n.remoteDropboxLockFirstDetail,
             DropboxAppKeyBlockReasonView.unavailable =>
-              '当前无法修改 Dropbox App Key，请稍后重试',
-            null => '当前暂不可修改 Dropbox App Key',
+              _l10n.remoteDropboxChangeUnavailable,
+            null => _l10n.remoteDropboxChangeUnavailableShort,
           },
           error: false,
         ),
       KField(
-        label: '自定义 App Key',
+        label: _l10n.remoteDropboxCustomKeyLabel,
         fieldKey: const Key('dropbox-app-key-input'),
         controller: _appKey,
         focusNode: _appKeyFocus,
@@ -335,7 +347,7 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
         maxWidth: KLayout.dialogMax,
         leading: const KRemoteMark.provider(ConnectionKindView.dropbox),
         closeKey: const Key('dropbox-app-key-close'),
-        closeLabel: '关闭 Dropbox App Key 设置',
+        closeLabel: _l10n.remoteDropboxCloseDialog,
         onClose: _busy ? null : () => widget.onClose(false),
         footer: _buildFooter(canEdit: canEdit, canReset: canReset),
         child: _buildBody(ui, canEdit: canEdit),

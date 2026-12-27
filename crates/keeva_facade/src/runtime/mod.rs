@@ -801,10 +801,15 @@ impl HostRuntime {
     }
 
     pub(crate) fn locale(&self) -> String {
-        self.locale
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+        match self.core.settings().app_language {
+            keeva_core::AppLanguage::En => "en".to_owned(),
+            keeva_core::AppLanguage::ZhHans => "zh-Hans".to_owned(),
+            keeva_core::AppLanguage::System => self
+                .locale
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
+        }
     }
 
     pub(crate) fn set_locale(&self, locale: String) {
@@ -812,7 +817,9 @@ impl HostRuntime {
             return;
         }
         *self.locale.lock().unwrap_or_else(|e| e.into_inner()) = locale;
-        if !self.stopped.load(Ordering::Acquire) && !self.ui_hub.is_main_attached() {
+        if !self.stopped.load(Ordering::Acquire)
+            && self.core.settings().app_language == keeva_core::AppLanguage::System
+        {
             self.refresh_background_status();
         }
     }
@@ -4320,5 +4327,31 @@ mod tests {
             target_group_name: "导入 · 2026-12-26".into(),
         }));
         assert_eq!(notice, Some(GlobalNoticeView::VaultEntriesUpdated));
+    }
+
+    #[test]
+    fn effective_locale_respects_app_language_override_over_os_locale() {
+        let storage = Arc::new(keeva_platform::MemoryAppStorage::new());
+        let core = Arc::new(keeva_core::Core::new());
+        core.start(storage);
+        let host = Arc::new(MockHost::default());
+        let close = Arc::new(MockHost::default());
+        let rt = HostRuntime::new_for_test(Arc::clone(&core), host, close, "en-US".to_owned());
+        assert_eq!(rt.locale(), "en-US");
+        rt.set_locale("zh-CN".to_owned());
+        assert_eq!(rt.locale(), "zh-CN");
+
+        assert!(core.set_app_language(keeva_core::AppLanguage::En));
+        assert_eq!(rt.locale(), "en");
+        rt.set_locale("zh-CN".to_owned());
+        assert_eq!(rt.locale(), "en");
+
+        assert!(core.set_app_language(keeva_core::AppLanguage::ZhHans));
+        assert_eq!(rt.locale(), "zh-Hans");
+        rt.set_locale("en-US".to_owned());
+        assert_eq!(rt.locale(), "zh-Hans");
+
+        assert!(core.set_app_language(keeva_core::AppLanguage::System));
+        assert_eq!(rt.locale(), "en-US");
     }
 }

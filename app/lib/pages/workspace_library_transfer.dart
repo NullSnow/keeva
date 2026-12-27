@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:material_ui/material_ui.dart';
 
 import '../host/effect_host.dart';
+import '../l10n/l10n.dart';
 import '../src/rust/api/workspace_save.dart';
 import '../src/rust/api/workspace_transfer.dart';
 import '../theme/theme.dart';
@@ -54,7 +55,7 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
       omittedPasskeys: BigInt.zero,
       omittedAttachments: BigInt.zero,
       omittedExtendedEntries: BigInt.zero,
-      warningText: '所有密码将以明文保存。',
+      warningText: '',
     ),
   );
 
@@ -278,14 +279,17 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
         case ImportPickOutcomeView_Cancelled():
           break;
         case ImportPickOutcomeView_Failed(:final error):
-          _importNoticeMessage = transferFailureText(error);
+          _importNoticeMessage = transferFailureText(error, l10n: context.l10n);
       }
     } on TransferApiErrorView catch (error) {
       if (!mounted || widget.session != activeSession) return;
-      _importNoticeMessage = transferApiErrorText(error);
+      _importNoticeMessage = transferApiErrorText(error, l10n: context.l10n);
     } on Object {
       if (!mounted || widget.session != activeSession) return;
-      _importNoticeMessage = transferErrorText(TransferErrorView.corrupted);
+      _importNoticeMessage = transferErrorText(
+        TransferErrorView.corrupted,
+        l10n: context.l10n,
+      );
     } finally {
       if (widget.session == activeSession) {
         _pickingImport = false;
@@ -328,7 +332,11 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     restoreSettingsFocus(context, [_pickFocus, _exportCsvFocus]);
     if (result case ImportDialogSaved(:final importedEntries)) {
       widget.onRefresh();
-      showToast(context, '已导入 $importedEntries 条', tone: KToastTone.success);
+      showToast(
+        context,
+        context.l10n.transferImportedToast('$importedEntries'),
+        tone: KToastTone.success,
+      );
     }
   }
 
@@ -353,24 +361,32 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
       if (!mounted || widget.session != activeSession) return;
       switch (outcome) {
         case VaultExportOutcomeView_Exported():
-          showToast(context, '已导出备份', tone: KToastTone.success);
+          showToast(
+            context,
+            context.l10n.transferExportedBackupToast,
+            tone: KToastTone.success,
+          );
         case VaultExportOutcomeView_Cancelled():
           break;
         case VaultExportOutcomeView_Failed(:final error):
           showToast(
             context,
-            transferFailureText(error),
+            transferFailureText(error, l10n: context.l10n),
             tone: KToastTone.error,
           );
       }
     } on TransferApiErrorView catch (error) {
       if (!mounted || widget.session != activeSession) return;
-      showToast(context, transferApiErrorText(error), tone: KToastTone.error);
+      showToast(
+        context,
+        transferApiErrorText(error, l10n: context.l10n),
+        tone: KToastTone.error,
+      );
     } on Object {
       if (!mounted || widget.session != activeSession) return;
       showToast(
         context,
-        transferErrorText(TransferErrorView.encodeFailed),
+        transferErrorText(TransferErrorView.encodeFailed, l10n: context.l10n),
         tone: KToastTone.error,
       );
     } finally {
@@ -401,7 +417,10 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     final route = buildCsvExportModalRoute(
       context: context,
       session: activeSession,
-      warningText: latest.csvExportAudit.warningText,
+      warningText: csvExportWarningText(
+        latest.csvExportAudit,
+        l10n: context.l10n,
+      ),
       onExportingChanged: (exporting) {
         if (widget.session != activeSession) return;
         _csvExporting = exporting;
@@ -426,7 +445,11 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     restoreSettingsFocus(context, [_exportCsvFocus, _pickFocus]);
     switch (result) {
       case CsvExportSucceeded():
-        showToast(context, '已导出 CSV', tone: KToastTone.success);
+        showToast(
+          context,
+          context.l10n.transferExportedCsvToast,
+          tone: KToastTone.success,
+        );
       case CsvExportFailed(:final message):
         showToast(context, message, tone: KToastTone.error);
       case null:
@@ -434,14 +457,14 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     }
   }
 
-  Widget? _buildImportInlineNotice() {
+  Widget? _buildImportInlineNotice(AppLocalizations l10n) {
     if (_status.importBlock == ImportBlockReasonView.unsavedEntryDraft) {
-      return const Padding(
-        padding: EdgeInsets.only(top: KSpace.rowGap),
+      return Padding(
+        padding: const EdgeInsets.only(top: KSpace.rowGap),
         child: KNotice(
-          key: Key('transfer-import-notice'),
+          key: const Key('transfer-import-notice'),
           tone: KNoticeTone.warning,
-          body: '请先保存或放弃当前草稿',
+          body: l10n.transferApiUnsavedDraft,
         ),
       );
     }
@@ -460,6 +483,7 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final ui = KUi.of(context);
     final modalOpen = _importDialogRoute != null || _csvDialogRoute != null;
     final canPickImport =
@@ -474,36 +498,36 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsSection(
-          title: '导入',
+          title: l10n.commonImport,
           child: SettingsRows(
             children: [
               SettingsDisclosureRow(
                 key: const Key('transfer-import-pick'),
                 focusNode: _pickFocus,
-                title: '从文件导入',
+                title: l10n.transferPickFromFile,
                 busy: _importChoosingOrReading,
                 onPressed: canPickImport ? _onPickImportFile : null,
               ),
             ],
           ),
         ),
-        ?_buildImportInlineNotice(),
+        ?_buildImportInlineNotice(l10n),
         SizedBox(height: ui.touch ? KSpace.xl : KSpace.lg),
         SettingsSection(
-          title: '导出',
+          title: l10n.commonExport,
           child: SettingsRows(
             children: [
               SettingsDisclosureRow(
                 key: const Key('transfer-export-kdbx'),
                 focusNode: _exportKdbxFocus,
-                title: 'KDBX 备份',
+                title: l10n.transferExportKdbxBackup,
                 busy: _kdbxExportBusy,
                 onPressed: canExport ? _onExportKdbx : null,
               ),
               SettingsDisclosureRow(
                 key: const Key('transfer-export-csv'),
                 focusNode: _exportCsvFocus,
-                title: '明文 CSV',
+                title: l10n.transferExportPlaintextCsv,
                 busy: _csvExportBusy,
                 onPressed: canExport ? _onOpenCsvExportDialog : null,
               ),

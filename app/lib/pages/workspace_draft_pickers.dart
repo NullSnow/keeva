@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/session_views.dart';
 import '../src/rust/api/workspace.dart';
 import '../theme/theme.dart';
@@ -83,8 +84,8 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
     _inputFocus.requestFocus();
   }
 
-  Widget _buildCreateRow() => KField(
-    label: '新建标签',
+  Widget _buildCreateRow(AppLocalizations l) => KField(
+    label: l.draftNewTag,
     controller: _tag,
     focusNode: _inputFocus,
     error: _error,
@@ -98,7 +99,7 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
       spacing: KSpace.xs,
       children: [
         KButton(
-          '取消',
+          l.commonCancel,
           capsule: true,
           kind: KButtonKind.quiet,
           onPressed: _cancelCreate,
@@ -106,7 +107,7 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: _tag,
           builder: (context, value, _) => KButton(
-            '添加',
+            l.commonAdd,
             capsule: true,
             kind: KButtonKind.tonal,
             onPressed: value.text.trim().isEmpty ? null : _add,
@@ -138,10 +139,11 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final ui = KUi.of(context);
     final options = {...widget.available, ..._selected}.toList(growable: false);
     final doneButton = KButton(
-      '完成',
+      l.commonDone,
       capsule: true,
       autofocus: true,
       kind: KButtonKind.tonal,
@@ -154,7 +156,7 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
             children: [
               KIconAction(
                 key: const Key('draft-tag-create'),
-                label: '新建标签',
+                label: l.draftNewTag,
                 glyph: Glyph.plus,
                 style: KIconActionStyle.liquidToolbar,
                 focusNode: _createFocus,
@@ -174,9 +176,9 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
                 color: ui.colors.onTealC,
               ),
               iconFill: ui.colors.tealC,
-              title: '暂无标签',
+              title: l.draftEmptyTagsHint,
               action: KButton(
-                '新建标签',
+                l.draftNewTag,
                 key: const Key('draft-tag-create'),
                 glyph: Glyph.plus,
                 kind: KButtonKind.tonal,
@@ -191,7 +193,7 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
             shrinkWrap: options.length <= 12,
             slivers: [
               if (_creating) ...[
-                SliverToBoxAdapter(child: _buildCreateRow()),
+                SliverToBoxAdapter(child: _buildCreateRow(l)),
                 if (options.isNotEmpty)
                   const SliverToBoxAdapter(child: SizedBox(height: KSpace.sm)),
               ],
@@ -199,7 +201,7 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
             ],
           );
     return KDialogShell(
-      title: '标签',
+      title: l.commonTags,
       showClose: false,
       compact: widget.compact,
       scrollable: false,
@@ -252,10 +254,10 @@ class _DraftGroupPickerState extends State<DraftGroupPicker> {
     }
   }
 
-  String _labelFor(DraftGroupView group) {
+  String _labelFor(AppLocalizations l, DraftGroupView group) {
     final trimmed = group.name.trim();
     if (trimmed.isNotEmpty) return trimmed;
-    return group.isRoot ? '密码库根目录' : '未命名分组';
+    return group.isRoot ? l.commonVaultRoot : l.commonUnnamedGroup;
   }
 
   DraftGroupView? get _selectedGroup {
@@ -267,28 +269,34 @@ class _DraftGroupPickerState extends State<DraftGroupPicker> {
     return null;
   }
 
-  Widget _buildFooter(KButton select) => Wrap(
+  Widget _buildFooter(AppLocalizations l, KButton select) => Wrap(
     alignment: WrapAlignment.end,
     spacing: KSpace.sm,
     runSpacing: KSpace.sm,
     children: [
-      KButton('取消', capsule: true, onPressed: widget.onClose),
+      KButton(l.commonCancel, capsule: true, onPressed: widget.onClose),
       select,
     ],
   );
 
-  Widget _buildGroupRow(KUi ui, DraftGroupView group, {required bool compact}) {
+  Widget _buildGroupRow(
+    AppLocalizations l,
+    KUi ui,
+    DraftGroupView group, {
+    required bool compact,
+  }) {
     final selected = group.id == _selectedId;
+    final label = _labelFor(l, group);
     final indent = group.depth.clamp(0, kSidebarIndentCap) * KSpace.md;
     if (compact) {
       final c = ui.colors;
       return KListAction(
         key: Key('draft-group-${group.id}'),
-        label: _labelFor(group),
+        label: label,
         selected: selected,
         cornerRadius: 0,
         minHeight: KControlShared.sheetOptionHeight,
-        onPressed: () => widget.onSelect(group.id, _labelFor(group)),
+        onPressed: () => widget.onSelect(group.id, label),
         child: Padding(
           padding: EdgeInsetsDirectional.fromSTEB(
             KSpace.md + indent,
@@ -306,7 +314,7 @@ class _DraftGroupPickerState extends State<DraftGroupPicker> {
               ),
               Expanded(
                 child: Text(
-                  _labelFor(group),
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: ui.style(
@@ -341,7 +349,7 @@ class _DraftGroupPickerState extends State<DraftGroupPicker> {
       padding: EdgeInsetsDirectional.only(start: indent),
       child: KMenuRow(
         key: Key('draft-group-${group.id}'),
-        label: _labelFor(group),
+        label: label,
         selected: selected,
         settingsRow: true,
         leading: IdentityGlyphIcon(
@@ -355,19 +363,20 @@ class _DraftGroupPickerState extends State<DraftGroupPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final ui = KUi.of(context);
     final groups = _groups;
     final selected = _selectedGroup;
     final select = KButton(
-      '选择分组',
+      l.draftSelectGroup,
       capsule: true,
       kind: KButtonKind.primary,
       onPressed: selected == null
           ? null
-          : () => widget.onSelect(selected.id, _labelFor(selected)),
+          : () => widget.onSelect(selected.id, _labelFor(l, selected)),
     );
     return KDialogShell(
-      title: '所属分组',
+      title: l.draftGroupSectionTitle,
       showClose: !widget.compact,
       focusClose: !widget.compact,
       compact: widget.compact,
@@ -382,7 +391,7 @@ class _DraftGroupPickerState extends State<DraftGroupPicker> {
               KSpace.lg,
             )
           : null,
-      footer: widget.compact ? null : _buildFooter(select),
+      footer: widget.compact ? null : _buildFooter(l, select),
       child: groups == null
           ? Column(
               mainAxisSize: MainAxisSize.min,
@@ -392,18 +401,20 @@ class _DraftGroupPickerState extends State<DraftGroupPicker> {
                 Semantics(
                   liveRegion: true,
                   child: Text(
-                    _error == null ? '无法读取分组列表，请重试' : errorText(_error!),
+                    _error == null
+                        ? l.draftLoadGroupsFailed
+                        : errorText(_error!, l10n: l),
                     style: ui.style(ui.type.caption, color: ui.colors.error),
                   ),
                 ),
-                KButton('重试', onPressed: () => setState(_load)),
+                KButton(l.commonRetry, onPressed: () => setState(_load)),
               ],
             )
           : widget.compact
           ? KSheetGroup(
               children: [
                 for (final group in groups)
-                  _buildGroupRow(ui, group, compact: true),
+                  _buildGroupRow(l, ui, group, compact: true),
               ],
             )
           : ListView.separated(
@@ -413,7 +424,7 @@ class _DraftGroupPickerState extends State<DraftGroupPicker> {
               itemCount: groups.length,
               separatorBuilder: (_, _) => const SizedBox(height: KSpace.xs),
               itemBuilder: (context, index) =>
-                  _buildGroupRow(ui, groups[index], compact: false),
+                  _buildGroupRow(l, ui, groups[index], compact: false),
             ),
     );
   }

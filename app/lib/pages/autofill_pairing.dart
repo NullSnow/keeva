@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/autofill.dart';
 import '../ui/ui.dart';
 import 'autofill_settings.dart' show parseAutofillClientId;
@@ -54,20 +55,24 @@ class PairingConfirmationPresenter {
     if (pending == null || !_canPresent()) return;
     final context = _contextGetter();
     if (context == null || !context.mounted) return;
-    final parsed = parseAutofillClientId(pending.id);
-    final browserPhrase = parsed.startsWithAscii
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
+    final parsed = parseAutofillClientId(pending.id, l10n: l10n);
+    final browserPhrase =
+        parsed.startsWithAscii && l10n.localeName.startsWith('zh')
         ? ' ${parsed.browserLabel}'
         : parsed.browserLabel;
     final dialog = confirmationRoute<bool>(
       context,
       cancelled: false,
       builder: (close) => KConfirmation(
-        title: '允许$browserPhrase连接？',
+        title: l10n.autofillPairingTitle(browserPhrase),
         subject: parsed.shortId.isEmpty ? null : parsed.shortId,
-        detail: '允许后可在解锁时自动填充',
-        cancel: '拒绝',
+        detail: l10n.autofillPairingDetail,
+        cancel: l10n.commonDeny,
         onCancel: () => close(false),
-        action: '允许',
+        action: l10n.commonAllow,
         onAction: () => close(true),
       ),
     );
@@ -87,7 +92,9 @@ class PairingConfirmationPresenter {
           if (!_disposed && ctx != null && ctx.mounted) {
             KStatusToast.show(
               ctx,
-              '处理$browserPhrase授权失败，请重试',
+              (AppLocalizations.of(ctx) ??
+                      lookupAppLocalizations(const Locale('en')))
+                  .autofillPairingFailed(browserPhrase),
               tone: KToastTone.error,
             );
           }

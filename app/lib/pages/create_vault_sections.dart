@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/remote.dart';
 import '../src/rust/api/session_views.dart' show CreateKeyFileModeView;
 import '../theme/theme.dart';
@@ -27,6 +28,9 @@ class CreateLocationStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final ui = KUi.of(context);
     final c = ui.colors;
     return Column(
@@ -35,7 +39,7 @@ class CreateLocationStep extends StatelessWidget {
       spacing: KSpace.md,
       children: [
         Text(
-          '保存到',
+          l10n.createSaveTo,
           style: ui.style(ui.type.fieldLabel, color: c.onSurfaceVariant),
         ),
         SettingsRows(
@@ -45,7 +49,7 @@ class CreateLocationStep extends StatelessWidget {
               ui,
               key: const Key('create-dest-local'),
               leading: const KRemoteMark.folder(),
-              title: '本机',
+              title: l10n.commonLocal,
               onPressed: onSelectLocal,
             ),
             for (final conn in connections)
@@ -63,7 +67,7 @@ class CreateLocationStep extends StatelessWidget {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: KButton(
-              '添加存储',
+              l10n.createAddStorage,
               key: const Key('create-add-storage'),
               glyph: Glyph.plus,
               kind: KButtonKind.neutral,
@@ -149,11 +153,14 @@ class CreateChosenLocationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final ui = KUi.of(context);
     final c = ui.colors;
     final remote = remoteDestination;
     final label = remote == null
-        ? '本机'
+        ? l10n.commonLocal
         : '${remote.connection.displayName} · ${remote.displayPath}';
     final leading = remote == null
         ? GlyphIcon(Glyph.folder, size: KIconSize.sm, color: c.onSurfaceVariant)
@@ -191,7 +198,7 @@ class CreateChosenLocationRow extends StatelessWidget {
                 ),
               ),
               KButton(
-                '更改',
+                l10n.commonChange,
                 key: const Key('create-change-location'),
                 kind: KButtonKind.neutral,
                 layout: KButtonLayout.compact,
@@ -342,7 +349,7 @@ class CreateKeyFileStep extends StatelessWidget {
     );
   }
 
-  Widget _existingRow(KUi ui) {
+  Widget _existingRow(KUi ui, AppLocalizations l10n) {
     final c = ui.colors;
     final selected = mode == CreateKeyFileModeView.existing;
     final hasFile = selected && existingFileName != null;
@@ -353,7 +360,7 @@ class CreateKeyFileStep extends StatelessWidget {
         : null;
     final mainAction = KListAction(
       key: const Key('create-key-mode-existing'),
-      label: '选择已有密钥文件',
+      label: l10n.createKeyModeExisting,
       cornerRadius: 0,
       onPressed: busy ? null : onPickExistingKeyFile,
       child: Padding(
@@ -374,7 +381,7 @@ class CreateKeyFileStep extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '选择已有密钥文件',
+                    l10n.createKeyModeExisting,
                     style: ui
                         .style(ui.settingsRowTitle, color: c.onSurface)
                         .copyWith(
@@ -409,7 +416,7 @@ class CreateKeyFileStep extends StatelessWidget {
       children: [
         Expanded(child: mainAction),
         KButton(
-          '更换',
+          l10n.credentialsPolicyReplaceExisting,
           key: const Key('create-pick-existing-key-file'),
           kind: KButtonKind.neutral,
           layout: KButtonLayout.compact,
@@ -429,6 +436,9 @@ class CreateKeyFileStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final ui = KUi.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -442,22 +452,24 @@ class CreateKeyFileStep extends StatelessWidget {
               ui,
               key: const Key('create-key-mode-none'),
               value: CreateKeyFileModeView.none,
-              title: '不使用密钥文件',
+              title: l10n.createKeyModeNone,
             ),
             _optionRow(
               ui,
               key: const Key('create-key-mode-generate'),
               value: CreateKeyFileModeView.generate,
-              title: '新建密钥文件',
-              subtitle: '创建时保存 $pendingKeyFileName',
+              title: l10n.createKeyModeGenerate,
+              subtitle: l10n.createKeyModeGenerateSubtitleLocal(
+                pendingKeyFileName,
+              ),
             ),
-            _existingRow(ui),
+            _existingRow(ui, l10n),
           ],
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: KSpace.md),
           child: Text(
-            '新建的密钥文件仅保存在本机。',
+            l10n.createKeyLocalOnlyNote,
             style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
           ),
         ),
@@ -466,7 +478,7 @@ class CreateKeyFileStep extends StatelessWidget {
         if (showPrimaryButton) ...[
           const SizedBox(height: KSpace.xs),
           KButton(
-            busy ? '正在创建…' : '创建密码库',
+            busy ? l10n.createSubmitting : l10n.createSubmit,
             key: const Key('create-submit'),
             kind: KButtonKind.primary,
             layout: KButtonLayout.form,

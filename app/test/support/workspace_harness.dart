@@ -10,6 +10,7 @@ import 'package:keeva/ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'access_fixture.dart';
+import 'l10n_test_helper.dart';
 
 Future<GlobalKey> mountWorkspace(
   WidgetTester tester,
@@ -21,6 +22,8 @@ Future<GlobalKey> mountWorkspace(
   bool readOnly = false,
   bool canRevealInFileManager = true,
   bool settle = true,
+  Locale locale = kTestLocaleZh,
+  String? vaultDisplayName,
   EffectHost? host,
   ValueChanged<MockStreamHandlerEventSink>? onNativeEvents,
 }) async {
@@ -31,7 +34,7 @@ Future<GlobalKey> mountWorkspace(
   final row = VaultSummary(
     sourceKind: VaultSourceKindView.local,
     id: 'workspace-a',
-    displayName: '个人密码库',
+    displayName: vaultDisplayName ?? '个人密码库',
     fileName: 'workspace.kdbx',
     directory: '/synthetic',
     kdbxMinor: 1,
@@ -70,6 +73,9 @@ Future<GlobalKey> mountWorkspace(
     RepaintBoundary(
       key: boundary,
       child: MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: locale,
         debugShowCheckedModeBanner: false,
         theme: appearance.copyWith(
           platform:

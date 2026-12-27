@@ -1,39 +1,58 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/autofill.dart';
 import '../theme/theme.dart';
 import '../ui/ui.dart';
 
 enum WebCredentialTargetMode { updateExisting, createNew }
 
-String webCredentialErrorText(WebCredentialSaveErrorView error) =>
-    switch (error) {
-      WebCredentialSaveErrorView.unsupported => '当前页面不支持保存登录信息',
-      WebCredentialSaveErrorView.unavailable => '自动填充服务暂不可用',
-      WebCredentialSaveErrorView.busy => '正在处理其他请求，请稍后重试',
-      WebCredentialSaveErrorView.denied => '没有权限保存此登录信息',
-      WebCredentialSaveErrorView.cancelled => '已取消保存',
-      WebCredentialSaveErrorView.timeout => '请求已超时，请重新提交表单',
-      WebCredentialSaveErrorView.readOnly => '密码库为只读，无法保存',
-      WebCredentialSaveErrorView.draftActive => '存在未保存的编辑草稿，请先保存或放弃',
-      WebCredentialSaveErrorView.saveBlocked => '存在未解决的保存冲突，请先重新加载密码库',
-      WebCredentialSaveErrorView.invalidCredential => '捕获的登录信息无效，无法保存',
-      WebCredentialSaveErrorView.saveFailed => '保存失败，修改未保存',
-      WebCredentialSaveErrorView.readbackUncertain => '无法确认保存结果，请核验或稍后检查密码库',
-    };
+String webCredentialErrorText(
+  WebCredentialSaveErrorView error, {
+  AppLocalizations? l10n,
+}) {
+  final l = l10n ?? lookupAppLocalizations(const Locale('zh'));
+  return switch (error) {
+    WebCredentialSaveErrorView.unsupported => l.webCredentialErrUnsupported,
+    WebCredentialSaveErrorView.unavailable => l.webCredentialErrUnavailable,
+    WebCredentialSaveErrorView.busy => l.webCredentialErrBusy,
+    WebCredentialSaveErrorView.denied => l.webCredentialErrDenied,
+    WebCredentialSaveErrorView.cancelled => l.webCredentialErrCancelled,
+    WebCredentialSaveErrorView.timeout => l.webCredentialErrTimeout,
+    WebCredentialSaveErrorView.readOnly => l.webCredentialErrReadOnly,
+    WebCredentialSaveErrorView.draftActive => l.webCredentialErrDraftActive,
+    WebCredentialSaveErrorView.saveBlocked => l.webCredentialErrSaveBlocked,
+    WebCredentialSaveErrorView.invalidCredential => l.webCredentialErrInvalid,
+    WebCredentialSaveErrorView.saveFailed => l.webCredentialErrSaveFailed,
+    WebCredentialSaveErrorView.readbackUncertain =>
+      l.webCredentialErrReadbackUncertain,
+  };
+}
 
-String webCredentialMatchText(WebTotpMatchLevelView level) => switch (level) {
-  WebTotpMatchLevelView.host => '精确匹配',
-  WebTotpMatchLevelView.site => '同注册域名',
-  WebTotpMatchLevelView.manual => '手动搜索',
-};
+String webCredentialMatchText(
+  WebTotpMatchLevelView level, {
+  AppLocalizations? l10n,
+}) {
+  final l = l10n ?? lookupAppLocalizations(const Locale('zh'));
+  return switch (level) {
+    WebTotpMatchLevelView.host => l.autofillMatchHost,
+    WebTotpMatchLevelView.site => l.autofillMatchSite,
+    WebTotpMatchLevelView.manual => l.autofillMatchManual,
+  };
+}
 
-String webCredentialCapturedKindText(WebCredentialCapturedKindView kind) =>
-    switch (kind) {
-      WebCredentialCapturedKindView.login => '登录表单',
-      WebCredentialCapturedKindView.signup => '注册表单',
-      WebCredentialCapturedKindView.changePassword => '修改密码',
-    };
+String webCredentialCapturedKindText(
+  WebCredentialCapturedKindView kind, {
+  AppLocalizations? l10n,
+}) {
+  final l = l10n ?? lookupAppLocalizations(const Locale('zh'));
+  return switch (kind) {
+    WebCredentialCapturedKindView.login => l.webCredentialKindLogin,
+    WebCredentialCapturedKindView.signup => l.webCredentialKindSignup,
+    WebCredentialCapturedKindView.changePassword =>
+      l.webCredentialKindChangePassword,
+  };
+}
 
 class WebCredentialSourceCard extends StatelessWidget {
   const WebCredentialSourceCard({super.key, required this.view});
@@ -42,6 +61,7 @@ class WebCredentialSourceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final ui = KUi.of(context);
     final username = view.prefillUsername.trim();
     Widget line(String label, String value, {Key? valueKey}) => Column(
@@ -70,14 +90,17 @@ class WebCredentialSourceCard extends StatelessWidget {
             children: [
               Expanded(
                 child: line(
-                  '来源',
+                  l10n.webCredentialSourceLabel,
                   view.frameOrigin,
                   valueKey: const Key('workspace-web-credential-origin'),
                 ),
               ),
               KStatusChip(
                 key: const Key('workspace-web-credential-kind'),
-                label: webCredentialCapturedKindText(view.capturedKind),
+                label: webCredentialCapturedKindText(
+                  view.capturedKind,
+                  l10n: l10n,
+                ),
                 tone: KStatusTone.neutral,
                 pill: true,
               ),
@@ -86,16 +109,16 @@ class WebCredentialSourceCard extends StatelessWidget {
           if (view.crossSiteIframe &&
               view.topOrigin.isNotEmpty &&
               view.topOrigin != view.frameOrigin)
-            line('顶层页面', view.topOrigin),
+            line(l10n.webCredentialTopOriginLabel, view.topOrigin),
           if (username.isNotEmpty)
             line(
-              '用户名',
+              l10n.webCredentialUsernameLabel,
               username,
               valueKey: const Key('workspace-web-credential-captured-username'),
             ),
           line(
-            '密码',
-            '••••••（${view.passwordLength} 位）',
+            l10n.webCredentialPasswordLabel,
+            l10n.webCredentialPasswordMask(view.passwordLength),
             valueKey: const Key('workspace-web-credential-password-mask'),
           ),
         ],
@@ -117,26 +140,28 @@ class WebCredentialModeToggle extends StatelessWidget {
   final ValueChanged<WebCredentialTargetMode> onChanged;
 
   @override
-  Widget build(BuildContext context) =>
-      KSegmentedChoice<WebCredentialTargetMode>(
-        key: const Key('workspace-web-credential-mode-toggle'),
-        options: const {
-          WebCredentialTargetMode.updateExisting: '更新已有条目',
-          WebCredentialTargetMode.createNew: '新建登录条目',
-        },
-        optionKeys: const {
-          WebCredentialTargetMode.updateExisting: Key(
-            'workspace-web-credential-mode-existing',
-          ),
-          WebCredentialTargetMode.createNew: Key(
-            'workspace-web-credential-mode-new',
-          ),
-        },
-        selected: createNew
-            ? WebCredentialTargetMode.createNew
-            : WebCredentialTargetMode.updateExisting,
-        onSelected: busy ? null : onChanged,
-      );
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return KSegmentedChoice<WebCredentialTargetMode>(
+      key: const Key('workspace-web-credential-mode-toggle'),
+      options: {
+        WebCredentialTargetMode.updateExisting: l10n.webCredentialModeExisting,
+        WebCredentialTargetMode.createNew: l10n.webCredentialModeNew,
+      },
+      optionKeys: const {
+        WebCredentialTargetMode.updateExisting: Key(
+          'workspace-web-credential-mode-existing',
+        ),
+        WebCredentialTargetMode.createNew: Key(
+          'workspace-web-credential-mode-new',
+        ),
+      },
+      selected: createNew
+          ? WebCredentialTargetMode.createNew
+          : WebCredentialTargetMode.updateExisting,
+      onSelected: busy ? null : onChanged,
+    );
+  }
 }
 
 class WebCredentialEntrySelector extends StatelessWidget {
@@ -155,16 +180,20 @@ class WebCredentialEntrySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final ui = KUi.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: KSpace.sm,
       children: [
-        Text('选择要更新的条目', style: ui.style(ui.type.fieldLabel)),
+        Text(
+          l10n.webCredentialSelectTarget,
+          style: ui.style(ui.type.fieldLabel),
+        ),
         for (final entry in entries)
           KChoice(
             key: ValueKey('workspace-web-credential-target-${entry.entryId}'),
-            label: _entryLabel(entry),
+            label: _entryLabel(l10n, entry),
             selected: targetId == entry.entryId,
             onPressed: busy ? null : () => onSelectExisting(entry.entryId),
           ),
@@ -172,11 +201,11 @@ class WebCredentialEntrySelector extends StatelessWidget {
     );
   }
 
-  String _entryLabel(WebCredentialEntryView entry) {
+  String _entryLabel(AppLocalizations l10n, WebCredentialEntryView entry) {
     final details = [
       if (entry.username.trim().isNotEmpty) entry.username.trim(),
-      webCredentialMatchText(entry.matchLevel),
-      if (entry.sameUsername) '相同账号',
+      webCredentialMatchText(entry.matchLevel, l10n: l10n),
+      if (entry.sameUsername) l10n.webCredentialSameAccount,
     ].join(' · ');
     return '${entry.title}\n$details';
   }
@@ -199,36 +228,39 @@ class WebCredentialNewLoginFields extends StatelessWidget {
   final VoidCallback onFieldChanged;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: KSpace.md,
-    children: [
-      KField(
-        label: '标题',
-        fieldKey: const Key('workspace-web-credential-title'),
-        controller: titleController,
-        reserveValidationSpace: false,
-        enabled: !busy,
-        onChanged: (_) => onFieldChanged(),
-      ),
-      KField(
-        label: '用户名',
-        fieldKey: const Key('workspace-web-credential-username'),
-        controller: usernameController,
-        reserveValidationSpace: false,
-        enabled: !busy,
-        onChanged: (_) => onFieldChanged(),
-      ),
-      KField(
-        label: '网址',
-        fieldKey: const Key('workspace-web-credential-url'),
-        controller: urlController,
-        reserveValidationSpace: false,
-        enabled: !busy,
-        onChanged: (_) => onFieldChanged(),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: KSpace.md,
+      children: [
+        KField(
+          label: l10n.webCredentialTitleLabel,
+          fieldKey: const Key('workspace-web-credential-title'),
+          controller: titleController,
+          reserveValidationSpace: false,
+          enabled: !busy,
+          onChanged: (_) => onFieldChanged(),
+        ),
+        KField(
+          label: l10n.webCredentialUsernameLabel,
+          fieldKey: const Key('workspace-web-credential-username'),
+          controller: usernameController,
+          reserveValidationSpace: false,
+          enabled: !busy,
+          onChanged: (_) => onFieldChanged(),
+        ),
+        KField(
+          label: l10n.webCredentialUrlLabel,
+          fieldKey: const Key('workspace-web-credential-url'),
+          controller: urlController,
+          reserveValidationSpace: false,
+          enabled: !busy,
+          onChanged: (_) => onFieldChanged(),
+        ),
+      ],
+    );
+  }
 }
 
 class WebCredentialCrossSiteConfirm extends StatelessWidget {
@@ -246,24 +278,27 @@ class WebCredentialCrossSiteConfirm extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: KSpace.sm,
-    children: [
-      if (!crossSiteIframe)
-        const KNotice(
-          key: Key('workspace-web-credential-target-cross-site-notice'),
-          tone: KNoticeTone.warning,
-          body: '所选条目与当前站点不完全匹配，请确认目标条目无误',
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: KSpace.sm,
+      children: [
+        if (!crossSiteIframe)
+          KNotice(
+            key: const Key('workspace-web-credential-target-cross-site-notice'),
+            tone: KNoticeTone.warning,
+            body: l10n.webCredentialTargetMismatchNotice,
+          ),
+        KCheckChoice(
+          key: const Key('workspace-web-credential-cross-site-confirm'),
+          label: l10n.webCredentialCrossSiteConfirm,
+          value: value,
+          onChanged: busy ? null : onChanged,
         ),
-      KCheckChoice(
-        key: const Key('workspace-web-credential-cross-site-confirm'),
-        label: '确认将此密码写入当前所选条目',
-        value: value,
-        onChanged: busy ? null : onChanged,
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class WebCredentialStatusText extends StatelessWidget {
@@ -293,7 +328,12 @@ class WebCredentialSavingStatus extends StatelessWidget {
         spacing: KSpace.sm,
         children: [
           const KSpinner(key: Key('workspace-web-credential-saving-spinner')),
-          Expanded(child: Text('正在保存…', style: ui.style(ui.type.body))),
+          Expanded(
+            child: Text(
+              context.l10n.webCredentialSaving,
+              style: ui.style(ui.type.body),
+            ),
+          ),
         ],
       ),
     );

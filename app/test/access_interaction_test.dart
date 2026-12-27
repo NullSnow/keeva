@@ -36,6 +36,8 @@ import 'package:keeva/src/rust/frb_generated.dart';
 import 'package:keeva/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/l10n_test_helper.dart';
+
 class _SystemEventPlatform extends PlatformChannel {
   const _SystemEventPlatform();
 
@@ -114,6 +116,9 @@ void main() {
     addTearDown(host.dispose);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         theme: keevaTheme(brightness: Brightness.light),
         builder: (context, child) => KFocusVisibility(child: child!),
         home: AppShell(host: host, platform: platform),
@@ -142,6 +147,9 @@ void main() {
     const platform = PlatformChannel();
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         theme: keevaTheme(brightness: Brightness.light),
         builder: (context, child) => KFocusVisibility(child: child!),
         home: AppShell(host: testHost(platform), platform: platform),
@@ -827,6 +835,9 @@ void main() {
     const platform = PlatformChannel();
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         theme: keevaTheme(brightness: Brightness.light),
         builder: (context, child) => KFocusVisibility(child: child!),
         home: AppShell(host: testHost(platform), platform: platform),
@@ -1782,6 +1793,9 @@ void main() {
     const platform = PlatformChannel();
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         theme: keevaTheme(brightness: Brightness.light),
         builder: (context, child) => KFocusVisibility(child: child!),
         home: AppShell(host: testHost(platform), platform: platform),
@@ -1932,6 +1946,9 @@ void main() {
       addTearDown(testEffectHost.dispose);
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: kTestLocalizationsDelegates,
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocaleZh,
           theme: keevaTheme(brightness: Brightness.light),
           builder: (context, child) => KFocusVisibility(child: child!),
           home: AppShell(
@@ -2050,6 +2067,9 @@ void main() {
       // 1. restoring 阶段隐藏右上角按钮。
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: kTestLocalizationsDelegates,
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocaleZh,
           theme: keevaTheme(
             brightness: Brightness.light,
             platform: platform,
@@ -2068,6 +2088,9 @@ void main() {
       final nextHost = testHost(platformChannel);
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: kTestLocalizationsDelegates,
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocaleZh,
           theme: keevaTheme(
             brightness: Brightness.light,
             platform: platform,

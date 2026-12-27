@@ -16,6 +16,7 @@ import 'package:keeva/src/rust/frb_generated.dart';
 import 'package:keeva/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/l10n_test_helper.dart';
 import 'support/structure_fixture.dart';
 import 'support/workspace_harness.dart';
 
@@ -92,6 +93,9 @@ void main() {
     addTearDown(host.dispose);
     await t.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         theme: keevaTheme(brightness: Brightness.light)
             .copyWith(platform: platform),
         home: Scaffold(
@@ -273,6 +277,9 @@ void main() {
     addTearDown(host.dispose);
     await t.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         theme: keevaTheme(brightness: Brightness.light)
             .copyWith(platform: platform),
         home: Workspace(host: host, onLock: () {}),

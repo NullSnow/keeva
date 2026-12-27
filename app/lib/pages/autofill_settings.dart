@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart';
 
 import '../host/effect_host.dart';
+import '../l10n/l10n.dart';
 import '../platform/android_fill_bridge.dart';
 import '../src/rust/api/autofill.dart';
 import '../theme/theme.dart';
@@ -11,19 +12,28 @@ import '../ui/ui.dart';
 import 'app_settings_detail_pane.dart' show SettingsNote;
 
 ({String browserLabel, String shortId, bool startsWithAscii})
-parseAutofillClientId(String raw) {
+parseAutofillClientId(String raw, {AppLocalizations? l10n}) {
+  final l = l10n ?? lookupAppLocalizations(const Locale('zh'));
   final hashIndex = raw.indexOf('#');
   final head = hashIndex >= 0 ? raw.substring(0, hashIndex) : raw;
   final fingerprint = hashIndex >= 0 ? raw.substring(hashIndex + 1) : '';
   final (label, body, ascii) = switch (head) {
-    final s when s.startsWith('chrome:') => ('Chrome 扩展', s.substring(7), true),
-    final s when s.startsWith('edge:') => ('Edge 扩展', s.substring(5), true),
+    final s when s.startsWith('chrome:') => (
+      l.autofillBrowserChrome,
+      s.substring(7),
+      true,
+    ),
+    final s when s.startsWith('edge:') => (
+      l.autofillBrowserEdge,
+      s.substring(5),
+      true,
+    ),
     final s when s.startsWith('firefox:') => (
-      'Firefox 扩展',
+      l.autofillBrowserFirefox,
       s.substring(8),
       true,
     ),
-    _ => ('浏览器扩展', head, false),
+    _ => (l.autofillBrowserGeneric, head, false),
   };
   final shortId = fingerprint.isNotEmpty
       ? fingerprint
@@ -115,7 +125,14 @@ class _AutofillSettingsState extends State<AutofillSettings> {
       await action();
     } on Object {
       if (mounted) {
-        KStatusToast.show(context, '更新自动填充设置失败', tone: KToastTone.error);
+        final l10n =
+            AppLocalizations.of(context) ??
+            lookupAppLocalizations(const Locale('en'));
+        KStatusToast.show(
+          context,
+          l10n.autofillSettingsUpdateFailed,
+          tone: KToastTone.error,
+        );
       }
     } finally {
       _running = false;
@@ -129,16 +146,19 @@ class _AutofillSettingsState extends State<AutofillSettings> {
   }
 
   Future<void> _revokeClient(String id, FocusNode trigger) async {
-    final parsed = parseAutofillClientId(id);
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
+    final parsed = parseAutofillClientId(id, l10n: l10n);
     final subject = parsed.shortId.isEmpty
         ? parsed.browserLabel
         : '${parsed.browserLabel} · ${parsed.shortId}';
     final confirmed = await _confirmation.ask(
       context,
-      title: '撤销浏览器授权？',
+      title: l10n.autofillRevokeTitle,
       subject: subject,
-      detail: '撤销后需重新授权',
-      action: '撤销授权',
+      detail: l10n.autofillRevokeDetail,
+      action: l10n.autofillRevokeAction,
       danger: true,
     );
     if (!mounted) return;
@@ -171,21 +191,24 @@ class _AutofillSettingsState extends State<AutofillSettings> {
   }
 
   Widget _buildServiceSection(AutofillView view, bool busy) {
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final ui = KUi.of(context);
     final status = busy
-        ? '正在更新…'
+        ? l10n.commonUpdating
         : view.enabled && !view.listening && view.issue == null
-        ? '服务未启动'
+        ? l10n.autofillServiceStopped
         : null;
     return SettingsSection(
-      title: '浏览器扩展',
+      title: l10n.autofillChromeExtensionTitle,
       child: SettingsRows(
         children: [
           KSwitchRow(
             key: const Key('autofill-enabled'),
             focusNode: _enabledFocus,
             fill: Colors.transparent,
-            title: '浏览器自动填充',
+            title: l10n.autofillBrowserTitle,
             subtitle: status,
             value: view.enabled,
             onChanged: busy
@@ -197,10 +220,10 @@ class _AutofillSettingsState extends State<AutofillSettings> {
               padding: ui.settingsRowPadding,
               child: KNotice(
                 tone: KNoticeTone.error,
-                body: _issueText(view, issue),
+                body: _issueText(l10n, view, issue),
                 actions: [
                   KButton(
-                    '重试',
+                    l10n.commonRetry,
                     key: const Key('autofill-retry'),
                     kind: KButtonKind.secondary,
                     layout: KButtonLayout.compact,
@@ -220,28 +243,42 @@ class _AutofillSettingsState extends State<AutofillSettings> {
     );
   }
 
-  Widget _buildClientsSection(AutofillView view, bool busy) => SettingsSection(
-    title: '已授权浏览器',
-    child: SettingsRows(
-      children: [
-        if (view.clientIds.isEmpty)
-          SettingsNote(view.busy ? '正在刷新…' : '暂无已授权扩展'),
-        for (final id in view.clientIds)
-          _AuthorizedBrowserRow(
-            key: ValueKey(id),
-            id: id,
-            onRevoke: busy ? null : _revokeClient,
-          ),
-      ],
-    ),
-  );
+  Widget _buildClientsSection(AutofillView view, bool busy) {
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
+    return SettingsSection(
+      title: l10n.autofillAuthorizedBrowsersTitle,
+      child: SettingsRows(
+        children: [
+          if (view.clientIds.isEmpty)
+            SettingsNote(
+              view.busy
+                  ? l10n.autofillRefreshing
+                  : l10n.autofillNoAuthorizedExtensions,
+            ),
+          for (final id in view.clientIds)
+            _AuthorizedBrowserRow(
+              key: ValueKey(id),
+              id: id,
+              onRevoke: busy ? null : _revokeClient,
+            ),
+        ],
+      ),
+    );
+  }
 
-  String _issueText(AutofillView view, AutofillIssueView issue) =>
-      switch (issue) {
-        AutofillIssueView.secureStore => '无法访问系统安全存储',
-        AutofillIssueView.connection =>
-          view.enabled && !view.listening ? '自动填充服务未能启动' : '无法连接自动填充服务',
-      };
+  String _issueText(
+    AppLocalizations l10n,
+    AutofillView view,
+    AutofillIssueView issue,
+  ) => switch (issue) {
+    AutofillIssueView.secureStore => l10n.autofillIssueSecureStore,
+    AutofillIssueView.connection =>
+      view.enabled && !view.listening
+          ? l10n.autofillIssueStartFailed
+          : l10n.autofillIssueConnectFailed,
+  };
 }
 
 class _AndroidAutofillSettings extends StatefulWidget {
@@ -304,7 +341,14 @@ class _AndroidAutofillSettingsState extends State<_AndroidAutofillSettings> {
       if (mounted) {
         setState(() => _opening = false);
         if (!opened) {
-          KStatusToast.show(context, '无法打开，请在系统设置中开启', tone: KToastTone.error);
+          final l10n =
+              AppLocalizations.of(context) ??
+              lookupAppLocalizations(const Locale('en'));
+          KStatusToast.show(
+            context,
+            l10n.autofillAndroidOpenFailed,
+            tone: KToastTone.error,
+          );
         }
       }
     }
@@ -325,9 +369,12 @@ class _AndroidAutofillSettingsState extends State<_AndroidAutofillSettings> {
       if (mounted) {
         setState(() => _opening = false);
         if (!opened) {
+          final l10n =
+              AppLocalizations.of(context) ??
+              lookupAppLocalizations(const Locale('en'));
           KStatusToast.show(
             context,
-            '无法打开 Chrome 设置，请在 Chrome 中开启“使用其他服务自动填充”',
+            l10n.autofillAndroidChromeOpenFailed,
             tone: KToastTone.error,
           );
         }
@@ -338,14 +385,17 @@ class _AndroidAutofillSettingsState extends State<_AndroidAutofillSettings> {
   @override
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final status = _status;
     final statusLabel = !_loaded
-        ? '正在检查…'
+        ? l10n.autofillAndroidChecking
         : status == null
-        ? '无法读取状态'
+        ? l10n.autofillAndroidUnavailable
         : status.autofillEnabled
-        ? '已开启'
-        : '未开启';
+        ? l10n.autofillAndroidEnabled
+        : l10n.autofillAndroidDisabled;
     final chromeStatus =
         status?.chromeThirdPartyAutofill ??
         ChromeThirdPartyAutofillStatus.unknown;
@@ -353,12 +403,12 @@ class _AndroidAutofillSettingsState extends State<_AndroidAutofillSettings> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsSection(
-          title: '系统自动填充',
+          title: l10n.autofillAndroidSectionTitle,
           child: SettingsRows(
             children: [
               SettingsDisclosureRow(
                 key: const Key('android-autofill-status'),
-                title: '自动填充服务',
+                title: l10n.autofillAndroidServiceTitle,
                 value: statusLabel,
                 valueColor: status?.autofillEnabled == true
                     ? ui.colors.teal
@@ -369,23 +419,23 @@ class _AndroidAutofillSettingsState extends State<_AndroidAutofillSettings> {
               if (_loaded && status == null)
                 SettingsDisclosureRow(
                   key: const Key('android-autofill-retry'),
-                  title: '重新检查状态',
+                  title: l10n.autofillAndroidRecheck,
                   onPressed: () => unawaited(_refresh()),
                 ),
               if (chromeStatus == ChromeThirdPartyAutofillStatus.enabled)
                 SettingsDisclosureRow(
                   key: const Key('android-chrome-autofill-status'),
-                  title: 'Chrome 第三方自动填充',
-                  value: '已开启',
+                  title: l10n.autofillAndroidChromeTitle,
+                  value: l10n.autofillAndroidEnabled,
                   valueColor: ui.colors.teal,
                   showChevron: false,
                 )
               else if (chromeStatus == ChromeThirdPartyAutofillStatus.disabled)
                 SettingsDisclosureRow(
                   key: const Key('android-chrome-autofill-status'),
-                  title: 'Chrome 第三方自动填充',
-                  subtitle: '在 Chrome 中开启“使用其他服务自动填充”',
-                  value: '未开启',
+                  title: l10n.autofillAndroidChromeTitle,
+                  subtitle: l10n.autofillAndroidChromeDisabledShort,
+                  value: l10n.autofillAndroidDisabled,
                   busy: _opening,
                   onPressed: _opening ? null : _openChromeSettings,
                 ),
@@ -422,15 +472,18 @@ class _AuthorizedBrowserRowState extends State<_AuthorizedBrowserRow> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final id = widget.id;
-    final parsed = parseAutofillClientId(id);
+    final parsed = parseAutofillClientId(id, l10n: l10n);
     final onRevoke = widget.onRevoke;
     return SettingsActionRow(
       title: parsed.browserLabel,
       subtitle: parsed.shortId.isEmpty ? null : parsed.shortId,
       actions: [
         KButton(
-          '撤销',
+          l10n.commonRevoke,
           key: ValueKey('autofill-revoke-$id'),
           focusNode: _revokeFocus,
           kind: KButtonKind.neutral,

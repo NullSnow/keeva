@@ -18,6 +18,7 @@ import 'package:keeva/ui/glyphs.dart';
 import 'package:keeva/ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/l10n_test_helper.dart';
 import 'support/reader_media_fixture.dart';
 import 'support/structure_fixture.dart';
 import 'support/workspace_fixture.dart';
@@ -517,6 +518,9 @@ void main() {
 
     await t.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         theme: keevaTheme(brightness: Brightness.light),
         home: Scaffold(
           body: WorkspaceAttachmentPreview(

@@ -15,6 +15,7 @@ import 'package:keeva/theme/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/credentials_fixture.dart';
+import '../test/support/l10n_test_helper.dart';
 import '../test/support/workspace_harness.dart';
 import 'settings_harness.dart';
 import 'shot_fonts.dart';
@@ -113,6 +114,9 @@ Future<GlobalKey> _mountAboutShot(
       child: MediaQuery(
         data: MediaQueryData.fromView(tester.view),
         child: MaterialApp(
+          localizationsDelegates: kTestLocalizationsDelegates,
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocaleZh,
           debugShowCheckedModeBanner: false,
           theme: theme,
           home: AppSettingsPage(host: host, platform: platform),

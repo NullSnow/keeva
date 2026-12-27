@@ -45,18 +45,21 @@ endif
 DESKTOP := app
 MACOS_TARGET ?= 15.0
 
-.PHONY: quick check check-arch check-rust check-rust-android check-desktop check-tokens check-ui test test-rust test-interop test-desktop test-swift test-windows test-linux sync-macos-signing build-rust build-rust-windows build-rust-linux build-macos build-macos-release build-windows build-windows-release build-linux build-linux-release build-rust-android build-android build-android-release test-android test-ui test-ui-windows test-ui-linux shots showcase tokens icons frb
+.PHONY: quick check check-arch check-i18n check-rust check-rust-android check-desktop check-tokens check-ui test test-rust test-interop test-desktop test-swift test-windows test-linux sync-macos-signing build-rust build-rust-windows build-rust-linux build-macos build-macos-release build-windows build-windows-release build-linux build-linux-release build-rust-android build-android build-android-release test-android test-ui test-ui-windows test-ui-linux shots showcase tokens icons frb
 
 # 迭代：与 check 相同，范围很小，全量检查即可。
 quick: check
 
-check: check-tokens check-ui check-arch check-rust check-desktop
+check: check-tokens check-ui check-i18n check-arch check-rust check-desktop
 
 check-tokens:
 	$(PYTHON) -B tools/gen_tokens.py --check
 
 check-ui:
 	$(PYTHON) -B tools/check_ui.py
+
+check-i18n:
+	$(PYTHON) -B tools/check_i18n.py
 
 check-arch:
 	$(PYTHON) -B tools/check_arch.py

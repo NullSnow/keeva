@@ -1,16 +1,144 @@
 //! Vault import and export commands, interactive slot mapping, and status projections.
 use keeva_core::{
-    ExportAudit, ExportFormat, ExportPhase, FieldAnomaly, ImportBlockReason, ImportDestination,
-    ImportPhase, ImportPreview, SlotId, StagedSlotView, TargetSlot, TransferApiError,
-    TransferError, TransferFailure, TransferStatus, UnimportableReason, Zeroizing,
+    AnomalyKind, ExportAudit, ExportFormat, ExportPhase, FieldAnomaly, ImportBlockReason,
+    ImportDestination, ImportPhase, ImportPreview, SlotId, StagedSlotView, TargetSlot,
+    TransferApiError, TransferError, TransferFailure, TransferStatus, UnimportableReason,
+    Zeroizing,
 };
 
+use crate::runtime::HostRuntime;
+use crate::runtime::labels::ResolvedLocale;
 use crate::runtime::ui_hub::UiDomain;
 
 use super::session::core;
 use super::session_views::FileErrorView;
 use super::ui::{dispatch_reply_events, dispatch_reply_wait_events, publish_domain};
 use super::workspace_save::{DraftSaveIssueView, last_save_event, save_issue_from_event};
+
+fn current_locale() -> String {
+    HostRuntime::global()
+        .map(|rt| rt.locale())
+        .unwrap_or_default()
+}
+
+fn translate_column_label(label: String, locale: ResolvedLocale) -> String {
+    if locale.is_zh() {
+        return label;
+    }
+    if let Some(rest) = label.strip_prefix("第 ")
+        && let Some(num) = rest.strip_suffix(" 列")
+        && !num.is_empty()
+        && num.bytes().all(|b| b.is_ascii_digit())
+    {
+        return format!("Column {num}");
+    }
+    label
+}
+
+fn translate_slot_sample(
+    sample: Option<String>,
+    unimportable: Option<UnimportableReason>,
+    locale: ResolvedLocale,
+) -> Option<String> {
+    if locale.is_zh() {
+        return sample;
+    }
+    if let Some(reason) = unimportable {
+        return Some(match reason {
+            UnimportableReason::PasskeyMissingPrivateKey { count } => {
+                format!("Private key missing · {count}")
+            }
+            UnimportableReason::AttachmentNotBundled { count } => {
+                format!("Content not bundled · {count}")
+            }
+        });
+    }
+    let text = sample?;
+    if let Some((first, rest)) = text.rsplit_once(" 等 ")
+        && let Some(num) = rest.strip_suffix(" 个文件")
+        && !num.is_empty()
+        && num.bytes().all(|b| b.is_ascii_digit())
+    {
+        return Some(format!("{first} and {num} files"));
+    }
+    Some(text)
+}
+
+fn translate_group_name(name: String, locale: ResolvedLocale) -> String {
+    if locale.is_zh() {
+        return name;
+    }
+    if let Some(rest) = name.strip_prefix("导入 · ") {
+        return format!("Import · {rest}");
+    }
+    name
+}
+
+fn translate_record_label(label: String, locale: ResolvedLocale) -> String {
+    if locale.is_zh() {
+        return label;
+    }
+    if let Some(rest) = label.strip_prefix("第 ") {
+        if let Some(num) = rest.strip_suffix(" 行")
+            && !num.is_empty()
+            && num.bytes().all(|b| b.is_ascii_digit())
+        {
+            return format!("Row {num}");
+        }
+        if let Some(num) = rest.strip_suffix(" 项")
+            && !num.is_empty()
+            && num.bytes().all(|b| b.is_ascii_digit())
+        {
+            return format!("Item {num}");
+        }
+    }
+    if let Some(num) = label.strip_prefix("条目 #")
+        && !num.is_empty()
+        && num.bytes().all(|b| b.is_ascii_digit())
+    {
+        return format!("Item #{num}");
+    }
+    label
+}
+
+fn format_csv_warning_en(audit: &ExportAudit) -> String {
+    let mut parts = Vec::with_capacity(3);
+    if audit.omitted_passkeys > 0 {
+        let unit = if audit.omitted_passkeys == 1 {
+            "passkey"
+        } else {
+            "passkeys"
+        };
+        parts.push(format!("{} {unit}", audit.omitted_passkeys));
+    }
+    if audit.omitted_attachments > 0 {
+        let unit = if audit.omitted_attachments == 1 {
+            "attachment"
+        } else {
+            "attachments"
+        };
+        parts.push(format!("{} {unit}", audit.omitted_attachments));
+    }
+    if audit.omitted_extended_entries > 0 {
+        let unit = if audit.omitted_extended_entries == 1 {
+            "extended field"
+        } else {
+            "extended fields"
+        };
+        parts.push(format!("{} {unit}", audit.omitted_extended_entries));
+    }
+    match parts.as_slice() {
+        [] => "All passwords will be saved in plaintext.".to_owned(),
+        [only] => format!("All passwords will be saved in plaintext, excluding {only}."),
+        [first, second] => {
+            format!("All passwords will be saved in plaintext, excluding {first} and {second}.")
+        }
+        [first, second, third] => format!(
+            "All passwords will be saved in plaintext, excluding {first}, {second}, and {third}."
+        ),
+        _ => unreachable!("at most three omission categories"),
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExportFormatView {
@@ -153,17 +281,23 @@ pub struct ImportSlotView {
     pub unimportable: Option<UnimportableReasonView>,
 }
 
-impl From<StagedSlotView> for ImportSlotView {
-    fn from(value: StagedSlotView) -> Self {
+impl ImportSlotView {
+    pub(crate) fn from_core(value: StagedSlotView, locale: ResolvedLocale) -> Self {
         Self {
             slot_id: u32::from(value.id.0),
-            label: value.label,
-            sample: value.sample,
+            label: translate_column_label(value.label, locale),
+            sample: translate_slot_sample(value.sample, value.unimportable, locale),
             target: value.target.into(),
             default_target: value.default_target.into(),
             allowed_targets: value.allowed_targets.into_iter().map(Into::into).collect(),
             unimportable: value.unimportable.map(Into::into),
         }
+    }
+}
+
+impl From<StagedSlotView> for ImportSlotView {
+    fn from(value: StagedSlotView) -> Self {
+        Self::from_core(value, ResolvedLocale::ZhHans)
     }
 }
 
@@ -174,15 +308,43 @@ pub struct FieldAnomalyView {
     pub formatted: String,
 }
 
-impl From<FieldAnomaly> for FieldAnomalyView {
-    fn from(value: FieldAnomaly) -> Self {
-        let detail = value.detail_zh();
-        let formatted = value.format_zh();
+impl FieldAnomalyView {
+    pub(crate) fn from_core(value: FieldAnomaly, locale: ResolvedLocale) -> Self {
+        if locale.is_zh() {
+            let detail = value.detail_zh();
+            let formatted = value.format_zh();
+            return Self {
+                record_label: value.record_label,
+                detail,
+                formatted,
+            };
+        }
+        let record_label = translate_record_label(value.record_label, locale);
+        let detail = match value.kind {
+            AnomalyKind::InvalidFieldIgnored { field_name } => {
+                format!("Invalid \"{field_name}\", ignored")
+            }
+            AnomalyKind::EmptyRecordSkipped { missing_fields } => {
+                let names = missing_fields
+                    .iter()
+                    .map(|name| format!("\"{name}\""))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("Skipped: {names} empty")
+            }
+        };
+        let formatted = format!("{record_label} · {detail}");
         Self {
-            record_label: value.record_label,
+            record_label,
             detail,
             formatted,
         }
+    }
+}
+
+impl From<FieldAnomaly> for FieldAnomalyView {
+    fn from(value: FieldAnomaly) -> Self {
+        Self::from_core(value, ResolvedLocale::ZhHans)
     }
 }
 
@@ -227,23 +389,43 @@ pub struct ImportPreviewView {
     pub anomalies: Vec<FieldAnomalyView>,
 }
 
-impl From<ImportPreview> for ImportPreviewView {
-    fn from(value: ImportPreview) -> Self {
+impl ImportPreviewView {
+    pub(crate) fn from_core(value: ImportPreview, locale: ResolvedLocale) -> Self {
+        let destination = match value.destination {
+            ImportDestination::NewGroup { name } => ImportDestinationView::NewGroup {
+                name: translate_group_name(name, locale),
+            },
+            ImportDestination::ExistingHierarchy => ImportDestinationView::ExistingHierarchy,
+        };
         Self {
             file_name: value.file_name,
             is_csv: value.is_csv,
             csv_has_header: value.csv_has_header,
             mapping_modified: value.mapping_modified,
-            slots: value.slots.into_iter().map(Into::into).collect(),
-            destination: value.destination.into(),
-            default_new_group_name: value.default_new_group_name,
+            slots: value
+                .slots
+                .into_iter()
+                .map(|slot| ImportSlotView::from_core(slot, locale))
+                .collect(),
+            destination,
+            default_new_group_name: translate_group_name(value.default_new_group_name, locale),
             skip_exact_duplicates: value.skip_exact_duplicates,
             duplicate_count: value.duplicate_count as u64,
             importable_entries: value.importable_entries as u64,
             importable_attachments: value.importable_attachments as u64,
             no_fields_selected: value.no_fields_selected,
-            anomalies: value.anomalies.into_iter().map(Into::into).collect(),
+            anomalies: value
+                .anomalies
+                .into_iter()
+                .map(|anomaly| FieldAnomalyView::from_core(anomaly, locale))
+                .collect(),
         }
+    }
+}
+
+impl From<ImportPreview> for ImportPreviewView {
+    fn from(value: ImportPreview) -> Self {
+        Self::from_core(value, ResolvedLocale::ZhHans)
     }
 }
 
@@ -256,9 +438,13 @@ pub struct ExportAuditView {
     pub warning_text: String,
 }
 
-impl From<ExportAudit> for ExportAuditView {
-    fn from(value: ExportAudit) -> Self {
-        let warning_text = value.format_csv_warning_zh();
+impl ExportAuditView {
+    pub(crate) fn from_core(value: ExportAudit, locale: ResolvedLocale) -> Self {
+        let warning_text = if locale.is_zh() {
+            value.format_csv_warning_zh()
+        } else {
+            format_csv_warning_en(&value)
+        };
         Self {
             exportable_entries: value.exportable_entries as u64,
             omitted_passkeys: value.omitted_passkeys as u64,
@@ -266,6 +452,12 @@ impl From<ExportAudit> for ExportAuditView {
             omitted_extended_entries: value.omitted_extended_entries as u64,
             warning_text,
         }
+    }
+}
+
+impl From<ExportAudit> for ExportAuditView {
+    fn from(value: ExportAudit) -> Self {
+        Self::from_core(value, ResolvedLocale::ZhHans)
     }
 }
 
@@ -359,17 +551,23 @@ pub enum ImportPhaseView {
     Saving,
 }
 
-impl From<ImportPhase> for ImportPhaseView {
-    fn from(value: ImportPhase) -> Self {
+impl ImportPhaseView {
+    pub(crate) fn from_core(value: ImportPhase, locale: ResolvedLocale) -> Self {
         match value {
             ImportPhase::Idle => Self::Idle,
             ImportPhase::Choosing => Self::Choosing,
             ImportPhase::Reading => Self::Reading,
             ImportPhase::Staged { preview } => Self::Staged {
-                preview: (*preview).into(),
+                preview: ImportPreviewView::from_core(*preview, locale),
             },
             ImportPhase::Saving => Self::Saving,
         }
+    }
+}
+
+impl From<ImportPhase> for ImportPhaseView {
+    fn from(value: ImportPhase) -> Self {
+        Self::from_core(value, ResolvedLocale::ZhHans)
     }
 }
 
@@ -403,17 +601,23 @@ pub struct TransferStatusView {
     pub csv_export_audit: ExportAuditView,
 }
 
-impl From<TransferStatus> for TransferStatusView {
-    fn from(value: TransferStatus) -> Self {
+impl TransferStatusView {
+    pub(crate) fn from_core(value: TransferStatus, locale: ResolvedLocale) -> Self {
         Self {
-            import_phase: value.import_phase.into(),
+            import_phase: ImportPhaseView::from_core(value.import_phase, locale),
             export_phase: value.export_phase.into(),
             import_block: value.import_block.map(Into::into),
             can_import: value.can_import,
             can_export: value.can_export,
             export_busy: value.export_busy,
-            csv_export_audit: value.csv_export_audit.into(),
+            csv_export_audit: ExportAuditView::from_core(value.csv_export_audit, locale),
         }
+    }
+}
+
+impl From<TransferStatus> for TransferStatusView {
+    fn from(value: TransferStatus) -> Self {
+        Self::from_core(value, ResolvedLocale::ZhHans)
     }
 }
 
@@ -452,8 +656,9 @@ fn import_pick_outcome(session: &str, events: Vec<keeva_core::Event>) -> ImportP
     if let Ok(status) = core().workspace_transfer_status(session)
         && let ImportPhase::Staged { preview } = status.import_phase
     {
+        let locale = ResolvedLocale::from_tag(&current_locale());
         return ImportPickOutcomeView::Staged {
-            preview: (*preview).into(),
+            preview: ImportPreviewView::from_core(*preview, locale),
         };
     }
     ImportPickOutcomeView::Cancelled
@@ -494,7 +699,11 @@ fn vault_export_outcome_from_events(events: Vec<keeva_core::Event>) -> VaultExpo
 pub fn workspace_transfer_status(
     session: String,
 ) -> Result<TransferStatusView, TransferApiErrorView> {
-    Ok(core().workspace_transfer_status(&session)?.into())
+    let locale = ResolvedLocale::from_tag(&current_locale());
+    Ok(TransferStatusView::from_core(
+        core().workspace_transfer_status(&session)?,
+        locale,
+    ))
 }
 
 pub fn workspace_import_pick_file(
@@ -512,7 +721,8 @@ pub fn workspace_import_set_slot_target(
     let id = u16::try_from(slot_id).map_err(|_| TransferApiErrorView::InvalidSlot)?;
     let preview = core().workspace_import_set_slot_target(&session, SlotId(id), target.into())?;
     publish_domain(UiDomain::Workspace);
-    Ok(preview.into())
+    let locale = ResolvedLocale::from_tag(&current_locale());
+    Ok(ImportPreviewView::from_core(preview, locale))
 }
 
 pub fn workspace_import_reset_mappings(
@@ -520,7 +730,8 @@ pub fn workspace_import_reset_mappings(
 ) -> Result<ImportPreviewView, TransferApiErrorView> {
     let preview = core().workspace_import_reset_mappings(&session)?;
     publish_domain(UiDomain::Workspace);
-    Ok(preview.into())
+    let locale = ResolvedLocale::from_tag(&current_locale());
+    Ok(ImportPreviewView::from_core(preview, locale))
 }
 
 pub fn workspace_import_set_csv_has_header(
@@ -529,7 +740,8 @@ pub fn workspace_import_set_csv_has_header(
 ) -> Result<ImportPreviewView, TransferApiErrorView> {
     let preview = core().workspace_import_set_csv_has_header(&session, has_header)?;
     publish_domain(UiDomain::Workspace);
-    Ok(preview.into())
+    let locale = ResolvedLocale::from_tag(&current_locale());
+    Ok(ImportPreviewView::from_core(preview, locale))
 }
 
 pub fn workspace_import_set_options(
@@ -540,7 +752,8 @@ pub fn workspace_import_set_options(
     let preview =
         core().workspace_import_set_options(&session, destination.into(), skip_exact_duplicates)?;
     publish_domain(UiDomain::Workspace);
-    Ok(preview.into())
+    let locale = ResolvedLocale::from_tag(&current_locale());
+    Ok(ImportPreviewView::from_core(preview, locale))
 }
 
 #[flutter_rust_bridge::frb(sync)]
@@ -611,6 +824,78 @@ mod tests {
         assert_eq!(
             workspace_transfer_status("missing-session".into()).err(),
             Some(TransferApiErrorView::Stale)
+        );
+    }
+
+    #[test]
+    fn transfer_views_localize_for_english_locale() {
+        let audit_view = ExportAuditView::from_core(
+            ExportAudit {
+                exportable_entries: 42,
+                omitted_passkeys: 4,
+                omitted_attachments: 1,
+                omitted_extended_entries: 2,
+            },
+            ResolvedLocale::En,
+        );
+        assert_eq!(
+            audit_view.warning_text,
+            "All passwords will be saved in plaintext, excluding 4 passkeys, 1 attachment, and 2 extended fields."
+        );
+
+        let anomaly = FieldAnomalyView::from_core(
+            FieldAnomaly {
+                record_label: "第 27 行".into(),
+                kind: AnomalyKind::InvalidFieldIgnored {
+                    field_name: "TOTP".into(),
+                },
+            },
+            ResolvedLocale::En,
+        );
+        assert_eq!(anomaly.record_label, "Row 27");
+        assert_eq!(anomaly.formatted, "Row 27 · Invalid \"TOTP\", ignored");
+
+        let slot = ImportSlotView::from_core(
+            StagedSlotView {
+                id: SlotId(1),
+                label: "第 1 列".into(),
+                sample: Some("photo.png 等 2 个文件".into()),
+                target: TargetSlot::AttachmentBundle,
+                default_target: TargetSlot::AttachmentBundle,
+                allowed_targets: vec![TargetSlot::AttachmentBundle],
+                unimportable: None,
+            },
+            ResolvedLocale::En,
+        );
+        assert_eq!(slot.label, "Column 1");
+        assert_eq!(slot.sample.as_deref(), Some("photo.png and 2 files"));
+
+        let preview = ImportPreviewView::from_core(
+            ImportPreview {
+                file_name: "sample.csv".into(),
+                is_csv: true,
+                csv_has_header: false,
+                mapping_modified: false,
+                slots: vec![],
+                destination: ImportDestination::NewGroup {
+                    name: "导入 · 2026-12-26".into(),
+                },
+                default_new_group_name: "导入 · 2026-12-26".into(),
+                skip_exact_duplicates: true,
+                duplicate_count: 0,
+                importable_entries: 1,
+                importable_attachments: 0,
+                no_fields_selected: false,
+                anomalies: vec![],
+            },
+            ResolvedLocale::En,
+        );
+        assert_eq!(preview.default_new_group_name, "Import · 2026-12-26");
+        assert_eq!(
+            preview.destination,
+            ImportDestinationView::NewGroup {
+                name: "Import · 2026-12-26".into(),
+            }
         );
     }
 

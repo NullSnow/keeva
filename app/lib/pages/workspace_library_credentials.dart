@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/vault.dart';
 import '../src/rust/api/workspace_save.dart';
 import '../theme/theme.dart';
@@ -79,8 +80,10 @@ class LibraryCredentialsFormState extends State<LibraryCredentialsForm> {
           cancelled: (saved: false, verify: false, issue: null),
           barrierDismissible: false,
           barrierLabel: mode == _CredentialDialogMode.password
-              ? '关闭更改主密码'
-              : (widget.existingKeyFileName != null ? '关闭更改密钥文件' : '关闭设置密钥文件'),
+              ? context.l10n.credentialsCloseChangePassword
+              : (widget.existingKeyFileName != null
+                    ? context.l10n.credentialsCloseChangeKeyFile
+                    : context.l10n.credentialsCloseKeyFile),
           sheetTransition:
               MediaQuery.sizeOf(context).width < KBreakpoint.medium,
           builder: (close) => _LibraryCredentialDialog(
@@ -117,6 +120,7 @@ class LibraryCredentialsFormState extends State<LibraryCredentialsForm> {
 
   Future<void> _verifyPending() async {
     if (!widget.enabled || isBusy || !widget.verifying) return;
+    final l = context.l10n;
     final session = widget.session;
     setState(() {
       _saving = true;
@@ -130,13 +134,15 @@ class LibraryCredentialsFormState extends State<LibraryCredentialsForm> {
     } on DraftSaveIssueView catch (issue) {
       result = (issue: issue, verify: false);
     } on Exception {
-      fallbackMessage = '暂时无法确认是否保存成功';
+      fallbackMessage = l.credentialsSaveStatusUnknown;
       result = (issue: null, verify: true);
     }
     if (!mounted || widget.session != session) return;
     final issueMessage =
         fallbackMessage ??
-        (result.issue != null ? draftSaveIssueText(result.issue!) : null);
+        (result.issue != null
+            ? draftSaveIssueText(result.issue!, l10n: context.l10n)
+            : null);
     setState(() {
       _saving = false;
       _submitIssueMessage = issueMessage;
@@ -155,6 +161,7 @@ class LibraryCredentialsFormState extends State<LibraryCredentialsForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final existing = widget.existingKeyFileName;
     final canOpen = widget.enabled && !isBusy && !widget.verifying;
     if (widget.verifying) {
@@ -167,20 +174,22 @@ class LibraryCredentialsFormState extends State<LibraryCredentialsForm> {
       );
     }
     return SettingsSection(
-      title: '凭据',
+      title: l.credentialsSectionTitle,
       child: SettingsRows(
         children: [
           SettingsDisclosureRow(
             key: const Key('library-credentials-change-password'),
-            title: '主密码',
+            title: l.unlockMasterPassword,
             onPressed: canOpen
                 ? () => unawaited(_openDialog(_CredentialDialogMode.password))
                 : null,
           ),
           SettingsDisclosureRow(
             key: const Key('library-credentials-change-key-file'),
-            title: '密钥文件',
-            value: existing != null ? fallbackFileName(existing) : '未设置',
+            title: l.commonKeyFile,
+            value: existing != null
+                ? fallbackFileName(existing, l10n: l)
+                : l.commonNotSet,
             onPressed: canOpen
                 ? () => unawaited(_openDialog(_CredentialDialogMode.keyFile))
                 : null,
@@ -387,7 +396,8 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
   }) async {
     if (_isBusy) return;
     final generate = _generatingKeyFile;
-    const generationUncertain = '无法确认是否已生成，请检查目标位置';
+    final l = context.l10n;
+    final generationUncertain = l.credentialsKeyFileGenerationUncertain;
     setState(() {
       _visible.clear();
       _picking = true;
@@ -429,7 +439,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
           _submitIssueMessage = switch (issue) {
             DraftSaveIssueView.outcomeUncertain when generate =>
               generationUncertain,
-            _ => draftSaveIssueText(issue),
+            _ => draftSaveIssueText(issue, l10n: l),
           };
         });
       }
@@ -443,7 +453,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
           _submitIssueKind = null;
           _submitIssueMessage = generate
               ? generationUncertain
-              : '无法读取密钥文件，请重新选择';
+              : l.credentialsKeyFileReadFailed;
         });
       }
     } finally {
@@ -467,10 +477,12 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
       _visible.clear();
       _confirming = true;
     });
+    final l = context.l10n;
     final confirmCopy = libraryCredentialConfirmCopy(
       changingPassword: _isPasswordMode && _new.text.isNotEmpty,
       keyFilePolicy: _isPasswordMode ? LibraryKeyFilePolicy.keep : _policy,
       hasExistingKeyFile: widget.existingKeyFileName != null,
+      l10n: l,
     );
     bool confirmed = false;
     try {
@@ -478,7 +490,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
         context,
         title: confirmCopy.title,
         detail: confirmCopy.detail,
-        action: '确认更新',
+        action: l.credentialsConfirmUpdate,
       );
     } finally {
       if (mounted) setState(() => _confirming = false);
@@ -492,6 +504,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
       _visible.clear();
       _saving = true;
     });
+    final l = context.l10n;
     final picked = _isPasswordMode ? null : _picked;
     final release = widget.onReleaseKeyFile;
     CredentialSaveResult result;
@@ -509,7 +522,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
       caughtIssue = issue;
       result = (issue: issue, verify: false);
     } on Exception {
-      fallbackMessage = '暂时无法确认是否保存成功';
+      fallbackMessage = l.credentialsSaveStatusUnknown;
       result = (issue: null, verify: true);
     }
     final issueKind = result.issue ?? caughtIssue;
@@ -522,7 +535,9 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
     }
     final issueMessage =
         fallbackMessage ??
-        (issueKind != null ? draftSaveIssueText(issueKind) : null);
+        (issueKind != null
+            ? draftSaveIssueText(issueKind, l10n: context.l10n)
+            : null);
     if (result.verify || !hasError) {
       _picked = null;
       widget.onClose((
@@ -565,15 +580,20 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
     super.dispose();
   }
 
-  Widget _buildKeyPolicyRadios(KUi ui) {
+  Widget _buildKeyPolicyRadios(AppLocalizations l, KUi ui) {
     final c = ui.colors;
     final existing = widget.existingKeyFileName;
     final hasExisting = existing != null;
     final options = <(LibraryKeyFilePolicy, String)>[
-      (LibraryKeyFilePolicy.keep, '保持不变'),
-      (LibraryKeyFilePolicy.replace, hasExisting ? '更换' : '选择已有文件'),
-      (LibraryKeyFilePolicy.generate, '生成新文件'),
-      if (hasExisting) (LibraryKeyFilePolicy.remove, '移除'),
+      (LibraryKeyFilePolicy.keep, l.commonKeepUnchanged),
+      (
+        LibraryKeyFilePolicy.replace,
+        hasExisting
+            ? l.credentialsPolicyReplaceExisting
+            : l.credentialsPolicyChooseExisting,
+      ),
+      (LibraryKeyFilePolicy.generate, l.credentialsPolicyGenerateNew),
+      if (hasExisting) (LibraryKeyFilePolicy.remove, l.commonRemove),
     ];
     return SettingsRows(
       children: [
@@ -642,6 +662,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final ui = KUi.of(context);
     final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
     final existing = widget.existingKeyFileName;
@@ -658,29 +679,31 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
               : 'library-key-file-dialog',
         ),
         title: _isPasswordMode
-            ? '更改主密码'
-            : (existing != null ? '更改密钥文件' : '设置密钥文件'),
+            ? l.credentialsChangePasswordTitle
+            : (existing != null
+                  ? l.credentialsChangeKeyFileTitle
+                  : l.credentialsSetupKeyFileTitle),
         compact: compact,
         showClose: !compact,
         maxWidth: KLayout.dialogMax,
         headerDivider: true,
         footerDivider: true,
         closeKey: const Key('library-credentials-close'),
-        closeLabel: '取消',
+        closeLabel: l.commonCancel,
         onClose: _isBusy ? null : _cancel,
         footer: Row(
           mainAxisAlignment: MainAxisAlignment.end,
           spacing: KSpace.sm,
           children: [
             KButton(
-              '取消',
+              l.commonCancel,
               key: const Key('library-credentials-cancel'),
               kind: KButtonKind.neutral,
               capsule: true,
               onPressed: _isBusy ? null : _cancel,
             ),
             KButton(
-              '保存更改',
+              l.credentialsSaveChanges,
               key: const Key('library-credentials-save'),
               kind: KButtonKind.primary,
               capsule: true,
@@ -695,7 +718,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
           spacing: KSpace.md,
           children: [
             LibraryCredentialPasswordField(
-              label: '当前主密码',
+              label: l.commonCurrentMasterPassword,
               fieldKey: 'library-current-password',
               controller: _current,
               focusNode: _currentFocus,
@@ -710,7 +733,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
             ),
             if (_isPasswordMode) ...[
               LibraryCredentialPasswordField(
-                label: '新主密码',
+                label: l.commonNewMasterPassword,
                 fieldKey: 'library-new-password',
                 controller: _new,
                 focusNode: _newFocus,
@@ -726,7 +749,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
                 ),
               ),
               LibraryCredentialPasswordField(
-                label: '确认新主密码',
+                label: l.credentialsConfirmNewPassword,
                 fieldKey: 'library-confirm-password',
                 controller: _confirmation,
                 focusNode: _confirmationFocus,
@@ -746,13 +769,13 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
                 spacing: KSpace.xs,
                 children: [
                   Text(
-                    '密钥文件',
+                    l.commonKeyFile,
                     style: ui.style(
                       ui.type.fieldLabel,
                       color: ui.colors.onSurfaceVariant,
                     ),
                   ),
-                  _buildKeyPolicyRadios(ui),
+                  _buildKeyPolicyRadios(l, ui),
                 ],
               ),
               if (LibraryCredentialKeyFileField.showsContent(

@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const t = (key, subs) => globalThis.KeevaI18n?.t(key, subs) ?? (globalThis.chrome?.i18n?.getMessage?.(key, subs) || key);
   const defaultAppearance = {
     colorStyle: ['ocean', 'violet', 'emerald', 'terracotta', 'amber', 'berry'],
     appearanceMode: ['system', 'light', 'dark'],
@@ -99,7 +100,7 @@
       this.dom.results.replaceChildren();
       this.views.updateClearSearch(this.dom);
       if (event.isComposing) return;
-      if (this.search) this.views.appendWaiting(this.doc, this.dom.results, '正在搜索…');
+      if (this.search) this.views.appendWaiting(this.doc, this.dom.results, t('searching'));
       if (this.search) this.timer = setTimeout(() => this.query(this.intent), 250);
       else this.query(this.intent);
     }
@@ -168,11 +169,11 @@
         const value = await this.options.getClientId();
         if (this.disposed) return;
         this.clientId = typeof value === 'string' && value.trim() ? value.trim() : null;
-        this.dom.idCode.textContent = this.clientId || '不可用';
+        this.dom.idCode.textContent = this.clientId || t('id_unavailable');
         this.dom.idCopy.hidden = this.dom.idCopy.disabled = !this.clientId;
       } catch {
         if (this.disposed) return;
-        this.dom.idCode.textContent = '不可用';
+        this.dom.idCode.textContent = t('id_unavailable');
         this.dom.idCopy.hidden = this.dom.idCopy.disabled = true;
       } finally {
         this.clientIdLoading = false;
@@ -184,10 +185,10 @@
       try {
         await globalThis.navigator?.clipboard?.writeText?.(this.clientId);
         if (this.disposed) return;
-        this.dom.idCopy.textContent = '已复制';
+        this.dom.idCopy.textContent = t('action_copied');
         clearTimeout(this.copyTimer);
         this.copyTimer = setTimeout(() => {
-          if (!this.disposed && this.dom.idCopy) this.dom.idCopy.textContent = '复制';
+          if (!this.disposed && this.dom.idCopy) this.dom.idCopy.textContent = t('action_copy');
         }, 1600);
       } catch {
         /* Clipboard unavailable on non-secure origins. */

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/workspace.dart';
 import '../src/rust/api/workspace_structure.dart';
 import '../theme/theme.dart';
@@ -135,15 +136,16 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         : constrained;
   }
 
-  void _openCreateGroup(String rootGroupId) => widget.actions.onOpenStructure(
-    StructureRequest(
-      StructureIntentView(
-        kind: StructureIntentKindView.createGroup,
-        group: rootGroupId,
-      ),
-      nameTitle: '新建分组',
-    ),
-  );
+  void _openCreateGroup(AppLocalizations l, String rootGroupId) =>
+      widget.actions.onOpenStructure(
+        StructureRequest(
+          StructureIntentView(
+            kind: StructureIntentKindView.createGroup,
+            group: rootGroupId,
+          ),
+          nameTitle: l.navNewGroup,
+        ),
+      );
 
   Widget _buildScopeRow({
     required Key key,
@@ -241,13 +243,14 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
   }
 
   Widget _buildRailItem(KUi ui, NavItem item, bool pointerRail) {
+    final l = context.l10n;
     final c = ui.colors;
     switch (item) {
       case NavAllItem(:final count):
         return _buildScopeRow(
           key: const Key('group-all'),
           scope: const BrowseScopeView(kind: ScopeKindView.all),
-          label: '全部',
+          label: l.commonAll,
           icon: const IdentityGlyphIcon(IdentityGlyph.vault),
           fill: c.primaryContainer,
           ink: c.onPrimaryContainer,
@@ -259,7 +262,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         return _buildScopeRow(
           key: const Key('workspace-favorites'),
           scope: const BrowseScopeView(kind: ScopeKindView.favorites),
-          label: '收藏',
+          label: l.commonFavorites,
           icon: const IdentityGlyphIcon(IdentityGlyph.star),
           fill: c.roseC,
           ink: c.onRoseC,
@@ -272,7 +275,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         return _buildScopeRow(
           key: const Key('workspace-totp'),
           scope: const BrowseScopeView(kind: ScopeKindView.totp),
-          label: '二次验证码',
+          label: l.commonTotp,
           icon: const IdentityGlyphIcon(IdentityGlyph.timer),
           fill: c.tealC,
           ink: c.onTealC,
@@ -285,7 +288,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         return _buildScopeRow(
           key: const Key('workspace-passkey'),
           scope: const BrowseScopeView(kind: ScopeKindView.passkey),
-          label: '通行密钥',
+          label: l.commonPasskey,
           icon: const GlyphIcon(Glyph.fingerprint),
           fill: c.tealC,
           ink: c.onTealC,
@@ -298,7 +301,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         return _buildScopeRow(
           key: const Key('workspace-recycle'),
           scope: const BrowseScopeView(kind: ScopeKindView.recycle),
-          label: '回收站',
+          label: l.commonRecycleBin,
           icon: const IdentityGlyphIcon(IdentityGlyph.trash),
           fill: c.roseC,
           ink: c.onRoseC,
@@ -330,9 +333,9 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
               ? Center(
                   child: KIconAction(
                     key: const Key('workspace-new-group'),
-                    label: '新建分组',
+                    label: l.navNewGroup,
                     glyph: Glyph.plus,
-                    onPressed: () => _openCreateGroup(rootGroupId),
+                    onPressed: () => _openCreateGroup(l, rootGroupId),
                   ),
                 )
               : null,
@@ -341,9 +344,9 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         return Center(
           child: KIconAction(
             key: const Key('workspace-new-group'),
-            label: '新建分组',
+            label: l.navNewGroup,
             glyph: Glyph.plus,
-            onPressed: () => _openCreateGroup(rootGroupId),
+            onPressed: () => _openCreateGroup(l, rootGroupId),
           ),
         );
       case NavGroupItem():
@@ -396,7 +399,12 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
     );
   }
 
-  Widget _buildGroupsHeader(KUi ui, String rootGroupId, int count) {
+  Widget _buildGroupsHeader(
+    AppLocalizations l,
+    KUi ui,
+    String rootGroupId,
+    int count,
+  ) {
     final c = ui.colors;
     final drawer = widget.model.drawer;
     return Padding(
@@ -417,7 +425,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        '分组',
+                        l.commonGroups,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ui.style(
@@ -429,7 +437,9 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
                   )
                 : Semantics(
                     button: true,
-                    label: _groupsExpanded ? '收起分组' : '展开分组',
+                    label: _groupsExpanded
+                        ? l.navCollapseGroups
+                        : l.navExpandGroups,
                     onTap: _toggleGroupsSection,
                     excludeSemantics: true,
                     child: MouseRegion(
@@ -458,7 +468,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
                               ),
                               Flexible(
                                 child: Text(
-                                  '分组',
+                                  l.commonGroups,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: ui.style(
@@ -494,8 +504,8 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
                   ? KIconActionStyle.liquidToolbar
                   : KIconActionStyle.standard,
               glyph: Glyph.plus,
-              label: '新建分组',
-              onPressed: () => _openCreateGroup(rootGroupId),
+              label: l.navNewGroup,
+              onPressed: () => _openCreateGroup(l, rootGroupId),
             ),
         ],
       ),
@@ -503,6 +513,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
   }
 
   Widget _buildExpandedSections(KUi ui) {
+    final l = context.l10n;
     final c = ui.colors;
     final model = widget.model;
     final drawer = model.drawer;
@@ -525,6 +536,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
             model.recycleGroups,
             recycleExpanded: _recycleExpanded,
             expandedGroupIds: _expandedGroups,
+            l10n: l,
           )
         : const <NavGroupItem>[];
     final dividerColor = ui.liquid
@@ -546,7 +558,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
                     ui,
                     key: const Key('group-all'),
                     scope: const BrowseScopeView(kind: ScopeKindView.all),
-                    label: '全部',
+                    label: l.commonAll,
                     icon: const IdentityGlyphIcon(IdentityGlyph.vault),
                     fill: c.primaryContainer,
                     ink: c.onPrimaryContainer,
@@ -559,7 +571,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
                     ui,
                     key: const Key('workspace-favorites'),
                     scope: const BrowseScopeView(kind: ScopeKindView.favorites),
-                    label: '收藏',
+                    label: l.commonFavorites,
                     icon: const IdentityGlyphIcon(IdentityGlyph.star),
                     fill: c.roseC,
                     ink: c.onRoseC,
@@ -577,8 +589,8 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
                     ui,
                     key: const Key('workspace-totp'),
                     scope: const BrowseScopeView(kind: ScopeKindView.totp),
-                    label: '验证码',
-                    semanticsLabel: '二次验证码',
+                    label: l.navTotpShort,
+                    semanticsLabel: l.commonTotp,
                     icon: const IdentityGlyphIcon(IdentityGlyph.timer),
                     fill: c.tealC,
                     ink: c.onTealC,
@@ -591,7 +603,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
                     ui,
                     key: const Key('workspace-passkey'),
                     scope: const BrowseScopeView(kind: ScopeKindView.passkey),
-                    label: '通行密钥',
+                    label: l.commonPasskey,
                     icon: const GlyphIcon(Glyph.fingerprint),
                     fill: c.tealC,
                     ink: c.onTealC,
@@ -605,7 +617,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         ),
         if (hasGroups) ...[
           const SizedBox(height: KSpace.md),
-          _buildGroupsHeader(ui, root.id, root.children.length),
+          _buildGroupsHeader(l, ui, root.id, root.children.length),
           for (final item in groups) _buildGroupItem(ui, item, false),
         ],
         Divider(
@@ -616,7 +628,7 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         _buildScopeRow(
           key: const Key('workspace-recycle'),
           scope: const BrowseScopeView(kind: ScopeKindView.recycle),
-          label: '回收站',
+          label: l.commonRecycleBin,
           icon: const IdentityGlyphIcon(IdentityGlyph.trash),
           fill: c.roseC,
           ink: c.onRoseC,
@@ -634,14 +646,15 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
   }
 
   List<Widget> _buildFooter(KUi ui) {
+    final l = context.l10n;
     final c = ui.colors;
     final model = widget.model;
     final items = <KNavUtilityTrayItem>[
       if (model.hasVault)
         KNavUtilityTrayItem(
           key: const Key('workspace-generator'),
-          label: '生成',
-          tooltip: '生成密码',
+          label: l.navGeneratorShort,
+          tooltip: l.menuGenerator,
           focusNode: widget.controls.generatorFocus,
           icon: IdentityGlyphIcon(
             IdentityGlyph.passwordGenerate,
@@ -653,8 +666,8 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
       if (widget.actions.onOpenSettings case final openSettings?)
         KNavUtilityTrayItem(
           key: const Key('workspace-settings'),
-          label: '设置',
-          tooltip: '设置',
+          label: l.commonSettings,
+          tooltip: l.commonSettings,
           icon: GlyphIcon(
             Glyph.settings,
             size: KIconSize.md,
@@ -664,8 +677,8 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
         ),
       KNavUtilityTrayItem(
         key: const Key('lock'),
-        label: '锁定',
-        tooltip: '锁定',
+        label: l.commonLock,
+        tooltip: l.commonLock,
         icon: GlyphIcon(Glyph.lock, size: KIconSize.md, color: c.onRoseC),
         onPressed: widget.actions.onLock,
       ),

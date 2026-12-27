@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../host/effect_host.dart';
+import '../l10n/l10n.dart';
 import '../src/rust/api/remote.dart';
 import '../src/rust/api/session.dart'
     show
@@ -127,9 +128,13 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
     }
   }
 
+  AppLocalizations get _l10n =>
+      AppLocalizations.of(context) ??
+      lookupAppLocalizations(const Locale('en'));
+
   String _pendingKeyFileName() {
     final trimmed = _name.text.trim();
-    return trimmed.isEmpty ? '密钥文件.keyx' : '$trimmed.keyx';
+    return trimmed.isEmpty ? _l10n.createDefaultKeyFileName : '$trimmed.keyx';
   }
 
   void _releaseExistingKey() {
@@ -165,10 +170,12 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
         case CreateKeyFilePickOutcomeView_Cancelled():
           break;
         case CreateKeyFilePickOutcomeView_Failed(:final error):
-          setState(() => _existingKeyError = errorText(error));
+          setState(() => _existingKeyError = errorText(error, l10n: _l10n));
       }
     } on Object {
-      if (mounted) setState(() => _existingKeyError = '无法读取密钥文件');
+      if (mounted) {
+        setState(() => _existingKeyError = _l10n.createExistingKeyReadError);
+      }
     } finally {
       if (mounted) setState(() => _pickingKeyFile = false);
     }
@@ -220,23 +227,23 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
 
   String? get _nameError {
     if (_validationError == CreateValidationErrorView.emptyName) {
-      return '请输入名称';
+      return _l10n.createNameRequired;
     }
     if (_nameTouched && _name.text.trim().isEmpty) {
-      return '请输入名称';
+      return _l10n.createNameRequired;
     }
     return null;
   }
 
   String? get _masterError {
     if (_validationError == CreateValidationErrorView.emptyPassword) {
-      return '请输入主密码';
+      return _l10n.accessErrorEmptyPassword;
     }
     if (_validationError == CreateValidationErrorView.passwordTooLong) {
-      return errorText(OpenErrorView.passwordTooLong);
+      return errorText(OpenErrorView.passwordTooLong, l10n: _l10n);
     }
     if (_masterTouched && _master.text.isEmpty) {
-      return '请输入主密码';
+      return _l10n.accessErrorEmptyPassword;
     }
     return null;
   }
@@ -244,10 +251,10 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
   String? get _confirmError {
     if (_validationError ==
         CreateValidationErrorView.passwordConfirmationMismatch) {
-      return '两次输入的主密码不一致';
+      return _l10n.createPasswordMismatch;
     }
     if (_confirm.text.isNotEmpty && _confirm.text != _master.text) {
-      return '两次输入的主密码不一致';
+      return _l10n.createPasswordMismatch;
     }
     return null;
   }
@@ -360,10 +367,10 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
     if (_hasDraftInput) {
       final confirmed = await _cancelConfirm.ask(
         context,
-        title: '放弃新建密码库？',
-        detail: '已填写的内容将丢失',
-        cancel: '继续填写',
-        action: '放弃',
+        title: _l10n.createAbandonTitle,
+        detail: _l10n.createAbandonDetail,
+        cancel: _l10n.createAbandonCancel,
+        action: _l10n.commonDiscard,
         danger: true,
       );
       if (!mounted || !confirmed) return;
@@ -377,7 +384,9 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
     widget.onCancel();
   }
 
-  String get _pageTitle => _step == _CreateStep.keyFile ? '密钥文件' : '新建密码库';
+  String get _pageTitle => _step == _CreateStep.keyFile
+      ? _l10n.createStepKeyFileTitle
+      : _l10n.createTitle;
 
   String? get _visibleError {
     final err = widget.error;
@@ -429,7 +438,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
                           trailing: KIconAction(
                             key: const Key('create-error-dismiss'),
                             glyph: Glyph.close,
-                            label: '关闭错误提示',
+                            label: _l10n.createDismissError,
                             onPressed: () =>
                                 setState(() => _dismissedError = error),
                           ),
@@ -450,7 +459,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
     title: _pageTitle,
     leading: KIconAction(
       key: const Key('create-cancel'),
-      label: '返回',
+      label: _l10n.commonBack,
       glyph: Glyph.back,
       style: KIconActionStyle.liquidToolbar,
       onPressed: _isBusy ? null : _handleBack,
@@ -462,7 +471,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
     children: [
       KIconAction(
         key: const Key('create-back'),
-        label: '返回',
+        label: _l10n.commonBack,
         glyph: Glyph.back,
         style: KIconActionStyle.standard,
         onPressed: _isBusy ? null : _handleBack,
@@ -484,7 +493,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
   Widget? _buildPrimaryCta() => switch (_step) {
     _CreateStep.location => null,
     _CreateStep.info => KButton(
-      '下一步',
+      _l10n.commonNext,
       key: const Key('create-step2-next'),
       kind: KButtonKind.primary,
       layout: KButtonLayout.form,
@@ -493,7 +502,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
           : null,
     ),
     _CreateStep.keyFile => KButton(
-      _isBusy ? '正在创建…' : '创建密码库',
+      _isBusy ? _l10n.createSubmitting : _l10n.createSubmit,
       key: const Key('create-submit'),
       kind: KButtonKind.primary,
       layout: KButtonLayout.form,
@@ -564,7 +573,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
       ),
       const SizedBox(height: KSpace.fieldGap),
       KField(
-        label: '名称',
+        label: _l10n.remoteWebdavName,
         fieldKey: const Key('create-name'),
         controller: _name,
         focusNode: _nameFocus,
@@ -581,11 +590,11 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
       ),
       const SizedBox(height: KSpace.fieldGap),
       CreateSecretField(
-        label: '主密码',
+        label: _l10n.unlockMasterPassword,
         fieldKey: const Key('create-password'),
         toggleKey: const Key('toggle-create-password-visibility'),
-        showTooltip: '显示主密码',
-        hideTooltip: '隐藏主密码',
+        showTooltip: _l10n.unlockShowMasterPassword,
+        hideTooltip: _l10n.unlockHideMasterPassword,
         controller: _master,
         focusNode: _masterFocus,
         error: _masterError,
@@ -599,11 +608,11 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
       KStrengthMeter(empty: _master.text.isEmpty, score: _score),
       const SizedBox(height: KSpace.fieldGap),
       CreateSecretField(
-        label: '确认主密码',
+        label: _l10n.createConfirmPassword,
         fieldKey: const Key('create-confirm'),
         toggleKey: const Key('toggle-create-confirm-visibility'),
-        showTooltip: '显示确认主密码',
-        hideTooltip: '隐藏确认主密码',
+        showTooltip: _l10n.createShowConfirmPassword,
+        hideTooltip: _l10n.createHideConfirmPassword,
         controller: _confirm,
         focusNode: _confirmFocus,
         error: _confirmError,
@@ -625,7 +634,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
       if (showPrimaryButton) ...[
         const SizedBox(height: KSpace.lg),
         KButton(
-          '下一步',
+          _l10n.commonNext,
           key: const Key('create-step2-next'),
           kind: KButtonKind.primary,
           layout: KButtonLayout.form,

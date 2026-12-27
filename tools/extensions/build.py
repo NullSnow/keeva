@@ -17,6 +17,7 @@ from chrome.package import (
     WASM_MAGIC,
     _collect_runtime_files,
     _validate_extension_origin,
+    _validate_locales,
 )
 from installer.chrome_manifest import DEFAULT_FIREFOX_EXTENSION_ID
 from installer.spec import load_spec
@@ -57,6 +58,9 @@ def transform_manifest(base_manifest: dict[str, object], target: str) -> dict[st
 
 def _manifest_referenced_paths(manifest: dict[str, object]) -> set[str]:
     referenced: set[str] = {'manifest.json', 'crypto/noise.wasm'}
+    default_locale = manifest.get('default_locale')
+    if isinstance(default_locale, str) and default_locale:
+        referenced.add(f'_locales/{default_locale}/messages.json')
     background = manifest.get('background')
     if isinstance(background, dict):
         worker = background.get('service_worker')
@@ -138,6 +142,7 @@ def build_target(
     missing = sorted(_manifest_referenced_paths(target_manifest) - (set(runtime_files) | {'manifest.json'}))
     if missing:
         raise ValueError(f"Missing manifest-referenced files for {target}: {', '.join(missing)}")
+    _validate_locales(target_manifest, runtime_files)
 
     out_dir = dist_root.resolve() / target
     if out_dir.exists():

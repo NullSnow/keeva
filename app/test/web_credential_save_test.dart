@@ -11,6 +11,7 @@ import 'package:keeva/theme/theme.dart';
 import 'package:keeva/ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/l10n_test_helper.dart';
 import 'support/ui_push_fixture.dart';
 
 class _NoopPlatform extends PlatformChannel {
@@ -178,6 +179,9 @@ class _SaveHarness {
     });
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         theme: keevaTheme(brightness: Brightness.light),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../host/effect_host.dart';
+import '../l10n/l10n.dart';
 import '../src/rust/api/autofill.dart';
 import '../src/rust/api/session_views.dart';
 import '../src/rust/api/workspace_save.dart';
@@ -130,7 +131,9 @@ class WebCredentialSavePresenter {
         if (parent != null && parent.mounted) {
           KStatusToast.show(
             parent,
-            updated ? '已更新密码（旧密码已保留在历史记录中）' : '已保存登录信息',
+            updated
+                ? parent.l10n.webCredentialUpdatedToast
+                : parent.l10n.webCredentialSavedToast,
             tone: KToastTone.success,
           );
         }
@@ -356,13 +359,15 @@ class _WebCredentialSaveDialogState extends State<WebCredentialSaveDialog>
           _notifyCompleted(updated);
         case WebCredentialSaveOutcomeView_Failed(:final issue):
           failed = true;
-          _showInlineError(draftSaveIssueText(issue));
+          _showInlineError(draftSaveIssueText(issue, l10n: context.l10n));
         case WebCredentialSaveOutcomeView_Unchanged() || null:
           break;
       }
     } on DraftSaveIssueView catch (issue) {
       failed = true;
-      if (mounted) _showInlineError(draftSaveIssueText(issue));
+      if (mounted) {
+        _showInlineError(draftSaveIssueText(issue, l10n: context.l10n));
+      }
     } on OpenErrorView {
       // Rust revoked this save. The reload below closes the dialog.
     } finally {
@@ -454,34 +459,37 @@ class _WebCredentialSaveDialogState extends State<WebCredentialSaveDialog>
     }
   }
 
-  String get _pendingTitle => _createNew ? '保存新登录信息' : '更新密码';
+  String _pendingTitle(AppLocalizations l10n) => _createNew
+      ? l10n.webCredentialSaveNewTitle
+      : l10n.webCredentialUpdateTitle;
 
-  (String, List<Widget>, List<Widget>) _layout() {
+  (String, List<Widget>, List<Widget>) _layout(AppLocalizations l10n) {
+    final pendingTitle = _pendingTitle(l10n);
     if (_busy && _saving) {
-      return (_pendingTitle, const [WebCredentialSavingStatus()], const []);
+      return (pendingTitle, const [WebCredentialSavingStatus()], const []);
     }
     switch (_view.phase) {
       case WebCredentialSavePhaseView_PendingConfirm():
-        return _pendingLayout();
+        return _pendingLayout(l10n);
       case WebCredentialSavePhaseView_Saving():
-        return (_pendingTitle, const [WebCredentialSavingStatus()], const []);
+        return (pendingTitle, const [WebCredentialSavingStatus()], const []);
       case WebCredentialSavePhaseView_ReadbackUncertain():
-        return _readbackUncertainLayout();
+        return _readbackUncertainLayout(l10n);
       case WebCredentialSavePhaseView_Completed(:final updated):
-        return _completedLayout(updated);
+        return _completedLayout(l10n, updated);
       case WebCredentialSavePhaseView_Failed(:final error):
         return (
-          '无法保存登录信息',
+          l10n.webCredentialFailedTitle,
           [
             KNotice(
               key: const Key('workspace-web-credential-failed-notice'),
               tone: KNoticeTone.error,
-              body: webCredentialErrorText(error),
+              body: webCredentialErrorText(error, l10n: l10n),
             ),
           ],
           [
             KButton(
-              '关闭',
+              l10n.commonClose,
               key: const Key('workspace-web-credential-dismiss'),
               kind: KButtonKind.primary,
               capsule: true,
@@ -493,23 +501,23 @@ class _WebCredentialSaveDialogState extends State<WebCredentialSaveDialog>
     }
   }
 
-  (String, List<Widget>, List<Widget>) _pendingLayout() {
+  (String, List<Widget>, List<Widget>) _pendingLayout(AppLocalizations l10n) {
     final canSave = _canSaveFor(_confirmInput());
     return (
-      _pendingTitle,
+      _pendingTitle(l10n),
       [
         WebCredentialSourceCard(view: _view),
         if (_view.crossSiteIframe)
           KNotice(
             key: const Key('workspace-web-credential-cross-site-notice'),
             tone: KNoticeTone.warning,
-            body: '表单来自跨站嵌入页面（${_view.frameOrigin}），请确认来源可信后再保存',
+            body: l10n.webCredentialCrossSiteNotice(_view.frameOrigin),
           ),
         if (!_createNew)
-          const KNotice(
-            key: Key('workspace-web-credential-history-hint'),
+          KNotice(
+            key: const Key('workspace-web-credential-history-hint'),
             tone: KNoticeTone.info,
-            body: '原密码将自动保留在条目历史记录中',
+            body: l10n.webCredentialHistoryHint,
           ),
         if (_view.entries.isNotEmpty)
           WebCredentialModeToggle(
@@ -542,14 +550,16 @@ class _WebCredentialSaveDialogState extends State<WebCredentialSaveDialog>
       ],
       [
         KButton(
-          '取消',
+          l10n.commonCancel,
           key: const Key('workspace-web-credential-cancel'),
           capsule: true,
           autofocus: true,
           onPressed: _busy ? null : _cancel,
         ),
         KButton(
-          _createNew ? '确认保存' : '确认更新',
+          _createNew
+              ? l10n.webCredentialConfirmSave
+              : l10n.webCredentialConfirmUpdate,
           key: const Key('workspace-web-credential-confirm'),
           kind: KButtonKind.primary,
           capsule: true,
@@ -559,26 +569,29 @@ class _WebCredentialSaveDialogState extends State<WebCredentialSaveDialog>
     );
   }
 
-  (String, List<Widget>, List<Widget>) _readbackUncertainLayout() => (
-    '保存结果待确认',
+  (String, List<Widget>, List<Widget>) _readbackUncertainLayout(
+    AppLocalizations l10n,
+  ) => (
+    l10n.webCredentialReadbackTitle,
     [
       KNotice(
         key: const Key('workspace-web-credential-readback-notice'),
         tone: KNoticeTone.warning,
         body: webCredentialErrorText(
           WebCredentialSaveErrorView.readbackUncertain,
+          l10n: l10n,
         ),
       ),
     ],
     [
       KButton(
-        '关闭',
+        l10n.commonClose,
         key: const Key('workspace-web-credential-dismiss'),
         capsule: true,
         onPressed: _busy ? null : _dismiss,
       ),
       KButton(
-        '重试核验',
+        l10n.webCredentialRetryReadback,
         key: const Key('workspace-web-credential-retry-readback'),
         kind: KButtonKind.primary,
         capsule: true,
@@ -589,16 +602,23 @@ class _WebCredentialSaveDialogState extends State<WebCredentialSaveDialog>
     ],
   );
 
-  (String, List<Widget>, List<Widget>) _completedLayout(bool updated) => (
-    updated ? '密码已更新' : '登录信息已保存',
+  (String, List<Widget>, List<Widget>) _completedLayout(
+    AppLocalizations l10n,
+    bool updated,
+  ) => (
+    updated
+        ? l10n.webCredentialCompletedUpdatedTitle
+        : l10n.webCredentialCompletedSavedTitle,
     [
       WebCredentialStatusText(
-        updated ? '旧密码已保留在条目历史记录中，可在条目详情中查看' : '新条目已保存到当前密码库，可在条目详情中查看',
+        updated
+            ? l10n.webCredentialCompletedUpdatedBody
+            : l10n.webCredentialCompletedSavedBody,
       ),
     ],
     [
       KButton(
-        '关闭',
+        l10n.commonClose,
         key: const Key('workspace-web-credential-dismiss'),
         kind: KButtonKind.primary,
         capsule: true,
@@ -610,8 +630,9 @@ class _WebCredentialSaveDialogState extends State<WebCredentialSaveDialog>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
-    final (title, body, actions) = _layout();
+    final (title, body, actions) = _layout(l10n);
     final canDismiss =
         !_busy &&
         (_view.phase is WebCredentialSavePhaseView_PendingConfirm ||

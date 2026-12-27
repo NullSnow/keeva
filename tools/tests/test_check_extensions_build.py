@@ -56,8 +56,16 @@ class ExtensionsBuildTest(unittest.TestCase):
             )
             self.assertTrue((edge_dir / 'manifest.json').is_file())
             self.assertTrue((edge_dir / 'crypto/noise.wasm').is_file())
+            self.assertTrue((edge_dir / 'i18n.js').is_file())
+            self.assertTrue((edge_dir / '_locales/en/messages.json').is_file())
+            self.assertTrue((edge_dir / '_locales/zh_CN/messages.json').is_file())
             self.assertFalse((edge_dir / 'test').exists())
             self.assertTrue(edge_zip and edge_zip.is_file() and edge_zip.suffix == '.zip')
+            with zipfile.ZipFile(edge_zip) as zf:
+                names = set(zf.namelist())
+                self.assertIn('i18n.js', names)
+                self.assertIn('_locales/en/messages.json', names)
+                self.assertIn('_locales/zh_CN/messages.json', names)
 
             ff_dir, ff_xpi = build_target(
                 REPO_ROOT / 'extensions/chrome',
@@ -79,6 +87,9 @@ class ExtensionsBuildTest(unittest.TestCase):
                 self.assertIn('manifest.json', names)
                 self.assertIn('crypto/noise.wasm', names)
                 self.assertIn('worker.mjs', names)
+                self.assertIn('i18n.js', names)
+                self.assertIn('_locales/en/messages.json', names)
+                self.assertIn('_locales/zh_CN/messages.json', names)
                 self.assertFalse(any(n.startswith('test/') for n in names))
 
     def test_firefox_native_host_manifest_roundtrip(self):

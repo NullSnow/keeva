@@ -18,6 +18,7 @@ import 'package:keeva/src/rust/api/access.dart';
 import 'package:keeva/src/rust/api/session_views.dart';
 
 import '../test/support/access_fixture.dart';
+import '../test/support/l10n_test_helper.dart';
 import '../test/support/mobile_settings_flow.dart';
 
 import 'package:keeva/src/rust/api/vault.dart';
@@ -144,6 +145,9 @@ void main() {
         RepaintBoundary(
           key: key,
           child: MaterialApp(
+            localizationsDelegates: kTestLocalizationsDelegates,
+            supportedLocales: kTestSupportedLocales,
+            locale: kTestLocaleZh,
             debugShowCheckedModeBanner: false,
             theme: _theme(b, hc, harmony: harmony, style: style).copyWith(
               platform: size.width < KBreakpoint.medium
@@ -282,6 +286,9 @@ void main() {
         RepaintBoundary(
           key: key,
           child: MaterialApp(
+            localizationsDelegates: kTestLocalizationsDelegates,
+            supportedLocales: kTestSupportedLocales,
+            locale: kTestLocaleZh,
             debugShowCheckedModeBanner: false,
             theme: theme,
             builder: (context, child) => MediaQuery(

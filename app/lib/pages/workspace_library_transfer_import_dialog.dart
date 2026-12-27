@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/workspace_save.dart';
 import '../src/rust/api/workspace_transfer.dart';
 import '../theme/theme.dart';
@@ -32,7 +33,7 @@ KModalRoute<ImportDialogResult?> buildImportModalRoute({
   context: context,
   dismissResult: const ImportDialogCancelled(),
   barrierDismissible: false,
-  barrierLabel: '关闭导入条目',
+  barrierLabel: context.l10n.transferCloseImport,
   sheetTransition: MediaQuery.sizeOf(context).width < KBreakpoint.medium,
   builder: (_) => WorkspaceImportDialog(
     session: session,
@@ -124,7 +125,9 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
       });
     } on TransferApiErrorView catch (error) {
       if (!mounted || _closed || gen != _mutationGen) return;
-      setState(() => _commitError = transferApiErrorText(error));
+      setState(
+        () => _commitError = transferApiErrorText(error, l10n: context.l10n),
+      );
     } on Object {
       return;
     } finally {
@@ -226,15 +229,22 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
             Navigator.of(context).pop(ImportDialogSaved(importedEntries));
           }
         case ImportCommitOutcomeView_Failed(:final issue):
-          setState(() => _commitError = draftSaveIssueText(issue));
+          setState(
+            () => _commitError = draftSaveIssueText(issue, l10n: context.l10n),
+          );
       }
     } on TransferApiErrorView catch (error) {
       if (!mounted || _closed) return;
-      setState(() => _commitError = transferApiErrorText(error));
+      setState(
+        () => _commitError = transferApiErrorText(error, l10n: context.l10n),
+      );
     } on Object {
       if (!mounted || _closed) return;
       setState(
-        () => _commitError = draftSaveIssueText(DraftSaveIssueView.writeFailed),
+        () => _commitError = draftSaveIssueText(
+          DraftSaveIssueView.writeFailed,
+          l10n: context.l10n,
+        ),
       );
     } finally {
       if (_committing) {
@@ -245,29 +255,29 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
     }
   }
 
-  Widget _buildSlotRow(KUi ui, ImportSlotView slot) {
+  Widget _buildSlotRow(AppLocalizations l10n, KUi ui, ImportSlotView slot) {
     final muted =
         slot.unimportable != null || slot.target == TargetSlotView.ignore;
     final labelStyle = ui.style(
       KTypeTokens.settingsCardTitle,
       color: muted ? ui.colors.onSurfaceVariant : ui.colors.onSurface,
     );
-    final sample = slotSampleText(slot);
+    final sample = slotSampleText(slot, l10n: l10n);
     final sampleStyle = ui.style(
       KTypeTokens.infoLabel,
       color: ui.colors.onSurfaceVariant,
     );
     final Widget trailing;
     if (slot.unimportable != null) {
-      trailing = Text('无法导入', style: sampleStyle);
+      trailing = Text(l10n.transferCannotImport, style: sampleStyle);
     } else {
       final targets = slot.allowedTargets.isEmpty
           ? <TargetSlotView>[slot.target]
           : slot.allowedTargets;
       final options = <TargetSlotView, String>{
         if (!targets.contains(slot.target))
-          slot.target: targetSlotLabel(slot.target),
-        for (final t in targets) t: targetSlotLabel(t),
+          slot.target: targetSlotLabel(slot.target, l10n: l10n),
+        for (final t in targets) t: targetSlotLabel(t, l10n: l10n),
       };
       trailing = KOptionMenu<TargetSlotView>(
         value: slot.target,
@@ -279,7 +289,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
         onChanged: (t) => _onSetSlotTarget(slot.slotId, t),
         builder: (context, menu, focus) => KSelectionTrigger(
           key: Key('transfer-slot-trigger-${slot.slotId}'),
-          label: targetSlotLabel(slot.target),
+          label: targetSlotLabel(slot.target, l10n: l10n),
           muted: slot.target == TargetSlotView.ignore,
           open: menu.isOpen,
           focusNode: focus,
@@ -399,7 +409,11 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
     );
   }
 
-  Widget _buildSlotRowsCard(KUi ui, {required double maxHeight}) {
+  Widget _buildSlotRowsCard(
+    AppLocalizations l10n,
+    KUi ui, {
+    required double maxHeight,
+  }) {
     final dividerInset = ui.touch ? KSpace.lg : KSpace.md;
     return SettingsRows(
       children: [
@@ -421,7 +435,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                         indent: dividerInset,
                         endIndent: dividerInset,
                       ),
-                    _buildSlotRow(ui, slot),
+                    _buildSlotRow(l10n, ui, slot),
                   ],
                 ],
               ),
@@ -433,6 +447,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
   }
 
   Widget _buildFieldsBlock(
+    AppLocalizations l10n,
     KUi ui, {
     required bool flexibleList,
     required double slotListMaxHeight,
@@ -446,7 +461,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
           children: [
             Expanded(
               child: Text(
-                '字段',
+                l10n.transferFieldsSection,
                 style: ui.style(
                   KTypeTokens.settingsSection,
                   color: ui.colors.onSurfaceVariant,
@@ -457,14 +472,14 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
               _buildInlineLinkAction(
                 ui,
                 key: const Key('transfer-import-reset'),
-                label: '重置',
+                label: l10n.transferReset,
                 onPressed: _controlsLocked ? null : _onResetMappings,
               ),
             if (_preview.isCsv)
               Flexible(
                 child: KCompactSwitch(
                   key: const Key('transfer-import-csv-header'),
-                  label: '首行表头',
+                  label: l10n.transferCsvHeaderRow,
                   value: _preview.csvHasHeader,
                   onChanged: _controlsLocked ? null : _onToggleCsvHeader,
                 ),
@@ -478,6 +493,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
               constraints: BoxConstraints(maxHeight: slotListMaxHeight),
               child: LayoutBuilder(
                 builder: (context, box) => _buildSlotRowsCard(
+                  l10n,
                   ui,
                   maxHeight: box.maxHeight.isFinite
                       ? box.maxHeight
@@ -487,7 +503,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
             ),
           )
         else
-          _buildSlotRowsCard(ui, maxHeight: slotListMaxHeight),
+          _buildSlotRowsCard(l10n, ui, maxHeight: slotListMaxHeight),
         if (_preview.anomalies.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(
@@ -505,7 +521,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                   children: [
                     Flexible(
                       child: Text(
-                        '${_preview.anomalies.length} 处字段异常',
+                        l10n.transferAnomaliesCount(_preview.anomalies.length),
                         style: ui.style(
                           KTypeTokens.infoLabel,
                           color: ui.colors.onSurfaceVariant,
@@ -515,7 +531,9 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                     _buildInlineLinkAction(
                       ui,
                       key: const Key('transfer-anomalies-toggle'),
-                      label: _anomaliesExpanded ? '收起' : '查看',
+                      label: _anomaliesExpanded
+                          ? l10n.commonHide
+                          : l10n.commonView,
                       onPressed: () => setState(
                         () => _anomaliesExpanded = !_anomaliesExpanded,
                       ),
@@ -553,7 +571,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
     );
   }
 
-  Widget _buildSkipDuplicatesRow(KUi ui) {
+  Widget _buildSkipDuplicatesRow(AppLocalizations l10n, KUi ui) {
     if (_preview.duplicateCount <= BigInt.zero) {
       return ConstrainedBox(
         constraints: const BoxConstraints(minHeight: KLayout.historyRowHeight),
@@ -565,7 +583,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
             horizontal: KSpace.md,
             vertical: KSpace.xs,
           ),
-          title: '跳过重复项',
+          title: l10n.transferSkipDuplicates,
           value: _preview.skipExactDuplicates,
           onChanged: _controlsLocked ? null : _onToggleSkipDuplicates,
         ),
@@ -594,7 +612,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                   alignment: AlignmentDirectional.centerStart,
                   child: ExcludeSemantics(
                     child: Text(
-                      '跳过重复项',
+                      l10n.transferSkipDuplicates,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: ui.style(ui.settingsRowTitle, color: titleColor),
@@ -606,8 +624,10 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
             Flexible(
               child: KCompactSwitch(
                 key: const Key('transfer-skip-duplicates'),
-                label: '${_preview.duplicateCount} 条',
-                semanticLabel: '跳过重复项',
+                label: l10n.transferDuplicateCount(
+                  '${_preview.duplicateCount}',
+                ),
+                semanticLabel: l10n.transferSkipDuplicates,
                 value: _preview.skipExactDuplicates,
                 onChanged: _controlsLocked ? null : _onToggleSkipDuplicates,
               ),
@@ -618,14 +638,14 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
     );
   }
 
-  Widget _buildOptionsBlock(KUi ui) {
+  Widget _buildOptionsBlock(AppLocalizations l10n, KUi ui) {
     final isNewGroup = _preview.destination is ImportDestinationView_NewGroup;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '选项',
+          l10n.transferOptionsSection,
           style: ui.style(
             KTypeTokens.settingsSection,
             color: ui.colors.onSurfaceVariant,
@@ -648,7 +668,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        '导入到',
+                        l10n.transferImportTo,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ui.style(ui.settingsRowTitle),
@@ -656,18 +676,23 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                     ),
                     KOptionMenu<bool>(
                       value: isNewGroup,
-                      options: const {true: '新建分组', false: '现有目录'},
+                      options: {
+                        true: l10n.transferDestNewGroup,
+                        false: l10n.transferDestExistingHierarchy,
+                      },
                       optionKey: (isNew) => Key(
                         isNew
                             ? 'transfer-dest-newGroup'
                             : 'transfer-dest-existingHierarchy',
                       ),
                       alignEnd: true,
-                      sheetTitle: '导入到',
+                      sheetTitle: l10n.transferImportTo,
                       onChanged: _onChangeDestination,
                       builder: (context, menu, focus) => KSelectionTrigger(
                         key: const Key('transfer-dest-trigger'),
-                        label: isNewGroup ? '新建分组' : '现有目录',
+                        label: isNewGroup
+                            ? l10n.transferDestNewGroup
+                            : l10n.transferDestExistingHierarchy,
                         open: menu.isOpen,
                         focusNode: focus,
                         style: KSelectionTriggerStyle.compactField,
@@ -694,7 +719,10 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                   child: Row(
                     spacing: KSpace.sm,
                     children: [
-                      Text('分组名称', style: ui.style(ui.settingsRowTitle)),
+                      Text(
+                        l10n.transferGroupName,
+                        style: ui.style(ui.settingsRowTitle),
+                      ),
                       Expanded(
                         child: Align(
                           alignment: AlignmentDirectional.centerEnd,
@@ -705,7 +733,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                             child: KInputSurface(
                               key: const Key('transfer-group-name-input'),
                               controller: _groupNameController,
-                              semanticLabel: '分组名称',
+                              semanticLabel: l10n.transferGroupName,
                               enabled: !_controlsLocked,
                               pill: true,
                               compact: true,
@@ -721,7 +749,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                   ),
                 ),
               ),
-            _buildSkipDuplicatesRow(ui),
+            _buildSkipDuplicatesRow(l10n, ui),
           ],
         ),
       ],
@@ -730,6 +758,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final ui = KUi.of(context);
     final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
     final textScale = MediaQuery.textScalerOf(context).scale(1);
@@ -764,8 +793,8 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
         child: KDialogShell(
           key: const Key('transfer-import-dialog'),
           closeKey: const Key('transfer-import-close'),
-          closeLabel: '取消',
-          title: '导入条目',
+          closeLabel: l10n.commonCancel,
+          title: l10n.transferImportDialogTitle,
           subtitle: KFileNameText(
             _preview.fileName,
             style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
@@ -787,7 +816,7 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
             children: [
               Expanded(
                 child: Text(
-                  importFooterSummaryText(_preview),
+                  importFooterSummaryText(_preview, l10n: l10n),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: ui.style(
@@ -801,14 +830,14 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                 spacing: KSpace.sm,
                 children: [
                   KButton(
-                    '取消',
+                    l10n.commonCancel,
                     key: const Key('transfer-import-cancel'),
                     kind: KButtonKind.neutral,
                     capsule: true,
                     onPressed: _committing ? null : _cancelAndClose,
                   ),
                   KButton(
-                    '导入',
+                    l10n.commonImport,
                     key: const Key('transfer-import-submit'),
                     kind: KButtonKind.primary,
                     capsule: true,
@@ -838,11 +867,12 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                         body: errorText,
                       ),
                     _buildFieldsBlock(
+                      l10n,
                       ui,
                       flexibleList: false,
                       slotListMaxHeight: slotListMaxHeight,
                     ),
-                    _buildOptionsBlock(ui),
+                    _buildOptionsBlock(l10n, ui),
                   ],
                 );
                 if (shortViewport) return column;
@@ -861,12 +891,13 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                     ),
                   Flexible(
                     child: _buildFieldsBlock(
+                      l10n,
                       ui,
                       flexibleList: true,
                       slotListMaxHeight: slotListMaxHeight,
                     ),
                   ),
-                  _buildOptionsBlock(ui),
+                  _buildOptionsBlock(l10n, ui),
                 ],
               );
             },

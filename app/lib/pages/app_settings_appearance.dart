@@ -1,37 +1,51 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../src/rust/api/vault.dart';
 import '../theme/theme.dart';
 import '../ui/glyphs.dart';
 import '../ui/ui.dart';
 import 'app_settings_choice_grid.dart';
 
-const kAppearanceModeLabels = {
-  AppearanceModeView.system: '跟随系统',
-  AppearanceModeView.light: '浅色',
-  AppearanceModeView.dark: '深色',
+String appearanceModeLabel(AppearanceModeView mode, AppLocalizations l10n) =>
+    switch (mode) {
+      AppearanceModeView.system => l10n.settingsAppearanceModeSystem,
+      AppearanceModeView.light => l10n.settingsAppearanceModeLight,
+      AppearanceModeView.dark => l10n.settingsAppearanceModeDark,
+    };
+
+String surfaceMaterialLabel(
+  SurfaceMaterialView material,
+  AppLocalizations l10n,
+) => switch (material) {
+  SurfaceMaterialView.liquid => l10n.settingsSurfaceMaterialLiquid,
+  SurfaceMaterialView.standard => l10n.settingsSurfaceMaterialStandard,
 };
 
-const kSurfaceMaterialLabels = {
-  SurfaceMaterialView.liquid: '液态玻璃',
-  SurfaceMaterialView.standard: '标准',
+(KIconPack, String) iconPackOption(
+  IconPackView pack,
+  AppLocalizations l10n,
+) => switch (pack) {
+  IconPackView.solar => (KIconPack.solar, l10n.settingsIconPackSolar),
+  IconPackView.phosphor => (KIconPack.phosphor, l10n.settingsIconPackPhosphor),
+  IconPackView.mingcute => (KIconPack.mingcute, l10n.settingsIconPackMingcute),
+  IconPackView.hugeicons => (
+    KIconPack.hugeicons,
+    l10n.settingsIconPackHugeicons,
+  ),
 };
 
-const kIconPackOptions = {
-  IconPackView.solar: (KIconPack.solar, '日蚀双色'),
-  IconPackView.phosphor: (KIconPack.phosphor, '磷光双色'),
-  IconPackView.mingcute: (KIconPack.mingcute, '明萌实心'),
-  IconPackView.hugeicons: (KIconPack.hugeicons, '简约线性'),
-};
-
-String colorStyleLabel(ColorStyleView style) => switch (style) {
-  ColorStyleView.ocean => '海蓝',
-  ColorStyleView.violet => '鸢尾紫',
-  ColorStyleView.emerald => '森绿',
-  ColorStyleView.terracotta => '陶红',
-  ColorStyleView.amber => '琥珀',
-  ColorStyleView.berry => '莓红',
-};
+String colorStyleLabel(ColorStyleView style, {AppLocalizations? l10n}) {
+  final l = l10n ?? lookupAppLocalizations(const Locale('zh'));
+  return switch (style) {
+    ColorStyleView.ocean => l.settingsColorOcean,
+    ColorStyleView.violet => l.settingsColorViolet,
+    ColorStyleView.emerald => l.settingsColorEmerald,
+    ColorStyleView.terracotta => l.settingsColorTerracotta,
+    ColorStyleView.amber => l.settingsColorAmber,
+    ColorStyleView.berry => l.settingsColorBerry,
+  };
+}
 
 class AppearanceSettingsSection extends StatelessWidget {
   const AppearanceSettingsSection({
@@ -43,6 +57,7 @@ class AppearanceSettingsSection extends StatelessWidget {
     required this.onAppearanceMode,
     required this.onSurfaceMaterial,
     required this.onIconPack,
+    this.onAppLanguage,
   });
 
   final SettingsProjectionView projection;
@@ -51,48 +66,71 @@ class AppearanceSettingsSection extends StatelessWidget {
   final ValueChanged<AppearanceModeView> onAppearanceMode;
   final ValueChanged<SurfaceMaterialView> onSurfaceMaterial;
   final ValueChanged<IconPackView> onIconPack;
+  final ValueChanged<AppLanguageView>? onAppLanguage;
 
   @override
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
     final gap = SizedBox(height: ui.touch ? KSpace.xl : KSpace.lg);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildColorSection(context, Theme.of(context).brightness),
+        _buildColorSection(context, l10n, Theme.of(context).brightness),
         if (MediaQuery.highContrastOf(context)) ...[
           const SizedBox(height: KSpace.sm),
           Text(
-            '已使用系统高对比度',
+            l10n.settingsHighContrastNotice,
             style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
           ),
         ],
         gap,
         SettingsSection(
-          title: '显示',
+          title: l10n.settingsAppearanceDisplayTitle,
           child: SettingsRows(
             children: [
               _displayRow<AppearanceModeView>(
                 ui,
-                title: '深浅色',
-                options: kAppearanceModeLabels,
+                title: l10n.settingsAppearanceModeTitle,
+                options: {
+                  for (final mode in AppearanceModeView.values)
+                    mode: appearanceModeLabel(mode, l10n),
+                },
                 keyPrefix: 'mode',
                 selected: projection.appearanceMode,
                 onSelected: onAppearanceMode,
               ),
               _displayRow<SurfaceMaterialView>(
                 ui,
-                title: '界面材质',
-                options: kSurfaceMaterialLabels,
+                title: l10n.settingsSurfaceMaterialTitle,
+                options: {
+                  for (final mat in SurfaceMaterialView.values)
+                    mat: surfaceMaterialLabel(mat, l10n),
+                },
                 keyPrefix: 'material',
                 selected: projection.surfaceMaterial,
                 onSelected: onSurfaceMaterial,
               ),
+              if (onAppLanguage case final onLanguage?)
+                _displayRow<AppLanguageView>(
+                  ui,
+                  title: l10n.settingsLanguageSectionTitle,
+                  options: {
+                    AppLanguageView.system: l10n.settingsLanguageSystem,
+                    AppLanguageView.zhHans: '简体中文',
+                    AppLanguageView.en: 'English',
+                  },
+                  keyPrefix: 'language',
+                  selected: projection.appLanguage,
+                  onSelected: onLanguage,
+                ),
             ],
           ),
         ),
         gap,
-        _buildIconPackSection(context, ui),
+        _buildIconPackSection(context, l10n, ui),
       ],
     );
   }
@@ -145,27 +183,30 @@ class AppearanceSettingsSection extends StatelessWidget {
     ),
   );
 
-  Widget _buildColorSection(BuildContext context, Brightness brightness) =>
-      SettingsSection(
-        title: '配色主题',
-        child: _choiceGrid(context, compact ? 2 : 3, [
-          for (final style in ColorStyleView.values)
-            KChoice(
-              key: Key('settings-palette-${style.name}'),
-              label: colorStyleLabel(style),
-              selected: projection.colorStyle == style,
-              onPressed: busy ? null : () => onColorStyle(style),
-              preview: PaletteChoicePreview(
-                compact: compact,
-                colors: keevaColors(
-                  brightness: brightness,
-                  highContrast: MediaQuery.highContrastOf(context),
-                  style: KColorStyle.values.byName(style.name),
-                ),
-              ),
+  Widget _buildColorSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    Brightness brightness,
+  ) => SettingsSection(
+    title: l10n.settingsColorThemeTitle,
+    child: _choiceGrid(context, compact ? 2 : 3, [
+      for (final style in ColorStyleView.values)
+        KChoice(
+          key: Key('settings-palette-${style.name}'),
+          label: colorStyleLabel(style, l10n: l10n),
+          selected: projection.colorStyle == style,
+          onPressed: busy ? null : () => onColorStyle(style),
+          preview: PaletteChoicePreview(
+            compact: compact,
+            colors: keevaColors(
+              brightness: brightness,
+              highContrast: MediaQuery.highContrastOf(context),
+              style: KColorStyle.values.byName(style.name),
             ),
-        ]),
-      );
+          ),
+        ),
+    ]),
+  );
 
   Widget _iconBadge(KIconPack pack, IdentityGlyph g, Color fill, Color ink) =>
       DecoratedBox(
@@ -186,28 +227,34 @@ class AppearanceSettingsSection extends StatelessWidget {
         ),
       );
 
-  Widget _buildIconPackSection(BuildContext context, KUi ui) {
+  Widget _buildIconPackSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    KUi ui,
+  ) {
     final c = ui.colors;
     return SettingsSection(
-      title: '图标风格',
+      title: l10n.settingsIconPackTitle,
       child: _choiceGrid(context, 2, [
-        for (final MapEntry(key: pack, value: (style, label))
-            in kIconPackOptions.entries)
-          KChoice(
-            key: Key('settings-pack-${pack.name}'),
-            label: label,
-            selected: projection.iconPack == pack,
-            preview: Wrap(
-              spacing: KSpace.xs,
-              runSpacing: KSpace.xs,
-              children: [
-                _iconBadge(style, IdentityGlyph.vault, c.blueC, c.onBlueC),
-                _iconBadge(style, IdentityGlyph.lock, c.tealC, c.onTealC),
-                _iconBadge(style, IdentityGlyph.star, c.orangeC, c.onOrangeC),
-              ],
-            ),
-            onPressed: busy ? null : () => onIconPack(pack),
-          ),
+        for (final pack in IconPackView.values)
+          () {
+            final (style, label) = iconPackOption(pack, l10n);
+            return KChoice(
+              key: Key('settings-pack-${pack.name}'),
+              label: label,
+              selected: projection.iconPack == pack,
+              preview: Wrap(
+                spacing: KSpace.xs,
+                runSpacing: KSpace.xs,
+                children: [
+                  _iconBadge(style, IdentityGlyph.vault, c.blueC, c.onBlueC),
+                  _iconBadge(style, IdentityGlyph.lock, c.tealC, c.onTealC),
+                  _iconBadge(style, IdentityGlyph.star, c.orangeC, c.onOrangeC),
+                ],
+              ),
+              onPressed: busy ? null : () => onIconPack(pack),
+            );
+          }(),
       ]),
     );
   }

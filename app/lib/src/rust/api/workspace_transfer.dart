@@ -12,7 +12,7 @@ import 'session_views.dart';
 import 'workspace_save.dart';
 part 'workspace_transfer.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `import_commit_outcome_from_events`, `import_pick_outcome`, `vault_export_outcome_from_events`
+// These functions are ignored because they are not marked as `pub`: `current_locale`, `format_csv_warning_en`, `from_core`, `from_core`, `from_core`, `from_core`, `from_core`, `from_core`, `import_commit_outcome_from_events`, `import_pick_outcome`, `translate_column_label`, `translate_group_name`, `translate_record_label`, `translate_slot_sample`, `vault_export_outcome_from_events`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 TransferStatusView workspaceTransferStatus({required String session}) => RustLib

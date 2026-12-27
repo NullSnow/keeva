@@ -13,6 +13,7 @@ import 'package:keeva/ui/ui.dart' show KAmbientCanvas, KFocusVisibility;
 import 'package:material_ui/material_ui.dart';
 
 import '../test/support/credentials_fixture.dart';
+import '../test/support/l10n_test_helper.dart';
 import '../test/support/workspace_harness.dart';
 
 import 'shot_fonts.dart';
@@ -114,6 +115,9 @@ Future<GlobalKey> _mountUnlock(WidgetTester tester, ThemeData theme) async {
     RepaintBoundary(
       key: boundary,
       child: MaterialApp(
+        localizationsDelegates: kTestLocalizationsDelegates,
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocaleZh,
         debugShowCheckedModeBanner: false,
         theme: theme,
         builder: (context, child) => KFocusVisibility(child: child!),
