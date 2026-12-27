@@ -75,11 +75,7 @@ class KUi {
   /// 让密码和纯文本附件保持等宽，缺少字体时回到应用正文。
   TextStyle monospace(KTypeRole role) {
     final base = _theme.textTheme.bodyMedium;
-    final family = switch (_theme.platform) {
-      TargetPlatform.macOS => 'Menlo',
-      TargetPlatform.windows => 'Consolas',
-      _ => 'monospace',
-    };
+    final family = platformMonoFontFamily(_theme.platform);
     return TextStyle(
       fontFamily: family,
       fontFamilyFallback: [?base?.fontFamily, ...?base?.fontFamilyFallback],

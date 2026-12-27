@@ -67,3 +67,12 @@ MiSans 10k and MiSans Latin use the Xiaomi MiSans Font Intellectual Property Lic
 - Changes: MiSans 10k is character-subsetted. Both families have OS/2 `usWeightClass` normalized to 400, 500, and 600. Glyph outlines and metrics are unchanged.
 
 The bundled font notices are summaries, not the full Xiaomi agreement. Before redistributing or modifying these fonts, obtain and review the complete agreement from Xiaomi. These notices do not grant additional font rights.
+
+## Geist Mono
+
+- Author: Vercel.
+- Source: [geist-font](https://github.com/vercel/geist-font).
+- License: [SIL OFL 1.1](../app/assets/fonts/geist_mono/LICENSE.txt).
+- Package: `geist-font@v1.10.0`.
+- Use: [app/assets/fonts/geist_mono/](../app/assets/fonts/geist_mono/) for monospace passwords, URIs, and codes on non-Apple platforms (`SOURCE.json` records hashes and origins).
+- Changes: none.

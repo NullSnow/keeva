@@ -26,6 +26,11 @@ void main() {
         apple ? isNull : kBundledLatinFontFamily,
         reason: p.name,
       );
+      expect(
+        platformMonoFontFamily(p),
+        apple ? 'Menlo' : kBundledMonoFontFamily,
+        reason: p.name,
+      );
       final fallback = platformFontFallback(p);
       expect(fallback, apple ? isNull : isNotEmpty, reason: p.name);
       if (!apple) {

@@ -70,11 +70,20 @@ KColors keevaColors({
   (Brightness.dark, false, KColorStyle.berry) => KColors.berryDark,
 };
 
+/// 非 Apple 平台随包的 Geist Mono 等宽字体（400/500/600）。
+const kBundledMonoFontFamily = 'GeistMono';
+
 /// 非 Apple 平台随包的 MiSans Latin 西文字体（400/500/600）。
 const kBundledLatinFontFamily = 'MiSansLatin';
 
 /// 非 Apple 平台随包的 MiSans 10k 中文字体（400/500/600）。
 const kBundledFontFamily = KTypeTokens.family;
+
+/// Apple 平台用系统等宽 Menlo，其他平台用随包 Geist Mono。
+String platformMonoFontFamily(TargetPlatform platform) => switch (platform) {
+  TargetPlatform.macOS => 'Menlo',
+  _ => kBundledMonoFontFamily,
+};
 
 /// Apple 平台用系统字体（返回 null），其他平台用随包 MiSans Latin 作为主字体。
 String? platformFontFamily(TargetPlatform platform) => switch (platform) {
@@ -116,6 +125,12 @@ void registerFontLicenses() => LicenseRegistry.addLicense(() async* {
       'MiSans Fonts',
     ], text.replaceAll(String.fromCharCode(0), ''));
   }
+  final geistLicense = await rootBundle.loadString(
+    'assets/fonts/geist_mono/LICENSE.txt',
+  );
+  yield LicenseEntryWithLineBreaks(const [
+    'Geist Mono',
+  ], geistLicense.replaceAll(String.fromCharCode(0), ''));
 });
 
 const _themeCacheLimit = 32;

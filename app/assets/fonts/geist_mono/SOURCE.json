@@ -1,0 +1,37 @@
+{
+  "family": "GeistMono",
+  "source_archive": "geist-font-v1.10.0.zip",
+  "license": "SIL Open Font License 1.1",
+  "files": [
+    {
+      "file": "GeistMono_Regular.ttf",
+      "weight": 400,
+      "source": "geist-font/GeistMono/ttf/GeistMono-Regular.ttf",
+      "bytes": 148516,
+      "sha256": "73abdbd4a4ec5fbe687fe01a6dd4e6113d8586cf70fa8b1649c954241db5a880",
+      "glyphs": 1159,
+      "family": "Geist Mono",
+      "subfamily": "Regular"
+    },
+    {
+      "file": "GeistMono_Medium.ttf",
+      "weight": 500,
+      "source": "geist-font/GeistMono/ttf/GeistMono-Medium.ttf",
+      "bytes": 149328,
+      "sha256": "dabddae108229b0e8e7602d27039bd86dd44ac051f920d76d71143399562e3b0",
+      "glyphs": 1159,
+      "family": "Geist Mono Medium",
+      "subfamily": "Regular"
+    },
+    {
+      "file": "GeistMono_Semibold.ttf",
+      "weight": 600,
+      "source": "geist-font/GeistMono/ttf/GeistMono-SemiBold.ttf",
+      "bytes": 149700,
+      "sha256": "f061eca506048a12d272697e1f0d8e30a249d0b79a5f444ac542c8a69d4ca885",
+      "glyphs": 1159,
+      "family": "Geist Mono SemiBold",
+      "subfamily": "Regular"
+    }
+  ]
+}
