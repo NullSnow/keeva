@@ -1299,4 +1299,175 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'grouped rows inset hover and press highlights away from dividers',
+    (t) async {
+      await t.pumpWidget(
+        _host(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsRows(
+                key: const Key('group-disclosure'),
+                children: [
+                  SettingsDisclosureRow(
+                    key: const Key('disc-1'),
+                    title: 'KDBX 备份',
+                    onPressed: () {},
+                  ),
+                  SettingsDisclosureRow(
+                    key: const Key('disc-2'),
+                    title: '明文 CSV',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              const SizedBox(height: KSpace.md),
+              SettingsRows(
+                key: const Key('group-nav'),
+                radius: KRadius.settingsCategoryGroup,
+                children: [
+                  KNavigationItem(
+                    key: const Key('nav-1'),
+                    label: '安全',
+                    glyph: IdentityGlyph.timer,
+                    iconFill: KColors.light.tealC,
+                    iconInk: KColors.light.onTealC,
+                    drillIn: true,
+                    onPressed: () {},
+                  ),
+                  KNavigationItem(
+                    key: const Key('nav-2'),
+                    label: '自动填充',
+                    glyph: IdentityGlyph.key,
+                    iconFill: KColors.light.orangeC,
+                    iconInk: KColors.light.onOrangeC,
+                    drillIn: true,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              const SizedBox(height: KSpace.md),
+              SettingsRows(
+                key: const Key('group-switch'),
+                children: [
+                  KSwitchRow(
+                    key: const Key('sw-1'),
+                    title: '自动检查更新',
+                    value: true,
+                    onChanged: (_) {},
+                  ),
+                  KSwitchRow(
+                    key: const Key('sw-2'),
+                    title: '回收站',
+                    value: true,
+                    onChanged: (_) {},
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+
+      final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(t.getCenter(find.byKey(const Key('disc-1'))));
+      await t.pumpAndSettle();
+
+      final discRowRect = t.getRect(find.byKey(const Key('disc-1')));
+      final discSurfaceRect = t.getRect(
+        find.descendant(
+          of: find.byKey(const Key('disc-1')),
+          matching: find.byKey(const Key('k-action-surface')),
+        ),
+      );
+      final discDividerRect = t.getRect(
+        find.descendant(
+          of: find.byKey(const Key('group-disclosure')),
+          matching: find.byType(Divider),
+        ),
+      );
+      expect(discSurfaceRect.left, closeTo(discRowRect.left + KSpace.xs, 0.5));
+      expect(
+        discSurfaceRect.right,
+        closeTo(discRowRect.right - KSpace.xs, 0.5),
+      );
+      expect(discSurfaceRect.top, closeTo(discRowRect.top + KSpace.xs, 0.5));
+      expect(
+        discSurfaceRect.bottom,
+        closeTo(discRowRect.bottom - KSpace.xs, 0.5),
+      );
+      expect(discSurfaceRect.bottom, lessThan(discDividerRect.top));
+
+      await mouse.moveTo(t.getCenter(find.byKey(const Key('sw-1'))));
+      await t.pumpAndSettle();
+      final swRowRect = t.getRect(find.byKey(const Key('sw-1')));
+      final swSurfaceFinder = find.descendant(
+        of: find.byKey(const Key('sw-1')),
+        matching: find.byKey(const Key('k-action-surface')),
+      );
+      final swSurfaceRect = t.getRect(swSurfaceFinder);
+      final swDividerRect = t.getRect(
+        find.descendant(
+          of: find.byKey(const Key('group-switch')),
+          matching: find.byType(Divider),
+        ),
+      );
+      expect(swSurfaceRect.left, closeTo(swRowRect.left + KSpace.xs, 0.5));
+      expect(swSurfaceRect.right, closeTo(swRowRect.right - KSpace.xs, 0.5));
+      expect(swSurfaceRect.top, closeTo(swRowRect.top + KSpace.xs, 0.5));
+      expect(swSurfaceRect.bottom, closeTo(swRowRect.bottom - KSpace.xs, 0.5));
+      expect(swSurfaceRect.bottom, lessThan(swDividerRect.top));
+      final swShape =
+          (t.widget<DecoratedBox>(swSurfaceFinder).decoration
+                      as ShapeDecoration)
+                  .shape
+              as RoundedSuperellipseBorder;
+      expect(
+        swShape.borderRadius,
+        BorderRadius.circular(KRadius.row - KSpace.xs),
+      );
+
+      final press = await t.startGesture(
+        t.getCenter(find.byKey(const Key('nav-2'))),
+      );
+      await t.pump();
+      final navRowRect = t.getRect(find.byKey(const Key('nav-2')));
+      final navSurfaceFinder = find.descendant(
+        of: find.byKey(const Key('nav-2')),
+        matching: find.byKey(const Key('k-action-surface')),
+      );
+      final navSurfaceRect = t.getRect(navSurfaceFinder);
+      final navDividerRect = t.getRect(
+        find.descendant(
+          of: find.byKey(const Key('group-nav')),
+          matching: find.byType(Divider),
+        ),
+      );
+      expect(navSurfaceRect.left, closeTo(navRowRect.left + KSpace.xs, 0.5));
+      expect(navSurfaceRect.right, closeTo(navRowRect.right - KSpace.xs, 0.5));
+      expect(navSurfaceRect.top, closeTo(navRowRect.top + KSpace.xs, 0.5));
+      expect(
+        navSurfaceRect.bottom,
+        closeTo(navRowRect.bottom - KSpace.xs, 0.5),
+      );
+      expect(navSurfaceRect.top, greaterThan(navDividerRect.bottom));
+      final navShape =
+          (t.widget<DecoratedBox>(navSurfaceFinder).decoration
+                      as ShapeDecoration)
+                  .shape
+              as RoundedSuperellipseBorder;
+      expect(
+        navShape.borderRadius,
+        BorderRadius.circular(KRadius.settingsCategoryGroup - KSpace.xs),
+      );
+      await press.up();
+      await t.pumpAndSettle();
+    },
+  );
 }

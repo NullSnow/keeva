@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../theme/theme.dart';
 import 'glyphs.dart' show Glyph, GlyphIcon;
-import 'src/k_action.dart' show KListAction, KSpinner;
+import 'src/k_action.dart' show KGroupedRowScope, KListAction, KSpinner;
 import 'src/k_context.dart';
 
 /// Focus the first available control after the detail pane rebuilds.
@@ -109,20 +109,23 @@ class SettingsRows extends StatelessWidget {
                   width: highContrast ? KStroke.progress : KStroke.border,
                 ),
               ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (index, child) in children.indexed) ...[
-              if (index != 0)
-                Divider(
-                  height: KStroke.border,
-                  color: c.outline,
-                  indent: dividerInset,
-                  endIndent: dividerInset,
-                ),
-              child,
+        child: KGroupedRowScope(
+          cardRadius: radius,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, child) in children.indexed) ...[
+                if (index != 0)
+                  Divider(
+                    height: KStroke.border,
+                    color: c.outline,
+                    indent: dividerInset,
+                    endIndent: dividerInset,
+                  ),
+                child,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

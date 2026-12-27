@@ -244,7 +244,7 @@ class _AboutLicensesDialogState extends State<_AboutLicensesDialog> {
                 indent: dividerInset,
                 endIndent: dividerInset,
               ),
-            child,
+            KGroupedRowScope(cardRadius: KRadius.row, child: child),
           ],
         ),
       ),

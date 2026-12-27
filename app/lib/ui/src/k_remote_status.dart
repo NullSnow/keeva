@@ -124,9 +124,8 @@ class KRemoteGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
-    final radius = BorderRadius.circular(
-      ui.liquid ? KRadius.liquidCard : KRadius.row,
-    );
+    final cardRadius = ui.liquid ? KRadius.liquidCard : KRadius.row;
+    final radius = BorderRadius.circular(cardRadius);
     return DecoratedBox(
       decoration: kCornerDecoration(
         color: ui.colors.surface,
@@ -140,20 +139,23 @@ class KRemoteGroup extends StatelessWidget {
             borderRadius: radius,
             side: BorderSide(color: ui.colors.outline, width: KStroke.border),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0)
-                  Divider(
-                    height: KStroke.border,
-                    thickness: KStroke.border,
-                    color: ui.colors.outline,
-                  ),
-                children[i],
+          child: KGroupedRowScope(
+            cardRadius: cardRadius,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: KStroke.border,
+                      thickness: KStroke.border,
+                      color: ui.colors.outline,
+                    ),
+                  children[i],
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -3,7 +3,7 @@ import 'dart:math' show max;
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/tokens.g.dart';
-import 'k_action.dart' show KSheetGroup;
+import 'k_action.dart' show KActionSurface, KGroupedRowScope, KSheetGroup;
 import 'k_context.dart';
 import 'k_focus.dart';
 
@@ -36,13 +36,19 @@ class KSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
     final inGroup = KSheetGroup.contains(context);
+    final grouped = KGroupedRowScope.resolve(context);
     final ink = onChanged == null ? ui.disabled : ui.colors.onSurface;
     return _SwitchAction(
       focusNode: focusNode,
       label: title,
       hint: subtitle,
-      square: inGroup,
-      fill: fill ?? (inGroup ? Colors.transparent : ui.colors.container),
+      cornerRadius: grouped?.cornerRadius ?? KRadius.row,
+      surfaceInset: grouped?.inset,
+      fill:
+          fill ??
+          (inGroup || grouped != null
+              ? Colors.transparent
+              : ui.colors.container),
       value: value,
       onChanged: onChanged,
       child: ConstrainedBox(
@@ -187,7 +193,8 @@ class _SwitchAction extends StatefulWidget {
     required this.label,
     this.hint,
     this.compact = false,
-    this.square = false,
+    this.cornerRadius = KRadius.row,
+    this.surfaceInset,
     required this.fill,
     required this.value,
     required this.onChanged,
@@ -198,7 +205,8 @@ class _SwitchAction extends StatefulWidget {
   final FocusNode? focusNode;
   final String? hint;
   final bool compact;
-  final bool square;
+  final double cornerRadius;
+  final EdgeInsetsGeometry? surfaceInset;
   final Color fill;
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -246,34 +254,18 @@ class _SwitchActionState extends State<_SwitchAction> {
     final ui = KUi.of(context);
     final c = ui.colors;
     final enabled = _enabled;
-    final radius = widget.square
-        ? BorderRadius.zero
-        : BorderRadius.circular(widget.compact ? KRadius.pill : KRadius.row);
     final showRing =
         KFocusVisibility.keyboardOf(context) && _focused && enabled;
-    Widget face = DecoratedBox(
-      decoration: BoxDecoration(
-        color: ui.overlay(
-          enabled ? widget.fill : Colors.transparent,
-          c.onSurface,
-          hovered: enabled && _hovered,
-          pressed: enabled && _pressed,
-        ),
-        borderRadius: radius,
-      ),
+    final face = KActionSurface(
+      fill: enabled ? widget.fill : Colors.transparent,
+      foreground: c.onSurface,
+      hovered: enabled && _hovered,
+      pressed: enabled && _pressed,
+      focusRing: showRing,
+      cornerRadius: widget.compact ? KRadius.pill : widget.cornerRadius,
+      surfaceInset: widget.compact ? null : widget.surfaceInset,
       child: ExcludeSemantics(child: widget.child),
     );
-    if (showRing) {
-      face = DecoratedBox(
-        key: const Key('k-focus-ring'),
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: c.primary, width: KStroke.focus),
-        ),
-        child: face,
-      );
-    }
     final body = widget.compact
         ? ConstrainedBox(
             constraints: BoxConstraints(minHeight: ui.metrics.target),

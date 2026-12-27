@@ -323,6 +323,13 @@ class KNavigationItem extends StatelessWidget {
     final l10n =
         AppLocalizations.of(context) ??
         lookupAppLocalizations(const Locale('en'));
+    final grouped = KGroupedRowScope.resolve(context);
+    final effectiveInset = drillIn
+        ? (grouped?.inset ?? const EdgeInsets.all(KSpace.xs))
+        : null;
+    final effectiveRadius = drillIn
+        ? (grouped?.cornerRadius ?? KRadius.row)
+        : KRadius.row;
     return Semantics(
       selected: selected,
       child: _KPressable(
@@ -338,7 +345,8 @@ class KNavigationItem extends StatelessWidget {
           hovered: hovered,
           pressed: pressed,
           focusRing: ring,
-          cornerRadius: drillIn ? 0.0 : KRadius.row,
+          cornerRadius: effectiveRadius,
+          surfaceInset: effectiveInset,
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minHeight: drillIn

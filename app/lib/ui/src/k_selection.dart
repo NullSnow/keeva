@@ -29,6 +29,7 @@ class KCheckChoice extends StatelessWidget {
       label,
       style: ui.style(cardRow ? ui.type.body : ui.type.caption, color: ink),
     );
+    final grouped = cardRow ? KGroupedRowScope.resolve(context) : null;
     return Semantics(
       checked: value,
       child: _KPressable(
@@ -37,7 +38,10 @@ class KCheckChoice extends StatelessWidget {
         builder: (_, hovered, pressed, ring) => _surface(
           ui: ui,
           fill: cardRow && value ? colors.primaryContainer : Colors.transparent,
-          cornerRadius: cardRow ? KRadius.row : KRadius.control,
+          cornerRadius: cardRow
+              ? (grouped?.cornerRadius ?? KRadius.row)
+              : KRadius.control,
+          surfaceInset: grouped?.inset,
           foreground: ink,
           hovered: hovered,
           pressed: pressed,

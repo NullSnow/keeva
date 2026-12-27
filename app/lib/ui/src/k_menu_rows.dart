@@ -25,9 +25,8 @@ class KSheetGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
     final c = ui.colors;
-    final radius = BorderRadius.circular(
-      ui.liquid ? KRadius.liquidCard : KRadius.row,
-    );
+    final cardRadius = ui.liquid ? KRadius.liquidCard : KRadius.row;
+    final radius = BorderRadius.circular(cardRadius);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: fill ?? c.container,
@@ -37,20 +36,23 @@ class KSheetGroup extends StatelessWidget {
       child: ClipRRect(
         borderRadius: radius,
         child: _InheritedSheetGroup(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, child) in children.indexed) ...[
-                if (index > 0)
-                  Divider(
-                    height: KStroke.border,
-                    thickness: KStroke.border,
-                    color: c.outline,
-                  ),
-                child,
+          child: KGroupedRowScope(
+            cardRadius: cardRadius,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, child) in children.indexed) ...[
+                  if (index > 0)
+                    Divider(
+                      height: KStroke.border,
+                      thickness: KStroke.border,
+                      color: c.outline,
+                    ),
+                  child,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -325,8 +327,13 @@ class KMenuRow extends StatelessWidget {
           : ui.metrics.menuRow,
       minHeight ?? 0.0,
     );
-    final rowCornerRadius = inGroup
-        ? 0.0
+    final grouped = KGroupedRowScope.resolve(context);
+    final insetGrouped = inGroup || grouped != null;
+    final groupInset = insetGrouped
+        ? (grouped?.inset ?? const EdgeInsets.all(KSpace.xs))
+        : null;
+    final rowCornerRadius = insetGrouped
+        ? (grouped?.cornerRadius ?? KRadius.tag)
         : settingsRow
         ? KRadius.row
         : inSheet && ui.liquid
@@ -358,6 +365,7 @@ class KMenuRow extends StatelessWidget {
           pressed: pressed,
           focusRing: ring,
           cornerRadius: rowCornerRadius,
+          surfaceInset: groupInset,
           child: _buildRowContent(
             ui,
             ink,
@@ -368,99 +376,110 @@ class KMenuRow extends StatelessWidget {
         ),
       );
     }
-    return DecoratedBox(
-      decoration: kCornerDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(rowCornerRadius),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _KPressable(
-              focusNode: focusNode,
-              selected: selected,
-              onPressed: pressHandler,
-              builder: (context, hovered, pressed, ring) => _surface(
-                ui: ui,
-                fill: destructive && (hovered || pressed)
-                    ? c.errorContainer
-                    : Colors.transparent,
-                foreground: ink,
-                hovered: hovered && !destructive,
-                pressed: pressed,
-                focusRing: ring,
-                cornerRadius: rowCornerRadius,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: extent),
-                  child: Padding(
-                    padding: settingsRow
-                        ? const EdgeInsetsDirectional.only(
-                            start: KSpace.lg,
-                            end: KSpace.xs,
-                          )
-                        : const EdgeInsetsDirectional.only(
-                            start: KControlShared.menuPadH,
-                          ),
-                    child: Row(
-                      children: [
-                        ..._buildLeading(ui, ink),
-                        Expanded(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ui
-                                .style(
-                                  settingsRow
-                                      ? ui.settingsRowTitle
-                                      : ui.type.control,
-                                  color: ink,
-                                )
-                                .copyWith(
-                                  fontWeight: selected && !showSelectedCheck
-                                      ? KTypeTokens.medium
-                                      : null,
-                                ),
-                          ),
+    final contentRow = Row(
+      children: [
+        Expanded(
+          child: _KPressable(
+            focusNode: focusNode,
+            selected: selected,
+            onPressed: pressHandler,
+            builder: (context, hovered, pressed, ring) => _surface(
+              ui: ui,
+              fill: destructive && (hovered || pressed)
+                  ? c.errorContainer
+                  : Colors.transparent,
+              foreground: ink,
+              hovered: hovered && !destructive,
+              pressed: pressed,
+              focusRing: ring,
+              cornerRadius: rowCornerRadius,
+              surfaceInset: groupInset,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: extent),
+                child: Padding(
+                  padding: settingsRow
+                      ? const EdgeInsetsDirectional.only(
+                          start: KSpace.lg,
+                          end: KSpace.xs,
+                        )
+                      : const EdgeInsetsDirectional.only(
+                          start: KControlShared.menuPadH,
                         ),
-                        if (status != null) ...[
-                          const SizedBox(width: KSpace.sm),
-                          DefaultTextStyle.merge(
-                            style: ui.style(
-                              ui.type.caption,
-                              color: selected
-                                  ? c.onPrimaryContainer
-                                  : c.onSurfaceVariant,
-                            ),
-                            child: status!,
+                  child: Row(
+                    children: [
+                      ..._buildLeading(ui, ink),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ui
+                              .style(
+                                settingsRow
+                                    ? ui.settingsRowTitle
+                                    : ui.type.control,
+                                color: ink,
+                              )
+                              .copyWith(
+                                fontWeight: selected && !showSelectedCheck
+                                    ? KTypeTokens.medium
+                                    : null,
+                              ),
+                        ),
+                      ),
+                      if (status != null) ...[
+                        const SizedBox(width: KSpace.sm),
+                        DefaultTextStyle.merge(
+                          style: ui.style(
+                            ui.type.caption,
+                            color: selected
+                                ? c.onPrimaryContainer
+                                : c.onSurfaceVariant,
                           ),
-                        ],
-                        if (selected && !leadingCheck && showSelectedCheck) ...[
-                          const SizedBox(width: KSpace.sm),
-                          GlyphIcon(
-                            Glyph.check,
-                            size: ui.metrics.buttonIcon,
-                            color: c.onPrimaryContainer,
-                          ),
-                        ],
+                          child: status!,
+                        ),
                       ],
-                    ),
+                      if (selected && !leadingCheck && showSelectedCheck) ...[
+                        const SizedBox(width: KSpace.sm),
+                        GlyphIcon(
+                          Glyph.check,
+                          size: ui.metrics.buttonIcon,
+                          color: c.onPrimaryContainer,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: KSpace.sm),
-          _KCompactExtent(
-            extent: extent,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: trailingActions,
+        ),
+        const SizedBox(width: KSpace.sm),
+        _KCompactExtent(
+          extent: extent,
+          child: Row(mainAxisSize: MainAxisSize.min, children: trailingActions),
+        ),
+      ],
+    );
+    final rowBg = kCornerDecoration(
+      color: fill,
+      borderRadius: BorderRadius.circular(rowCornerRadius),
+    );
+    if (groupInset != null) {
+      return Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(
+            child: Padding(
+              padding: groupInset,
+              child: DecoratedBox(decoration: rowBg),
             ),
           ),
+          contentRow,
         ],
-      ),
-    );
+      );
+    }
+    return DecoratedBox(decoration: rowBg, child: contentRow);
   }
 }
 

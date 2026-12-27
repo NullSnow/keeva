@@ -189,6 +189,91 @@ LinearGradient? _stateGradient(
   );
 }
 
+/// Marks interactive rows inside a grouped card so hover/press/selection
+/// highlights render as concentric inset pills instead of colliding with
+/// card borders or row dividers.
+class KGroupedRowScope extends InheritedWidget {
+  const KGroupedRowScope({
+    super.key,
+    required this.cardRadius,
+    required super.child,
+  });
+
+  final double cardRadius;
+
+  static double? radiusOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<KGroupedRowScope>()
+      ?.cardRadius;
+
+  static ({double cornerRadius, EdgeInsetsGeometry inset})? resolve(
+    BuildContext context,
+  ) {
+    final cardRadius = radiusOf(context);
+    if (cardRadius == null) return null;
+    return (
+      cornerRadius: max(KRadius.tag, cardRadius - KSpace.xs),
+      inset: const EdgeInsets.all(KSpace.xs),
+    );
+  }
+
+  @override
+  bool updateShouldNotify(KGroupedRowScope oldWidget) =>
+      oldWidget.cardRadius != cardRadius;
+}
+
+/// Shared hover/press/selection/focus surface for all interactive rows and
+/// controls, automatically respecting concentric insets inside grouped cards.
+class KActionSurface extends StatelessWidget {
+  const KActionSurface({
+    super.key,
+    required this.fill,
+    required this.foreground,
+    required this.hovered,
+    required this.pressed,
+    required this.focusRing,
+    this.side = BorderSide.none,
+    this.cornerRadius = KRadius.control,
+    this.surfaceInset,
+    this.sheen = false,
+    this.sheenColor,
+    this.gradient,
+    this.shadow,
+    required this.child,
+  });
+
+  final Color fill;
+  final Color foreground;
+  final bool hovered;
+  final bool pressed;
+  final bool focusRing;
+  final BorderSide side;
+  final double cornerRadius;
+  final EdgeInsetsGeometry? surfaceInset;
+  final bool sheen;
+  final Color? sheenColor;
+  final LinearGradient? gradient;
+  final List<BoxShadow>? shadow;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _surface(
+    ui: KUi.of(context),
+    fill: fill,
+    foreground: foreground,
+    hovered: hovered,
+    pressed: pressed,
+    focusRing: focusRing,
+    side: side,
+    cornerRadius: cornerRadius,
+    surfaceInset: surfaceInset,
+    sheen: sheen,
+    sheenColor: sheenColor,
+    gradient: gradient,
+    shadow: shadow,
+    child: child,
+  );
+}
+
 Widget _surface({
   required KUi ui,
   required Color fill,
@@ -198,6 +283,7 @@ Widget _surface({
   required bool focusRing,
   BorderSide side = BorderSide.none,
   double cornerRadius = KRadius.control,
+  EdgeInsetsGeometry? surfaceInset,
   bool sheen = false,
   Color? sheenColor,
   LinearGradient? gradient,
@@ -206,8 +292,10 @@ Widget _surface({
 }) {
   final radius = BorderRadius.circular(cornerRadius);
   final capsule = cornerRadius >= KRadius.pill;
+  final inset = surfaceInset != null;
   Color stateColor(Color color) =>
       ui.overlay(color, foreground, hovered: hovered, pressed: pressed);
+  final surfaceChild = inset ? const SizedBox.expand() : child;
   final inner = sheen || sheenColor != null
       ? DecoratedBox(
           position: DecorationPosition.foreground,
@@ -217,9 +305,9 @@ Widget _surface({
               top: BorderSide(color: sheenColor ?? ui.liquidSheen),
             ),
           ),
-          child: child,
+          child: surfaceChild,
         )
-      : child;
+      : surfaceChild;
   Widget box = DecoratedBox(
     key: const Key('k-action-surface'),
     decoration: capsule
@@ -264,5 +352,14 @@ Widget _surface({
       child: box,
     );
   }
-  return box;
+  if (!inset) return box;
+  return Stack(
+    fit: StackFit.passthrough,
+    children: [
+      Positioned.fill(
+        child: Padding(padding: surfaceInset, child: box),
+      ),
+      child,
+    ],
+  );
 }

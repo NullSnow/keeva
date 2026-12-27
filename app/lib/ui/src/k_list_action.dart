@@ -29,6 +29,13 @@ class KListAction extends StatelessWidget {
     final c = ui.colors;
     final glass = liquidSelection && selected && ui.liquid;
     final contrast = MediaQuery.highContrastOf(context);
+    final grouped = KGroupedRowScope.resolve(context);
+    final insetGrouped =
+        grouped != null && (cornerRadius == null || cornerRadius == 0);
+    final effectiveInset = insetGrouped ? grouped.inset : null;
+    final effectiveRadius = insetGrouped
+        ? grouped.cornerRadius
+        : (cornerRadius ?? KRadius.control);
     return Semantics(
       selected: selected,
       child: _KPressable(
@@ -44,7 +51,8 @@ class KListAction extends StatelessWidget {
           hovered: hovered,
           pressed: pressed,
           focusRing: ring,
-          cornerRadius: cornerRadius ?? KRadius.control,
+          cornerRadius: effectiveRadius,
+          surfaceInset: effectiveInset,
           side: selected && liquidSelection && contrast
               ? BorderSide(color: c.primary)
               : BorderSide.none,

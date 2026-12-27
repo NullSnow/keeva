@@ -347,25 +347,28 @@ class _PickerCandidateRow extends StatelessWidget {
                 indent: KSpace.md,
                 endIndent: KSpace.md,
               ),
-            KNavigationItem(
-              key: ValueKey('autofill-candidate-${item.entryToken}'),
-              label: autofillCandidatePrimaryLabel(
-                item,
-                l10n:
-                    AppLocalizations.of(context) ??
-                    lookupAppLocalizations(const Locale('en')),
+            KGroupedRowScope(
+              cardRadius: KRadius.row,
+              child: KNavigationItem(
+                key: ValueKey('autofill-candidate-${item.entryToken}'),
+                label: autofillCandidatePrimaryLabel(
+                  item,
+                  l10n:
+                      AppLocalizations.of(context) ??
+                      lookupAppLocalizations(const Locale('en')),
+                ),
+                subtitle: autofillCandidateSubtitle(
+                  item,
+                  l10n:
+                      AppLocalizations.of(context) ??
+                      lookupAppLocalizations(const Locale('en')),
+                ),
+                glyph: IdentityGlyph.key,
+                iconFill: item.requiresConfirmation ? c.orangeC : c.blueC,
+                iconInk: item.requiresConfirmation ? c.onOrangeC : c.onBlueC,
+                drillIn: true,
+                onPressed: onPressed,
               ),
-              subtitle: autofillCandidateSubtitle(
-                item,
-                l10n:
-                    AppLocalizations.of(context) ??
-                    lookupAppLocalizations(const Locale('en')),
-              ),
-              glyph: IdentityGlyph.key,
-              iconFill: item.requiresConfirmation ? c.orangeC : c.blueC,
-              iconInk: item.requiresConfirmation ? c.onOrangeC : c.onBlueC,
-              drillIn: true,
-              onPressed: onPressed,
             ),
           ],
         ),
