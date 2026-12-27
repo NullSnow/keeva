@@ -193,3 +193,38 @@ test('isTrustedExtensionOrigin accepts matching chrome-extension and moz-extensi
     false,
   );
 });
+
+test('passkey_bridge uses cloneInto for Firefox MAIN-world CustomEvent details when available', async () => {
+  const fs = await import('node:fs');
+  const vm = await import('node:vm');
+  const source = fs.readFileSync(new URL('../passkey_bridge.js', import.meta.url), 'utf8');
+  const cloned = [];
+  const dispatched = [];
+  const win = {};
+  const doc = {
+    defaultView: win,
+    dispatchEvent(ev) { dispatched.push(ev); return true; },
+  };
+  const ctx = {
+    globalThis: {},
+    document: doc,
+    window: win,
+    EventTarget: { prototype: { addEventListener() {} } },
+    CustomEvent: class CustomEvent { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+    Uint8Array,
+    TextEncoder,
+    crypto: globalThis.crypto,
+    cloneInto(data, targetWin) {
+      assert.equal(targetWin, win);
+      const copy = structuredClone(data);
+      cloned.push(copy);
+      return copy;
+    },
+    chrome: { runtime: { connect() { throw new Error('unused'); } } },
+  };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(source, ctx);
+  assert.ok(cloned.length >= 1, 'expected cloneInto to be called for keeva-passkey-ready');
+  assert.equal(dispatched[0].type, 'keeva-passkey-ready');
+  assert.match(dispatched[0].detail.channel, /^[0-9a-f]{32}$/);
+});

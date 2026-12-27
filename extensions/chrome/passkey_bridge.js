@@ -171,8 +171,16 @@
     },
   });
   globalThis.KeevaPasskeyConditional = conditionalApi;
-  const respond = detail => dispatch(new NativeEvent(responseEvent, { detail: { channel, ...detail } }));
-  const ready = () => dispatch(new NativeEvent('keeva-passkey-ready', { detail: { channel } }));
+  // Firefox isolates content-script objects from MAIN world via Gecko Xray wrappers;
+  // cloneInto exposes plain event details safely to passkey_page.js in MAIN world.
+  const toPageDetail = data => {
+    if (typeof cloneInto === 'function' && document.defaultView) {
+      return cloneInto(data, document.defaultView);
+    }
+    return data;
+  };
+  const respond = detail => dispatch(new NativeEvent(responseEvent, { detail: toPageDetail({ channel, ...detail }) }));
+  const ready = () => dispatch(new NativeEvent('keeva-passkey-ready', { detail: toPageDetail({ channel }) }));
   function finish(item, action, extra = {}, cancel = false) {
     if (active !== item) return;
     active = undefined;
