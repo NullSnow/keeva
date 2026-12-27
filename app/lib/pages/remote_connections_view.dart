@@ -477,7 +477,14 @@ class RemoteConnectionsView extends StatelessWidget {
           _providerGroup(ui),
           if (error != null) ...[
             const SizedBox(height: KSpace.md),
-            KRemoteStatus(message: remoteErrorText(error!)),
+            KRemoteStatus(
+              message: remoteErrorText(
+                error!,
+                l10n:
+                    AppLocalizations.of(ui.context) ??
+                    lookupAppLocalizations(const Locale('en')),
+              ),
+            ),
           ],
         ],
       );
@@ -551,8 +558,9 @@ class RemoteConnectionsView extends StatelessWidget {
                     .createAddStorage,
                 key: const Key('open-add-storage'),
                 glyph: Glyph.plus,
-                kind: KButtonKind.quiet,
+                kind: KButtonKind.neutral,
                 layout: KButtonLayout.compact,
+                capsule: true,
                 onPressed: busy ? null : onOpenAddStorage,
               ),
             ),

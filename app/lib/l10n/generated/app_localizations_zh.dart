@@ -19,6 +19,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLanguageSectionTitle => '语言';
 
   @override
+  String get settingsLanguageRowTitle => '界面语言';
+
+  @override
   String get settingsLanguageSystem => '跟随系统';
 
   @override

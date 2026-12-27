@@ -3,6 +3,7 @@
   "appTitle": "Keeva",
   "settingsWindowTitle": "Settings",
   "settingsLanguageSectionTitle": "Language",
+  "settingsLanguageRowTitle": "App language",
   "settingsLanguageSystem": "System",
   "settingsLanguageZhHans": "简体中文",
   "settingsLanguageEn": "English",

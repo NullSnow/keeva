@@ -113,6 +113,12 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get settingsLanguageSectionTitle;
 
+  /// No description provided for @settingsLanguageRowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get settingsLanguageRowTitle;
+
   /// No description provided for @settingsLanguageSystem.
   ///
   /// In en, this message translates to:

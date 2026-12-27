@@ -301,17 +301,63 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final zhButton = find.byKey(const Key('settings-language-zhHans'));
-      await tester.ensureVisible(zhButton);
-      await tester.tap(zhButton);
+      final trigger = find.descendant(
+        of: find.byKey(const Key('settings-language')),
+        matching: find.byType(KSelectionTrigger),
+      );
+      await tester.ensureVisible(trigger);
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('简体中文').last);
       await tester.pumpAndSettle();
       expect(api.settingsLanguage, AppLanguageView.zhHans);
 
-      final sysButton = find.byKey(const Key('settings-language-system'));
-      await tester.ensureVisible(sysButton);
-      await tester.tap(sysButton);
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('System').last);
       await tester.pumpAndSettle();
       expect(api.settingsLanguage, AppLanguageView.system);
+    },
+  );
+
+  testWidgets(
+    'Compact settings language selector opens bottom sheet and updates AppLanguage',
+    (tester) async {
+      api.settingsLanguage = AppLanguageView.en;
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+
+      final host = await createHost(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: kTestLocalizationsDelegates,
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocaleEn,
+          debugShowCheckedModeBanner: false,
+          theme: keevaTheme(brightness: Brightness.light),
+          home: AppSettingsPage(host: host, platform: platform),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settings-category-appearance')));
+      await tester.pumpAndSettle();
+
+      final trigger = find.descendant(
+        of: find.byKey(const Key('settings-language')),
+        matching: find.byType(KSelectionTrigger),
+      );
+      await tester.ensureVisible(trigger);
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+
+      expect(find.text('简体中文'), findsOneWidget);
+      await tester.tap(find.text('简体中文').last);
+      await tester.pumpAndSettle();
+      expect(api.settingsLanguage, AppLanguageView.zhHans);
+      expect(tester.takeException(), isNull);
     },
   );
 

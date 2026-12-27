@@ -22,6 +22,12 @@ String surfaceMaterialLabel(
   SurfaceMaterialView.standard => l10n.settingsSurfaceMaterialStandard,
 };
 
+Map<AppLanguageView, String> appLanguageOptions(AppLocalizations l10n) => {
+  AppLanguageView.system: l10n.settingsLanguageSystem,
+  AppLanguageView.zhHans: l10n.settingsLanguageZhHans,
+  AppLanguageView.en: l10n.settingsLanguageEn,
+};
+
 (KIconPack, String) iconPackOption(
   IconPackView pack,
   AppLocalizations l10n,
@@ -113,22 +119,27 @@ class AppearanceSettingsSection extends StatelessWidget {
                 selected: projection.surfaceMaterial,
                 onSelected: onSurfaceMaterial,
               ),
-              if (onAppLanguage case final onLanguage?)
-                _displayRow<AppLanguageView>(
-                  ui,
-                  title: l10n.settingsLanguageSectionTitle,
-                  options: {
-                    AppLanguageView.system: l10n.settingsLanguageSystem,
-                    AppLanguageView.zhHans: '简体中文',
-                    AppLanguageView.en: 'English',
-                  },
-                  keyPrefix: 'language',
-                  selected: projection.appLanguage,
-                  onSelected: onLanguage,
-                ),
             ],
           ),
         ),
+        if (onAppLanguage case final onLanguage?) ...[
+          gap,
+          SettingsSection(
+            title: l10n.settingsLanguageSectionTitle,
+            child: SettingsRows(
+              children: [
+                KSelectRow<AppLanguageView>(
+                  key: const Key('settings-language'),
+                  fill: Colors.transparent,
+                  title: l10n.settingsLanguageRowTitle,
+                  value: projection.appLanguage,
+                  options: appLanguageOptions(l10n),
+                  onChanged: busy ? null : onLanguage,
+                ),
+              ],
+            ),
+          ),
+        ],
         gap,
         _buildIconPackSection(context, l10n, ui),
       ],

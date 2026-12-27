@@ -19,6 +19,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguageSectionTitle => 'Language';
 
   @override
+  String get settingsLanguageRowTitle => 'App language';
+
+  @override
   String get settingsLanguageSystem => 'System';
 
   @override
