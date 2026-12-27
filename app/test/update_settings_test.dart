@@ -1319,9 +1319,15 @@ void main() {
   });
 
   testWidgets(
-    'Licenses dialog lists packages, shows detail, and opens source',
+    'Licenses dialog keeps stable height, shows bundled/Rust notices, and filters dev packages',
     (tester) async {
       LicenseRegistry.addLicense(() async* {
+        yield const LicenseEntryWithLineBreaks([
+          'build_runner',
+        ], 'Dev-only package must be filtered out.');
+        yield const LicenseEntryWithLineBreaks([
+          'flutter_lints',
+        ], 'Dev-only lint package must be filtered out.');
         yield const LicenseEntryWithLineBreaks([
           'keeva_synthetic_pkg',
         ], 'Synthetic MIT License text for testing.');
@@ -1341,7 +1347,18 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('about-open-source-license')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final dialogSurface = find.descendant(
+        of: find.byType(KDialogShell),
+        matching: find.byType(KGlassSurface),
+      );
+      final initialHeight = tester.getSize(dialogSurface).height;
       await tester.pumpAndSettle();
+      final settledHeight = tester.getSize(dialogSurface).height;
+      expect(initialHeight, settledHeight);
+      expect(settledHeight, lessThanOrEqualTo(KReadMedia.historyHeight));
+      expect(settledHeight, greaterThan(500));
 
       expect(
         find.byKey(const Key('about-license-view-source')),
@@ -1351,16 +1368,85 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.aboutLinkCalls, [AboutLinkView.openSourceLicense]);
 
+      final dialogScroll = find.descendant(
+        of: find.byType(KDialogShell),
+        matching: find.byType(Scrollable),
+      );
+      for (final bundled in const [
+        'Solar icons',
+        'EFF 2016 large wordlist',
+        'keepass-rs',
+        'Public Suffix List',
+      ]) {
+        final bundledFinder = find.byKey(
+          ValueKey('about-license-bundled-$bundled'),
+        );
+        await tester.scrollUntilVisible(
+          bundledFinder,
+          300,
+          scrollable: dialogScroll,
+        );
+        expect(bundledFinder, findsOneWidget);
+      }
+
+      // Open a bundled notice detail and go back.
+      await tester.tap(
+        find.byKey(const ValueKey('about-license-bundled-Public Suffix List')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('MPL-2.0'), findsWidgets);
+      await tester.tap(find.byKey(const Key('about-licenses-back')));
+      await tester.pumpAndSettle();
+
+      // Scroll through Rust runtime crates and verify argon2 / ring appear.
+      final argonFinder = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith(
+              'about-license-rust-argon2-',
+            ),
+      );
+      await tester.scrollUntilVisible(
+        argonFinder,
+        400,
+        maxScrolls: 120,
+        scrollable: dialogScroll,
+      );
+      expect(argonFinder, findsOneWidget);
+
+      final ringFinder = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith(
+              'about-license-rust-ring-',
+            ),
+      );
+      await tester.scrollUntilVisible(
+        ringFinder,
+        400,
+        maxScrolls: 200,
+        scrollable: dialogScroll,
+      );
+      expect(ringFinder, findsOneWidget);
+
+      // Scroll to filtered Flutter & Dart section and verify synthetic runtime pkg appears
+      // while dev-only packages are excluded.
       final pkgFinder = find.byKey(
         const ValueKey('about-license-pkg-keeva_synthetic_pkg'),
       );
       await tester.scrollUntilVisible(
         pkgFinder,
-        200,
-        scrollable: find.descendant(
-          of: find.byType(KDialogShell),
-          matching: find.byType(Scrollable),
-        ),
+        500,
+        maxScrolls: 200,
+        scrollable: dialogScroll,
+      );
+      expect(
+        find.byKey(const ValueKey('about-license-pkg-build_runner')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('about-license-pkg-flutter_lints')),
+        findsNothing,
       );
       await tester.tap(pkgFinder);
       await tester.pumpAndSettle();
@@ -1368,6 +1454,7 @@ void main() {
         find.text('Synthetic MIT License text for testing.'),
         findsOneWidget,
       );
+      expect(tester.getSize(dialogSurface).height, settledHeight);
 
       await tester.tap(find.byKey(const Key('about-licenses-back')));
       await tester.pumpAndSettle();

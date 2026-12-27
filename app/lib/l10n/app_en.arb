@@ -2285,6 +2285,33 @@
   "aboutLicenseAppSummary": "Keeva is licensed under the Apache License, Version 2.0. Third-party software and assets retain their respective licenses.",
   "aboutLicenseViewFull": "View full license",
   "aboutLicenseThirdPartyTitle": "Third-party packages",
+  "aboutLicenseBundledTitle": "Bundled assets and vendored code",
+  "aboutLicenseRustTitle": "Rust runtime dependencies",
+  "aboutLicenseFlutterTitle": "Flutter and Dart components",
+  "aboutLicenseVersionLabel": "Version: {version}",
+  "@aboutLicenseVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicenseSpdxLabel": "License: {license}",
+  "@aboutLicenseSpdxLabel": {
+    "placeholders": {
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutLicenseSourceLabel": "Source: {url}",
+  "@aboutLicenseSourceLabel": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "aboutLicenseCount": "{count, plural, =1{1 license} other{{count} licenses}}",
   "@aboutLicenseCount": {
     "placeholders": {

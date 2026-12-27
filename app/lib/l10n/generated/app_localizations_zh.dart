@@ -4272,6 +4272,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutLicenseThirdPartyTitle => '第三方组件';
 
   @override
+  String get aboutLicenseBundledTitle => '内置资源与随包代码';
+
+  @override
+  String get aboutLicenseRustTitle => 'Rust 运行时依赖';
+
+  @override
+  String get aboutLicenseFlutterTitle => 'Flutter 与 Dart 组件';
+
+  @override
+  String aboutLicenseVersionLabel(String version) {
+    return '版本：$version';
+  }
+
+  @override
+  String aboutLicenseSpdxLabel(String license) {
+    return '许可：$license';
+  }
+
+  @override
+  String aboutLicenseSourceLabel(String url) {
+    return '来源：$url';
+  }
+
+  @override
   String aboutLicenseCount(int count) {
     return '$count 份许可';
   }

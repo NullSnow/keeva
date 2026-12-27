@@ -7988,6 +7988,42 @@ abstract class AppLocalizations {
   /// **'Third-party packages'**
   String get aboutLicenseThirdPartyTitle;
 
+  /// No description provided for @aboutLicenseBundledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bundled assets and vendored code'**
+  String get aboutLicenseBundledTitle;
+
+  /// No description provided for @aboutLicenseRustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rust runtime dependencies'**
+  String get aboutLicenseRustTitle;
+
+  /// No description provided for @aboutLicenseFlutterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Flutter and Dart components'**
+  String get aboutLicenseFlutterTitle;
+
+  /// No description provided for @aboutLicenseVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version: {version}'**
+  String aboutLicenseVersionLabel(String version);
+
+  /// No description provided for @aboutLicenseSpdxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'License: {license}'**
+  String aboutLicenseSpdxLabel(String license);
+
+  /// No description provided for @aboutLicenseSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {url}'**
+  String aboutLicenseSourceLabel(String url);
+
   /// No description provided for @aboutLicenseCount.
   ///
   /// In en, this message translates to:

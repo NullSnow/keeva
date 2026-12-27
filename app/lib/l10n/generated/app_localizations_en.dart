@@ -4667,6 +4667,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutLicenseThirdPartyTitle => 'Third-party packages';
 
   @override
+  String get aboutLicenseBundledTitle => 'Bundled assets and vendored code';
+
+  @override
+  String get aboutLicenseRustTitle => 'Rust runtime dependencies';
+
+  @override
+  String get aboutLicenseFlutterTitle => 'Flutter and Dart components';
+
+  @override
+  String aboutLicenseVersionLabel(String version) {
+    return 'Version: $version';
+  }
+
+  @override
+  String aboutLicenseSpdxLabel(String license) {
+    return 'License: $license';
+  }
+
+  @override
+  String aboutLicenseSourceLabel(String url) {
+    return 'Source: $url';
+  }
+
+  @override
   String aboutLicenseCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
