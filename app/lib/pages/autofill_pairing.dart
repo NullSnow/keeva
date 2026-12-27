@@ -62,9 +62,9 @@ class PairingConfirmationPresenter {
       context,
       cancelled: false,
       builder: (close) => KConfirmation(
-        title: '允许新的$browserPhrase连接？',
-        subject: '扩展标识：${parsed.shortId}',
-        detail: '仅在你刚点击$browserPhrase时允许，解锁后可自动填充',
+        title: '允许$browserPhrase连接？',
+        subject: parsed.shortId.isEmpty ? null : parsed.shortId,
+        detail: '允许后可在解锁时自动填充',
         cancel: '拒绝',
         onCancel: () => close(false),
         action: '允许',

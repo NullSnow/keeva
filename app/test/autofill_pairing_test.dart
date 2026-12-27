@@ -59,8 +59,9 @@ void main() {
 
   testWidgets('新浏览器请求连接时默认聚焦拒绝', (t) async {
     await mount(t);
-    expect(find.text('允许新的浏览器扩展连接？'), findsOneWidget);
-    expect(find.text('仅在你刚点击浏览器扩展时允许，解锁后可自动填充'), findsOneWidget);
+    expect(find.text('允许浏览器扩展连接？'), findsOneWidget);
+    expect(find.text('允许后可在解锁时自动填充'), findsOneWidget);
+    expect(find.textContaining('扩展标识'), findsNothing);
     expect(find.byType(KConfirmation), findsOneWidget);
     final focus = find.descendant(
       of: find.widgetWithText(KButton, '拒绝'),
@@ -118,23 +119,26 @@ void main() {
     expect(api.decisions, [('synthetic-request-b', true)]);
   }, variant: macOS);
 
-  testWidgets('配对确认弹窗按浏览器前缀展示 Edge 与 Firefox 扩展名称', (t) async {
-    api.pending = const AutofillPairingView(id: 'firefox:ff-req-1');
+  testWidgets('配对确认弹窗按浏览器前缀展示 Edge 与 Firefox 扩展名称及纯指纹标识', (t) async {
+    api.pending = const AutofillPairingView(id: 'firefox:ff-req-1#7A1E-4B09');
     await mount(t);
-    expect(find.text('允许新的 Firefox 扩展连接？'), findsOneWidget);
-    expect(find.text('仅在你刚点击 Firefox 扩展时允许，解锁后可自动填充'), findsOneWidget);
+    expect(find.text('允许 Firefox 扩展连接？'), findsOneWidget);
+    expect(find.text('7A1E-4B09'), findsOneWidget);
+    expect(find.text('允许后可在解锁时自动填充'), findsOneWidget);
+    expect(find.textContaining('扩展标识'), findsNothing);
     await t.tap(find.text('允许'));
     await t.pumpAndSettle();
-    expect(api.decisions, [('firefox:ff-req-1', true)]);
+    expect(api.decisions, [('firefox:ff-req-1#7A1E-4B09', true)]);
 
-    api.pending = const AutofillPairingView(id: 'edge:edge-req-2');
+    api.pending = const AutofillPairingView(id: 'edge:edge-req-2#C2D4-8E11');
     api.uiHub.bump(autofill: true);
     await t.pumpAndSettle();
-    expect(find.text('允许新的 Edge 扩展连接？'), findsOneWidget);
-    expect(find.text('仅在你刚点击 Edge 扩展时允许，解锁后可自动填充'), findsOneWidget);
+    expect(find.text('允许 Edge 扩展连接？'), findsOneWidget);
+    expect(find.text('C2D4-8E11'), findsOneWidget);
+    expect(find.text('允许后可在解锁时自动填充'), findsOneWidget);
     await t.tap(find.text('拒绝'));
     await t.pumpAndSettle();
-    expect(api.decisions.last, ('edge:edge-req-2', false));
+    expect(api.decisions.last, ('edge:edge-req-2#C2D4-8E11', false));
   }, variant: macOS);
 
   testWidgets('新请求替换旧请求时只提交新决定', (t) async {

@@ -278,27 +278,28 @@ void main() {
   );
 
   testWidgets(
-    '按前缀区分展示 Chrome / Edge / Firefox 扩展，兼容无前缀旧记录',
+    '按前缀区分展示 Chrome / Edge / Firefox 扩展，保留简洁指纹标识且无中文前缀',
     (t) async {
       api.view = _view(
         enabled: true,
         listening: true,
         clients: const [
-          'chrome:ChromeId1234',
-          'edge:EdgeId567890',
-          'firefox:FirefoxId999',
+          'chrome:ChromeId1234#A3F9-2C81',
+          'edge:EdgeId567890#10AB-FF22',
+          'firefox:FirefoxId999#9C01-7D4E',
           'LegacyId0000',
         ],
       );
       await open(t);
       expect(find.text('Chrome 扩展'), findsOneWidget);
-      expect(find.text('扩展标识 · ChromeId'), findsOneWidget);
+      expect(find.text('A3F9-2C81'), findsOneWidget);
       expect(find.text('Edge 扩展'), findsOneWidget);
-      expect(find.text('扩展标识 · EdgeId56'), findsOneWidget);
+      expect(find.text('10AB-FF22'), findsOneWidget);
       expect(find.text('Firefox 扩展'), findsOneWidget);
-      expect(find.text('扩展标识 · FirefoxI'), findsOneWidget);
+      expect(find.text('9C01-7D4E'), findsOneWidget);
       expect(find.text('浏览器扩展'), findsNWidgets(2));
-      expect(find.text('扩展标识 · LegacyId'), findsOneWidget);
+      expect(find.text('LegacyId'), findsOneWidget);
+      expect(find.textContaining('扩展标识'), findsNothing);
     },
     variant: TargetPlatformVariant({
       TargetPlatform.macOS,
