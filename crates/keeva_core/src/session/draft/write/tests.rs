@@ -751,8 +751,22 @@ fn draft_projections_and_begin_draft_for_and_save_outcome_navigation() {
         &Scope::All,
         true,
     );
-    assert_eq!(new_outcome.target_scope, Scope::Group(group_str.clone()));
-    assert!(new_outcome.clear_search && new_outcome.remember_scope);
+    assert_eq!(new_outcome.target_scope, Scope::All);
+    assert!(new_outcome.clear_search && !new_outcome.remember_scope);
+
+    let new_hidden_outcome = SaveOutcome::resolve(
+        "s/e".into(),
+        group_str.clone(),
+        true,
+        None,
+        &Scope::Favorites,
+        false,
+    );
+    assert_eq!(
+        new_hidden_outcome.target_scope,
+        Scope::Group(group_str.clone())
+    );
+    assert!(new_hidden_outcome.clear_search && new_hidden_outcome.remember_scope);
 
     let moved_outcome = SaveOutcome::resolve(
         "s/e".into(),

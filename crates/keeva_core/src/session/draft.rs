@@ -132,15 +132,12 @@ impl SaveOutcome {
                     newly_created && entry_visible_in_current,
                     false,
                 )
+            } else if group_changed || !entry_visible_in_current {
+                let next = super::workspace::Scope::Group(group.clone());
+                let changed = *current_scope != next;
+                (next, true, changed)
             } else {
-                let open_destination = newly_created || group_changed || !entry_visible_in_current;
-                if open_destination {
-                    let next = super::workspace::Scope::Group(group.clone());
-                    let changed = *current_scope != next;
-                    (next, true, changed)
-                } else {
-                    (current_scope.clone(), false, false)
-                }
+                (current_scope.clone(), newly_created, false)
             };
         Self {
             entry,

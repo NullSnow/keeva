@@ -161,9 +161,9 @@ fn draft_save_event_resolves_post_save_navigation_via_save_outcome() {
             group: root_id.clone(),
             newly_created: true,
             group_changed: false,
-            target_scope: Scope::Group(root_id.clone()),
+            target_scope: Scope::All,
             clear_search: true,
-            remember_scope: true,
+            remember_scope: false,
         }
     );
     let entry_id = match saved {
