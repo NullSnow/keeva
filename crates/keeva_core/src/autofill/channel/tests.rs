@@ -407,6 +407,12 @@ fn multi_browser_pairing_persists_v2_identity_and_revokes_prefixed_ids() {
         .prompt
         .unwrap();
     assert!(prompt.pairing_id.starts_with("firefox:"));
+    let (_, prompt_fp) = prompt
+        .pairing_id
+        .split_once('#')
+        .expect("pairing id must carry client fingerprint");
+    assert_eq!(prompt_fp.len(), 9);
+    assert_eq!(prompt_fp.as_bytes()[4], b'-');
     ff.ch.approve(&prompt.pairing_id).unwrap();
     let saved_ff = ff
         .send(&identity, json!({"type":"pairAck"}))
@@ -419,6 +425,10 @@ fn multi_browser_pairing_persists_v2_identity_and_revokes_prefixed_ids() {
     let clients = decoded.paired_clients();
     assert_eq!(clients.len(), 1);
     assert!(clients[0].starts_with("firefox:"));
+    let (_, saved_fp) = clients[0]
+        .split_once('#')
+        .expect("paired client id must carry client fingerprint");
+    assert_eq!(saved_fp, prompt_fp);
     assert!(decoded.contains_client(&clients[0]));
     assert!(decoded.contains_client(strip_browser_prefix(&clients[0])));
 

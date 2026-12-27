@@ -189,7 +189,7 @@ impl Channel {
             } else {
                 ch.browser
             };
-            format_client_id(&record.id, browser)
+            format_client_id(&record.id, browser, Some(&ch.peer))
         })
     }
 
@@ -409,7 +409,7 @@ impl Encrypted {
                 if detected != ClientBrowser::Unknown {
                     self.browser = detected;
                 }
-                let pairing_id = format_client_id(&random::<16>()?, self.browser);
+                let pairing_id = format_client_id(&random::<16>()?, self.browser, Some(&self.peer));
                 step.prompt = Some(PairingPrompt {
                     pairing_id: pairing_id.clone(),
                 });

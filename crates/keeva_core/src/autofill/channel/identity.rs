@@ -1,7 +1,10 @@
 use super::{ChannelError, b64, random, valid_public_key};
 use curve25519_dalek::montgomery::MontgomeryPoint;
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use zeroize::Zeroizing;
+
+const CLIENT_FINGERPRINT_DOMAIN: &[u8] = b"Keeva/ClientFingerprint/v1\n";
 
 // Keychain payload. Magic/version, revision (big endian), local private key,
 // then zero or more client rows in key order.
@@ -53,21 +56,43 @@ impl ClientBrowser {
     }
 }
 
-pub(crate) fn format_client_id(id: &[u8; 16], browser: ClientBrowser) -> String {
+pub(crate) fn client_fingerprint(public_key: &[u8; 32]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(CLIENT_FINGERPRINT_DOMAIN);
+    hasher.update(public_key);
+    let digest = hasher.finalize();
+    format!(
+        "{:02X}{:02X}-{:02X}{:02X}",
+        digest[0], digest[1], digest[2], digest[3]
+    )
+}
+
+pub(crate) fn format_client_id(
+    id: &[u8; 16],
+    browser: ClientBrowser,
+    peer: Option<&[u8; 32]>,
+) -> String {
     let encoded = b64(id);
-    match browser.prefix() {
+    let base = match browser.prefix() {
         Some(prefix) => format!("{prefix}:{encoded}"),
         None => encoded,
+    };
+    match peer {
+        Some(key) => format!("{base}#{}", client_fingerprint(key)),
+        None => base,
     }
 }
 
 pub(crate) fn strip_browser_prefix(client_id: &str) -> &str {
+    let without_fingerprint = client_id
+        .split_once('#')
+        .map_or(client_id, |(head, _)| head);
     for prefix in ["chrome:", "edge:", "firefox:"] {
-        if let Some(rest) = client_id.strip_prefix(prefix) {
+        if let Some(rest) = without_fingerprint.strip_prefix(prefix) {
             return rest;
         }
     }
-    client_id
+    without_fingerprint
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -173,8 +198,8 @@ impl Identity {
 
     pub fn paired_clients(&self) -> Vec<String> {
         self.clients
-            .values()
-            .map(|record| format_client_id(&record.id, record.browser))
+            .iter()
+            .map(|(key, record)| format_client_id(&record.id, record.browser, Some(key)))
             .collect()
     }
 
@@ -183,8 +208,8 @@ impl Identity {
         live_browsers: &BTreeMap<[u8; 16], ClientBrowser>,
     ) -> Vec<String> {
         self.clients
-            .values()
-            .map(|record| {
+            .iter()
+            .map(|(key, record)| {
                 let browser = if record.browser != ClientBrowser::Unknown {
                     record.browser
                 } else {
@@ -193,7 +218,7 @@ impl Identity {
                         .copied()
                         .unwrap_or(ClientBrowser::Unknown)
                 };
-                format_client_id(&record.id, browser)
+                format_client_id(&record.id, browser, Some(key))
             })
             .collect()
     }
