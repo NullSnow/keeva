@@ -182,15 +182,52 @@ void main() {
     expect(find.text('synthetic.keyx'), findsOneWidget);
     expect(
       t
-          .widget<KButton>(settingsKey('library-credentials-change-password'))
+          .widget<SettingsDisclosureRow>(
+            settingsKey('library-credentials-change-password'),
+          )
           .onPressed,
       isNull,
     );
     expect(
       t
-          .widget<KButton>(settingsKey('library-credentials-change-key-file'))
+          .widget<SettingsDisclosureRow>(
+            settingsKey('library-credentials-change-key-file'),
+          )
           .onPressed,
       isNull,
+    );
+    expect(find.text('已设置'), findsNothing);
+  });
+
+  testWidgets('已有密钥文件时弹窗标题为更改密钥文件且保持不变行内联显示文件名', (t) async {
+    await _openCredentials(t, api, phone: true);
+    final vault = api.target!;
+    api.target = VaultSummary(
+      sourceKind: VaultSourceKindView.local,
+      id: vault.id,
+      fileName: vault.fileName,
+      directory: vault.directory,
+      readOnly: false,
+      keyFileName: 'synthetic.keyx',
+      canRevealInFileManager: false,
+    );
+    api.uiHub.bumpAll();
+    await t.pumpAndSettle();
+    await _openKeyFileDialog(t);
+    expect(find.text('更改密钥文件'), findsOneWidget);
+    expect(find.text('设置密钥文件'), findsNothing);
+    final keepFile = find.descendant(
+      of: settingsKey('library-credentials-policy-keep'),
+      matching: find.byType(KFileNameText),
+    );
+    expect(keepFile, findsOneWidget);
+    expect(t.widget<KFileNameText>(keepFile).name, 'synthetic.keyx');
+    expect(
+      find.descendant(
+        of: settingsKey('library-key-file-dialog'),
+        matching: find.byType(KFileNameText),
+      ),
+      findsOneWidget,
     );
   });
 

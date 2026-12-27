@@ -310,18 +310,13 @@ void main() {
     expect(find.text('系统自动填充'), findsOneWidget);
     expect(find.text('说明'), findsNothing);
     expect(find.byType(SettingsSection), findsOneWidget);
-    expect(find.byType(SettingsActionRow), findsOneWidget);
+    expect(find.byType(SettingsDisclosureRow), findsOneWidget);
     expect(settingsKey('android-autofill-status'), findsOneWidget);
     expect(find.text('未开启'), findsOneWidget);
-    expect(find.text('仅响应系统自动填充请求'), findsOneWidget);
-    final openBtn = tester.widget<KButton>(
-      settingsKey('android-autofill-open-settings'),
-    );
-    expect(openBtn.label, '打开系统设置');
-    expect(openBtn.kind, KButtonKind.neutral);
-    expect(openBtn.capsule, isTrue);
+    expect(find.text('仅响应系统自动填充请求'), findsNothing);
+    expect(find.text('打开系统设置'), findsNothing);
 
-    await tapSettings(tester, 'android-autofill-open-settings');
+    await tapSettings(tester, 'android-autofill-status');
     expect(
       channelCalls.where((c) => c.method == 'openSystemFillSettings'),
       hasLength(1),
@@ -365,13 +360,17 @@ void main() {
     await mount(tester);
     await tapSettings(tester, 'settings-category-autofill');
     expect(settingsKey('android-chrome-autofill-status'), findsOneWidget);
-    expect(find.text('Chrome 第三方自动填充未开启'), findsOneWidget);
+    expect(find.text('Chrome 第三方自动填充'), findsOneWidget);
     expect(
-      settingsKey('android-chrome-autofill-open-settings'),
-      findsOneWidget,
+      tester
+          .widget<SettingsDisclosureRow>(
+            settingsKey('android-chrome-autofill-status'),
+          )
+          .onPressed,
+      isNotNull,
     );
 
-    await tapSettings(tester, 'android-chrome-autofill-open-settings');
+    await tapSettings(tester, 'android-chrome-autofill-status');
     final chromeCall = channelCalls.lastWhere(
       (c) => c.method == 'openSystemFillSettings',
     );
@@ -382,8 +381,13 @@ void main() {
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(find.text('Chrome 第三方自动填充已开启'), findsOneWidget);
-    expect(settingsKey('android-chrome-autofill-open-settings'), findsNothing);
+    expect(find.text('Chrome 第三方自动填充'), findsOneWidget);
+    final chromeRow = tester.widget<SettingsDisclosureRow>(
+      settingsKey('android-chrome-autofill-status'),
+    );
+    expect(chromeRow.value, '已开启');
+    expect(chromeRow.showChevron, isFalse);
+    expect(chromeRow.onPressed, isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('不支持自动填充的平台隐藏自动填充分类', (tester) async {

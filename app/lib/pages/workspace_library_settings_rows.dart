@@ -187,40 +187,29 @@ class LibrarySettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
-    final stacked = name && compact;
     final caption = Text(label, style: ui.style(ui.settingsRowTitle));
     return _settingsRowShell(
       ui,
-      stacked
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: KSpace.xs,
-              children: [caption, value],
-            )
-          : Row(
-              spacing: KSpace.md,
-              children: [
-                Expanded(child: caption),
-                Expanded(
-                  flex: name ? 2 : 1,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: name
-                        ? ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: KLayout.settingsNameInputMax,
-                            ),
-                            child: value,
-                          )
-                        : value,
-                  ),
-                ),
-              ],
+      Row(
+        spacing: KSpace.md,
+        children: [
+          Expanded(child: caption),
+          Expanded(
+            flex: name ? 2 : 1,
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: name
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: KLayout.settingsNameInputMax,
+                      ),
+                      child: value,
+                    )
+                  : value,
             ),
-      padding: stacked
-          ? ui.settingsRowPadding.copyWith(top: KSpace.sm, bottom: KSpace.sm)
-          : ui.settingsRowPadding,
+          ),
+        ],
+      ),
     );
   }
 }

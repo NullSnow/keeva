@@ -793,7 +793,7 @@ void main() {
     expect(find.text('凭据'), findsOneWidget);
     expect(find.text('主密码'), findsOneWidget);
     expect(find.text('密钥文件'), findsOneWidget);
-    expect(find.text('更改主密码或密钥文件后，旧凭据将立即失效。'), findsOneWidget);
+    expect(find.text('更改主密码或密钥文件后，旧凭据将立即失效。'), findsNothing);
     await tester.tap(keyed('library-credentials-change-password'));
     await tester.pumpAndSettle();
     expect(keyed('library-password-dialog'), findsOneWidget);
@@ -942,10 +942,7 @@ void main() {
     expect(firstCardTop('quick-unlock-switch'), appearanceTop);
 
     await select(tester, 'advanced');
-    expect(
-      firstCardTop('settings-dropbox-app-key'),
-      greaterThan(appearanceTop),
-    );
+    expect(firstCardTop('settings-dropbox-app-key'), appearanceTop);
   });
 
   testWidgets('手机横屏仍逐级返回，旋转保留分类', (tester) async {
@@ -1259,8 +1256,8 @@ void main() {
     expect(find.text('应用'), findsNothing);
     expect(find.text('其他'), findsNothing);
     expect(find.text('安全'), findsOneWidget);
-    expect(find.text('海蓝 · 跟随系统'), findsOneWidget);
-    expect(find.text('闲置 5 分钟 · 剪贴板 30 秒'), findsOneWidget);
+    expect(find.text('海蓝 · 跟随系统'), findsNothing);
+    expect(find.text('闲置 5 分钟 · 剪贴板 30 秒'), findsNothing);
     expect(
       find.descendant(
         of: keyed('settings-category-general'),
@@ -1280,7 +1277,7 @@ void main() {
     final libraryGroup = find
         .descendant(
           of: keyed('settings-category-list'),
-          matching: find.textContaining('当前密码库 ·'),
+          matching: find.text('当前密码库'),
         )
         .first;
     expect(
@@ -1301,7 +1298,7 @@ void main() {
 
     await tester.tap(keyed('settings-back'));
     await tester.pumpAndSettle();
-    expect(find.text('闲置 15 分钟 · 剪贴板 30 秒'), findsOneWidget);
+    expect(keyed('settings-category-security'), findsOneWidget);
   });
 
   testWidgets('手机设置二级详情页不显示关闭按钮，返回后可在首页退回', (tester) async {
@@ -1407,6 +1404,13 @@ void main() {
       await pump(tester, size: size, platform: platform);
       await select(tester, 'advanced');
       expect(keyed('settings-detail-advanced'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: keyed('settings-dropbox-app-key'),
+          matching: find.text('内置'),
+        ),
+        findsNothing,
+      );
       await tester.tap(keyed('settings-dropbox-app-key'));
       await tester.pumpAndSettle();
       expect(keyed('dropbox-app-key-dialog'), findsOneWidget);
@@ -1509,7 +1513,7 @@ void main() {
       size: const Size(390, 844),
       platform: TargetPlatform.android,
     );
-    expect(find.text('日志未开启'), findsOneWidget);
+    expect(find.text('日志未开启'), findsNothing);
 
     api.diagnosticsStatus = const DiagnosticStatusView(
       enabled: true,
@@ -1533,7 +1537,7 @@ void main() {
     );
     api.uiHub.bumpAll();
     await tester.pumpAndSettle();
-    expect(find.text('日志已开启 · 已有日志'), findsOneWidget);
+    expect(find.text('日志已开启'), findsOneWidget);
 
     await select(tester, 'advanced');
     expect(keyed('settings-detail-advanced'), findsOneWidget);
@@ -1564,7 +1568,7 @@ void main() {
         of: keyed('settings-category-list'),
         matching: find.text('快速解锁 · 闲置 5 分钟 · 剪贴板 30 秒'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
 
     for (final (id, title) in [

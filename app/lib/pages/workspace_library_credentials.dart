@@ -80,7 +80,7 @@ class LibraryCredentialsFormState extends State<LibraryCredentialsForm> {
           barrierDismissible: false,
           barrierLabel: mode == _CredentialDialogMode.password
               ? '关闭更改主密码'
-              : '关闭设置密钥文件',
+              : (widget.existingKeyFileName != null ? '关闭更改密钥文件' : '关闭设置密钥文件'),
           sheetTransition:
               MediaQuery.sizeOf(context).width < KBreakpoint.medium,
           builder: (close) => _LibraryCredentialDialog(
@@ -155,7 +155,6 @@ class LibraryCredentialsFormState extends State<LibraryCredentialsForm> {
 
   @override
   Widget build(BuildContext context) {
-    final ui = KUi.of(context);
     final existing = widget.existingKeyFileName;
     final canOpen = widget.enabled && !isBusy && !widget.verifying;
     if (widget.verifying) {
@@ -167,66 +166,27 @@ class LibraryCredentialsFormState extends State<LibraryCredentialsForm> {
         onPressed: widget.enabled && !isBusy ? _verifyPending : null,
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsSection(
-          title: '凭据',
-          child: SettingsRows(
-            children: [
-              SettingsActionRow(
-                title: '主密码',
-                subtitle: '已设置',
-                compact: widget.compact,
-                actions: [
-                  KButton(
-                    '更改…',
-                    key: const Key('library-credentials-change-password'),
-                    kind: KButtonKind.neutral,
-                    layout: KButtonLayout.compact,
-                    capsule: true,
-                    onPressed: canOpen
-                        ? () => unawaited(
-                            _openDialog(_CredentialDialogMode.password),
-                          )
-                        : null,
-                  ),
-                ],
-              ),
-              SettingsActionRow(
-                title: '密钥文件',
-                subtitle: existing != null ? fallbackFileName(existing) : '未设置',
-                compact: widget.compact,
-                actions: [
-                  KButton(
-                    '设置…',
-                    key: const Key('library-credentials-change-key-file'),
-                    kind: KButtonKind.neutral,
-                    layout: KButtonLayout.compact,
-                    capsule: true,
-                    onPressed: canOpen
-                        ? () => unawaited(
-                            _openDialog(_CredentialDialogMode.keyFile),
-                          )
-                        : null,
-                  ),
-                ],
-              ),
-            ],
+    return SettingsSection(
+      title: '凭据',
+      child: SettingsRows(
+        children: [
+          SettingsDisclosureRow(
+            key: const Key('library-credentials-change-password'),
+            title: '主密码',
+            onPressed: canOpen
+                ? () => unawaited(_openDialog(_CredentialDialogMode.password))
+                : null,
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(
-            top: KSpace.xs,
-            left: KSpace.md,
-            right: KSpace.md,
+          SettingsDisclosureRow(
+            key: const Key('library-credentials-change-key-file'),
+            title: '密钥文件',
+            value: existing != null ? fallbackFileName(existing) : '未设置',
+            onPressed: canOpen
+                ? () => unawaited(_openDialog(_CredentialDialogMode.keyFile))
+                : null,
           ),
-          child: Text(
-            '更改主密码或密钥文件后，旧凭据将立即失效。',
-            style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -607,7 +567,8 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
 
   Widget _buildKeyPolicyRadios(KUi ui) {
     final c = ui.colors;
-    final hasExisting = widget.existingKeyFileName != null;
+    final existing = widget.existingKeyFileName;
+    final hasExisting = existing != null;
     final options = <(LibraryKeyFilePolicy, String)>[
       (LibraryKeyFilePolicy.keep, '保持不变'),
       (LibraryKeyFilePolicy.replace, hasExisting ? '更换' : '选择已有文件'),
@@ -628,31 +589,50 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
             onPressed: _isBusy ? null : () => _changePolicy(value),
             child: Padding(
               padding: ui.settingsRowPadding,
-              child: Row(
-                spacing: KSpace.md,
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: ui
-                          .style(
-                            ui.settingsRowTitle,
-                            color: _policy == value ? c.primary : c.onSurface,
-                          )
-                          .copyWith(
-                            fontWeight: _policy == value
-                                ? KTypeTokens.medium
-                                : null,
+              child: LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  spacing: KSpace.md,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: ui
+                            .style(
+                              ui.settingsRowTitle,
+                              color: _policy == value ? c.primary : c.onSurface,
+                            )
+                            .copyWith(
+                              fontWeight: _policy == value
+                                  ? KTypeTokens.medium
+                                  : null,
+                            ),
+                      ),
+                    ),
+                    if (value == LibraryKeyFilePolicy.keep && existing != null)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth / 2,
+                        ),
+                        child: KTooltip(
+                          message: fallbackFileName(existing),
+                          excludeFromSemantics: true,
+                          child: KFileNameText(
+                            fallbackFileName(existing),
+                            style: ui.style(
+                              ui.type.caption,
+                              color: c.onSurfaceVariant,
+                            ),
                           ),
-                    ),
-                  ),
-                  if (_policy == value)
-                    GlyphIcon(
-                      Glyph.check,
-                      size: KIconSize.sm,
-                      color: c.primary,
-                    ),
-                ],
+                        ),
+                      ),
+                    if (_policy == value)
+                      GlyphIcon(
+                        Glyph.check,
+                        size: KIconSize.sm,
+                        color: c.primary,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -677,12 +657,15 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
               ? 'library-password-dialog'
               : 'library-key-file-dialog',
         ),
-        title: _isPasswordMode ? '更改主密码' : '设置密钥文件',
+        title: _isPasswordMode
+            ? '更改主密码'
+            : (existing != null ? '更改密钥文件' : '设置密钥文件'),
         compact: compact,
+        showClose: !compact,
         maxWidth: KLayout.dialogMax,
         headerDivider: true,
         footerDivider: true,
-        closeKey: const Key('library-credentials-cancel'),
+        closeKey: const Key('library-credentials-close'),
         closeLabel: '取消',
         onClose: _isBusy ? null : _cancel,
         footer: Row(
@@ -691,6 +674,7 @@ class _LibraryCredentialDialogState extends State<_LibraryCredentialDialog> {
           children: [
             KButton(
               '取消',
+              key: const Key('library-credentials-cancel'),
               kind: KButtonKind.neutral,
               capsule: true,
               onPressed: _isBusy ? null : _cancel,

@@ -10,7 +10,7 @@ import '../theme/theme.dart';
 import '../ui/ui.dart';
 
 /// 设置 → 高级中的 Dropbox App Key 配置入口。
-class DropboxAppKeySettingsSection extends StatefulWidget {
+class DropboxAppKeySettingsSection extends StatelessWidget {
   const DropboxAppKeySettingsSection({
     super.key,
     required this.host,
@@ -21,69 +21,15 @@ class DropboxAppKeySettingsSection extends StatefulWidget {
   final bool compact;
 
   @override
-  State<DropboxAppKeySettingsSection> createState() =>
-      _DropboxAppKeySettingsSectionState();
-}
-
-class _DropboxAppKeySettingsSectionState
-    extends State<DropboxAppKeySettingsSection> {
-  late SettingsProjectionView _settings;
-  late final StreamSubscription<void> _settingsChanges;
-  late final StreamSubscription<void> _accessChanges;
-
-  @override
-  void initState() {
-    super.initState();
-    _settings = settingsProjection();
-    _settingsChanges = widget.host.settingsChanges.listen((_) => _refresh());
-    _accessChanges = widget.host.accessChanges.listen((_) => _refresh());
-  }
-
-  @override
-  void dispose() {
-    unawaited(_settingsChanges.cancel());
-    unawaited(_accessChanges.cancel());
-    super.dispose();
-  }
-
-  void _refresh() {
-    if (!mounted) return;
-    setState(() => _settings = settingsProjection());
-  }
-
-  String _statusLabel() {
-    if ((_settings.customDropboxAppKey ?? '').isNotEmpty) {
-      return '当前：自定义';
-    }
-    if (_settings.hasBuiltinDropboxAppKey) {
-      return '当前：内置';
-    }
-    return '当前：未配置';
-  }
-
-  @override
   Widget build(BuildContext context) => SettingsSection(
     title: 'Dropbox',
     child: SettingsRows(
       children: [
-        SettingsActionRow(
+        SettingsDisclosureRow(
+          key: const Key('settings-dropbox-app-key'),
           title: 'Dropbox App Key',
-          subtitle: _statusLabel(),
-          compact: widget.compact,
-          actions: [
-            KButton(
-              '配置…',
-              key: const Key('settings-dropbox-app-key'),
-              kind: KButtonKind.neutral,
-              layout: KButtonLayout.compact,
-              capsule: true,
-              onPressed: () => unawaited(
-                showDropboxAppKeyDialog(context, host: widget.host).then((_) {
-                  if (mounted) _refresh();
-                }),
-              ),
-            ),
-          ],
+          onPressed: () =>
+              unawaited(showDropboxAppKeyDialog(context, host: host)),
         ),
       ],
     ),
@@ -385,6 +331,7 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
         key: const Key('dropbox-app-key-dialog'),
         title: 'Dropbox App Key',
         compact: compact,
+        showClose: !compact,
         maxWidth: KLayout.dialogMax,
         leading: const KRemoteMark.provider(ConnectionKindView.dropbox),
         closeKey: const Key('dropbox-app-key-close'),

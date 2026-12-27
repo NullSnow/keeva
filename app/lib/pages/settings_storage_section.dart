@@ -6,7 +6,8 @@ import '../host/effect_host.dart';
 import '../src/rust/api/access.dart';
 import '../src/rust/api/remote.dart';
 import '../theme/theme.dart';
-import '../ui/glyphs.dart' show Glyph, GlyphIcon;
+import '../ui/glyphs.dart'
+    show Glyph, GlyphIcon, IdentityGlyph, IdentityGlyphIcon;
 import '../ui/ui.dart';
 import 'access_feedback.dart';
 import 'remote_sources.dart';
@@ -205,26 +206,22 @@ class SettingsStorageSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
     if (connections.isEmpty) {
-      return SettingsRows(
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: ui.metrics.settingsRow),
-            child: Padding(
-              padding: ui.settingsRowPadding,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  '暂无云存储',
-                  key: const Key('settings-storage-empty'),
-                  style: ui.style(
-                    ui.type.body,
-                    color: ui.colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: KSpace.lg,
+          vertical: KSpace.xxl,
+        ),
+        child: KEmptyState(
+          key: const Key('settings-storage-empty'),
+          icon: IdentityGlyphIcon(
+            IdentityGlyph.globe,
+            size: KIconSize.lg,
+            color: ui.colors.onTealC,
           ),
-        ],
+          iconFill: ui.colors.tealC,
+          title: '暂无云存储',
+          subtitle: '添加 WebDAV 或 Dropbox 以同步密码库',
+        ),
       );
     }
     return SettingsRows(

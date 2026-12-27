@@ -373,7 +373,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('create-key-mode-generate')));
     await tester.pumpAndSettle();
-    expect(find.text('创建时保存 测试主库.keyx（仅存本机）'), findsOneWidget);
+    expect(find.text('创建时保存 测试主库.keyx'), findsOneWidget);
+    expect(find.text('新建的密钥文件仅保存在本机。'), findsOneWidget);
     expect(
       tester.widget<KButton>(find.byKey(const Key('create-submit'))).onPressed,
       isNotNull,

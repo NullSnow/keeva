@@ -262,6 +262,8 @@ class _DiagnosticsSettingsState extends State<DiagnosticsSettings> {
             false => '暂无日志',
             null => '无法读取日志状态',
           };
+    final showLogActions =
+        _status.clearing || _clearing || _status.hasLogs != false;
     final externalBusy = _status.exportInProgress || _status.clearing;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -279,45 +281,46 @@ class _DiagnosticsSettingsState extends State<DiagnosticsSettings> {
                 value: _status.enabled,
                 onChanged: _visualBusy || externalBusy ? null : _toggle,
               ),
-              SettingsActionRow(
-                title: retainedTitle,
-                subtitle:
-                    !_status.clearing && !_clearing && _status.hasLogs == null
-                    ? '请检查本机存储状态后重试'
-                    : null,
-                actions: [
-                  if (!_status.clearing &&
-                      !_clearing &&
-                      _status.hasLogs == null)
+              if (showLogActions)
+                SettingsActionRow(
+                  title: retainedTitle,
+                  subtitle:
+                      !_status.clearing && !_clearing && _status.hasLogs == null
+                      ? '请检查本机存储状态后重试'
+                      : null,
+                  actions: [
+                    if (!_status.clearing &&
+                        !_clearing &&
+                        _status.hasLogs == null)
+                      KButton(
+                        '重试',
+                        key: const Key('diagnostics-retry'),
+                        kind: KButtonKind.tonal,
+                        layout: KButtonLayout.compact,
+                        capsule: true,
+                        onPressed: _visualBusy ? null : _refresh,
+                      ),
                     KButton(
-                      '重试',
-                      key: const Key('diagnostics-retry'),
-                      kind: KButtonKind.tonal,
+                      '导出…',
+                      key: const Key('diagnostics-export'),
+                      kind: KButtonKind.neutral,
                       layout: KButtonLayout.compact,
                       capsule: true,
-                      onPressed: _visualBusy ? null : _refresh,
+                      busy: _exporting || _status.exportInProgress,
+                      onPressed: canExport ? _export : null,
                     ),
-                  KButton(
-                    '导出…',
-                    key: const Key('diagnostics-export'),
-                    kind: KButtonKind.neutral,
-                    layout: KButtonLayout.compact,
-                    capsule: true,
-                    busy: _exporting || _status.exportInProgress,
-                    onPressed: canExport ? _export : null,
-                  ),
-                  KButton(
-                    '清除',
-                    key: const Key('diagnostics-clear'),
-                    focusNode: _clearFocus,
-                    kind: KButtonKind.danger,
-                    layout: KButtonLayout.compact,
-                    capsule: true,
-                    busy: _clearing || _status.clearing,
-                    onPressed: canClear ? _clear : null,
-                  ),
-                ],
-              ),
+                    KButton(
+                      '清除',
+                      key: const Key('diagnostics-clear'),
+                      focusNode: _clearFocus,
+                      kind: KButtonKind.danger,
+                      layout: KButtonLayout.compact,
+                      capsule: true,
+                      busy: _clearing || _status.clearing,
+                      onPressed: canClear ? _clear : null,
+                    ),
+                  ],
+                ),
             ],
           ),
         ),

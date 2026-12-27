@@ -309,6 +309,7 @@ class _AndroidAutofillSettingsState extends State<_AndroidAutofillSettings> {
 
   @override
   Widget build(BuildContext context) {
+    final ui = KUi.of(context);
     final status = _status;
     final statusLabel = !_loaded
         ? '正在检查…'
@@ -327,50 +328,38 @@ class _AndroidAutofillSettingsState extends State<_AndroidAutofillSettings> {
           title: '系统自动填充',
           child: SettingsRows(
             children: [
-              SettingsActionRow(
+              SettingsDisclosureRow(
                 key: const Key('android-autofill-status'),
-                title: statusLabel,
-                subtitle: '仅响应系统自动填充请求',
-                actions: [
-                  if (_loaded && status == null)
-                    KButton(
-                      '重试',
-                      key: const Key('android-autofill-retry'),
-                      kind: KButtonKind.tonal,
-                      capsule: true,
-                      onPressed: () => unawaited(_refresh()),
-                    ),
-                  KButton(
-                    '打开系统设置',
-                    key: const Key('android-autofill-open-settings'),
-                    kind: KButtonKind.neutral,
-                    capsule: true,
-                    busy: _opening,
-                    onPressed: _opening ? null : _openSystemSettings,
-                  ),
-                ],
+                title: '自动填充服务',
+                value: statusLabel,
+                valueColor: status?.autofillEnabled == true
+                    ? ui.colors.teal
+                    : null,
+                busy: _opening,
+                onPressed: _opening ? null : _openSystemSettings,
               ),
-              if (chromeStatus != ChromeThirdPartyAutofillStatus.unknown)
-                SettingsActionRow(
+              if (_loaded && status == null)
+                SettingsDisclosureRow(
+                  key: const Key('android-autofill-retry'),
+                  title: '重新检查状态',
+                  onPressed: () => unawaited(_refresh()),
+                ),
+              if (chromeStatus == ChromeThirdPartyAutofillStatus.enabled)
+                SettingsDisclosureRow(
                   key: const Key('android-chrome-autofill-status'),
-                  title: chromeStatus == ChromeThirdPartyAutofillStatus.enabled
-                      ? 'Chrome 第三方自动填充已开启'
-                      : 'Chrome 第三方自动填充未开启',
-                  subtitle:
-                      chromeStatus == ChromeThirdPartyAutofillStatus.enabled
-                      ? 'Chrome 已开启原生第三方自动填充'
-                      : '请在 Chrome 设置开启“使用其他服务自动填充”并重启 Chrome',
-                  actions: [
-                    if (chromeStatus == ChromeThirdPartyAutofillStatus.disabled)
-                      KButton(
-                        '打开 Chrome 设置',
-                        key: const Key('android-chrome-autofill-open-settings'),
-                        kind: KButtonKind.neutral,
-                        capsule: true,
-                        busy: _opening,
-                        onPressed: _opening ? null : _openChromeSettings,
-                      ),
-                  ],
+                  title: 'Chrome 第三方自动填充',
+                  value: '已开启',
+                  valueColor: ui.colors.teal,
+                  showChevron: false,
+                )
+              else if (chromeStatus == ChromeThirdPartyAutofillStatus.disabled)
+                SettingsDisclosureRow(
+                  key: const Key('android-chrome-autofill-status'),
+                  title: 'Chrome 第三方自动填充',
+                  subtitle: '在 Chrome 中开启“使用其他服务自动填充”',
+                  value: '未开启',
+                  busy: _opening,
+                  onPressed: _opening ? null : _openChromeSettings,
                 ),
             ],
           ),

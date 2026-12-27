@@ -324,14 +324,12 @@ class LibraryCredentialKeyFileField extends StatelessWidget {
     String? existingKeyFileName,
     LibraryKeyFile? picked,
   ) =>
-      ((policy == LibraryKeyFilePolicy.replace ||
-              policy == LibraryKeyFilePolicy.generate) &&
-          picked != null) ||
-      (policy == LibraryKeyFilePolicy.keep && existingKeyFileName != null);
+      (policy == LibraryKeyFilePolicy.replace ||
+          policy == LibraryKeyFilePolicy.generate) &&
+      picked != null;
 
   @override
   Widget build(BuildContext context) {
-    final ui = KUi.of(context);
     final generating = policy == LibraryKeyFilePolicy.generate;
     final needsKeyFile = policy == LibraryKeyFilePolicy.replace || generating;
     if (needsKeyFile) {
@@ -346,9 +344,7 @@ class LibraryCredentialKeyFileField extends StatelessWidget {
                 ? const Key('library-credentials-generate-key-file')
                 : const Key('library-credentials-key-file'),
             label: pickedLabel,
-            actionLabel: generating
-                ? '重新生成 · $pickedLabel'
-                : '更换 · $pickedLabel',
+            actionLabel: generating ? '重新生成' : '重新选择',
             identityGlyph: IdentityGlyph.keyFile,
             focusNode: focusNode,
             onPressed: editable ? onPickKeyFile : null,
@@ -360,17 +356,6 @@ class LibraryCredentialKeyFileField extends StatelessWidget {
               body: '取消不会删除此文件，请与密码库分开保管；此前生成的文件不会自动删除',
             ),
         ],
-      );
-    }
-    if (policy == LibraryKeyFilePolicy.keep && existingKeyFileName != null) {
-      final existingLabel = fallbackFileName(existingKeyFileName);
-      return KTooltip(
-        message: existingLabel,
-        excludeFromSemantics: true,
-        child: KFileNameText(
-          existingLabel,
-          style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
-        ),
       );
     }
     return const SizedBox.shrink();

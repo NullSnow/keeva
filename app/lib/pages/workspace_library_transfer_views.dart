@@ -144,26 +144,13 @@ class TransferImportSection extends StatelessWidget {
             phase is ImportPhaseView_Choosing ||
             phase is ImportPhaseView_Reading;
         final disabledNotice = !canImport && phase is ImportPhaseView_Idle;
-        content = SettingsActionRow(
-          compact: compact,
+        content = SettingsDisclosureRow(
+          key: const Key('transfer-import-pick'),
+          focusNode: pickFocusNode,
           title: '本地文件',
-          actions: [
-            const KStatusChip(
-              label: 'CSV · JSON · KDBX',
-              tone: KStatusTone.neutral,
-              pill: true,
-            ),
-            KButton(
-              '选择…',
-              key: const Key('transfer-import-pick'),
-              focusNode: pickFocusNode,
-              kind: KButtonKind.tonal,
-              layout: KButtonLayout.compact,
-              capsule: true,
-              busy: busy,
-              onPressed: canImport && !busy ? onPickFile : null,
-            ),
-          ],
+          value: 'CSV / JSON / KDBX',
+          busy: busy,
+          onPressed: canImport && !busy ? onPickFile : null,
         );
         if (disabledNotice) {
           extraRow = Padding(
@@ -215,46 +202,20 @@ class TransferExportSection extends StatelessWidget {
       title: '导出',
       child: SettingsRows(
         children: [
-          SettingsActionRow(
-            compact: compact,
+          SettingsDisclosureRow(
+            key: const Key('transfer-export-kdbx'),
             title: '加密 KDBX 副本',
-            actions: [
-              const KStatusChip(
-                label: 'KDBX',
-                tone: KStatusTone.neutral,
-                pill: true,
-              ),
-              KButton(
-                '导出…',
-                key: const Key('transfer-export-kdbx'),
-                kind: KButtonKind.neutral,
-                layout: KButtonLayout.compact,
-                capsule: true,
-                busy: kdbxBusy,
-                onPressed: enabled ? onExportKdbx : null,
-              ),
-            ],
+            busy: kdbxBusy,
+            onPressed: enabled ? onExportKdbx : null,
           ),
-          SettingsActionRow(
-            compact: compact,
+          SettingsDisclosureRow(
+            key: const Key('transfer-export-csv'),
+            focusNode: exportCsvFocusNode,
             title: '明文 CSV',
-            actions: [
-              const KStatusChip(
-                label: 'CSV',
-                tone: KStatusTone.warning,
-                pill: true,
-              ),
-              KButton(
-                '导出…',
-                key: const Key('transfer-export-csv'),
-                focusNode: exportCsvFocusNode,
-                kind: KButtonKind.neutral,
-                layout: KButtonLayout.compact,
-                capsule: true,
-                busy: csvBusy,
-                onPressed: enabled ? onExportCsv : null,
-              ),
-            ],
+            value: '未加密',
+            valueColor: ui.colors.orange,
+            busy: csvBusy,
+            onPressed: enabled ? onExportCsv : null,
           ),
           if (exportBusy && !kdbxBusy && !csvBusy)
             Padding(

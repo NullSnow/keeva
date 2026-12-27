@@ -299,6 +299,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
   @override
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
+    final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
     final gap = SizedBox(height: ui.touch ? KSpace.xl : KSpace.lg);
     final state =
         _state ??
@@ -327,6 +328,68 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
       _ => null,
     };
     final activeBlock = _buildActiveUpdateBlock(context, ui, state);
+    final autoCheckRow = KSwitchRow(
+      key: const Key('settings-auto-check-updates'),
+      fill: Colors.transparent,
+      title: '自动检查更新',
+      value: _autoCheck,
+      onChanged: _togglingAutoCheck ? null : _toggleAutoCheck,
+    );
+
+    if (compact) {
+      final versionText = state.currentVersion == '—'
+          ? '—'
+          : '版本 ${state.currentVersion} · Build ${state.currentBuild}';
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: KSpace.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              spacing: KSpace.sm,
+              children: [
+                ClipRSuperellipse(
+                  borderRadius: BorderRadius.circular(KRadius.entryDetail),
+                  child: Image.asset(
+                    kBrandMarkAssetPath,
+                    width: KBrand.markForm,
+                    height: KBrand.markForm,
+                    gaplessPlayback: true,
+                  ),
+                ),
+                Text('Keeva', style: ui.style(KTypeTokens.dialogTitle)),
+                Text(
+                  versionText,
+                  style: ui.style(
+                    ui.type.caption,
+                    color: ui.colors.onSurfaceVariant,
+                  ),
+                ),
+                if (state.phase == UpdatePhaseView.upToDate)
+                  const KStatusChip(
+                    label: '已是最新',
+                    tone: KStatusTone.success,
+                    pill: true,
+                  ),
+              ],
+            ),
+          ),
+          if (activeBlock != null) ...[
+            activeBlock,
+            gap,
+            SettingsRows(children: [autoCheckRow]),
+          ] else
+            SettingsRows(
+              children: [
+                SettingsActionRow(title: '检查更新', actions: [?trailingAction]),
+                autoCheckRow,
+              ],
+            ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -404,13 +467,7 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
                 ],
               ),
             ),
-            KSwitchRow(
-              key: const Key('settings-auto-check-updates'),
-              fill: Colors.transparent,
-              title: '自动检查更新',
-              value: _autoCheck,
-              onChanged: _togglingAutoCheck ? null : _toggleAutoCheck,
-            ),
+            autoCheckRow,
           ],
         ),
         if (activeBlock != null) ...[gap, activeBlock],
@@ -589,8 +646,11 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
         children: [
           SettingsActionRow(
             title: release != null ? '新版本 v${release.version}' : '有可用更新',
-            subtitle: sizeText,
-            actions: availableActions,
+            actions: [
+              if (sizeText != null)
+                KStatusChip(label: sizeText, tone: KStatusTone.neutral),
+              ...availableActions,
+            ],
           ),
         ],
       );
@@ -600,8 +660,11 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
         children: [
           SettingsActionRow(
             title: release != null ? 'v${release.version} 已就绪' : '更新已就绪',
-            subtitle: sizeText,
-            actions: [installButton],
+            actions: [
+              if (sizeText != null)
+                KStatusChip(label: sizeText, tone: KStatusTone.neutral),
+              installButton,
+            ],
           ),
         ],
       );

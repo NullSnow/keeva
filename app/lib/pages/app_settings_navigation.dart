@@ -14,8 +14,6 @@ import '../src/rust/api/workspace_save.dart';
 import '../theme/theme.dart';
 import '../ui/glyphs.dart';
 import '../ui/ui.dart';
-import 'app_settings_appearance.dart';
-import 'shared/core_labels.dart';
 import 'workspace_library_settings_views.dart';
 
 const kIdleOptions = {
@@ -105,6 +103,7 @@ Widget buildSettingsReturnButton({
   required String label,
   required Glyph glyph,
   required bool busy,
+  bool compact = false,
   required VoidCallback onLeaveRoute,
   VoidCallback? onPrepareLeaveRoute,
   VoidCallback? onCancelLeavePointer,
@@ -116,7 +115,9 @@ Widget buildSettingsReturnButton({
     key: const Key('settings-return'),
     label: label,
     glyph: glyph,
-    style: KIconActionStyle.standard,
+    style: compact && glyph == Glyph.back
+        ? KIconActionStyle.liquidToolbar
+        : KIconActionStyle.standard,
     onPressed: busy ? null : onLeaveRoute,
   ),
 );
@@ -161,55 +162,22 @@ class SettingsNavigationPane extends StatelessWidget {
   final VoidCallback? onPrepareLeaveRoute;
   final VoidCallback? onCancelLeavePointer;
 
-  String _vaultDisplayName(String? libraryName) {
-    final trimmed = libraryName?.trim();
-    final primary = (trimmed != null && trimmed.isNotEmpty)
-        ? trimmed
-        : accessTarget?.displayName;
-    return fallbackVaultName(primary, accessTarget?.fileName);
-  }
-
-  String? _categorySummary(SettingsCategory category) {
-    switch (category) {
-      case SettingsCategory.appearance:
-        return '${colorStyleLabel(projection.colorStyle)} · ${kAppearanceModeLabels[projection.appearanceMode]}';
-      case SettingsCategory.security:
-        final idle = kIdleOptions[projection.idleTimeout]!;
-        final clipboard = kClipboardOptions[projection.clipboardTimeout]!;
-        return projection.quickUnlockConfigured
-            ? '快速解锁 · 闲置 $idle · 剪贴板 $clipboard'
-            : '闲置 $idle · 剪贴板 $clipboard';
-      case SettingsCategory.autofill:
-        return '系统自动填充与通行密钥';
-      case SettingsCategory.vaults:
-        return vaultCount == 0 ? '暂无密码库' : '$vaultCount 个密码库';
-      case SettingsCategory.storage:
-        return storageCount == 0 ? '暂无云存储' : '$storageCount 个云存储';
-      case SettingsCategory.general:
-        if (library == null) return null;
-        final hist = library!.historyEnabled
-            ? (library!.historyMaxItems != null
-                  ? '保留 ${library!.historyMaxItems} 个历史版本'
-                  : '保留历史版本')
-            : '不保留历史版本';
-        return hist;
-      case SettingsCategory.credentials:
-        return accessTarget?.keyFileName != null ? '主密码 · 密钥文件' : '主密码';
-      case SettingsCategory.transfer:
-        return 'CSV · JSON · KDBX';
-      case SettingsCategory.advanced:
-        final switchPart = diagnostics.enabled ? '日志已开启' : '日志未开启';
-        final logPart = switch (diagnostics.hasLogs) {
-          true => '已有日志',
-          null => '日志状态读取失败',
-          false => null,
-        };
-        return logPart == null ? switchPart : '$switchPart · $logPart';
-      case SettingsCategory.about:
-        final version = updateState?.currentVersion;
-        return version != null && version.isNotEmpty ? 'v$version' : 'Keeva';
-    }
-  }
+  String? _categoryTrailingValue(SettingsCategory category) =>
+      switch (category) {
+        SettingsCategory.vaults => vaultCount > 0 ? '$vaultCount' : null,
+        SettingsCategory.storage => storageCount > 0 ? '$storageCount' : null,
+        SettingsCategory.advanced => diagnostics.enabled ? '日志已开启' : null,
+        SettingsCategory.about => () {
+          final state = updateState;
+          if (state?.available != null &&
+              state?.phase != UpdatePhaseView.idle &&
+              state?.phase != UpdatePhaseView.upToDate) {
+            return '有更新';
+          }
+          return null;
+        }(),
+        _ => null,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -258,11 +226,11 @@ class SettingsNavigationPane extends StatelessWidget {
           SettingsCategory.vaults,
           SettingsCategory.storage,
         ]),
-        if (library case final activeLibrary?)
+        if (library != null)
           _categoryGroup(
             ui,
             compact,
-            '当前密码库 · ${_vaultDisplayName(activeLibrary.name)}',
+            '当前密码库',
             SettingsCategory.values.where((c) => c.section != null),
             readOnly: !writable,
           ),
@@ -291,30 +259,20 @@ class SettingsNavigationPane extends StatelessWidget {
           horizontal + endInset,
           KSpace.sm,
         ),
-        header: Row(
-          spacing: KSpace.sm,
-          children: [
-            if (canLeaveRoute)
-              buildSettingsReturnButton(
-                label: '返回',
-                glyph: Glyph.back,
-                busy: busy,
-                onLeaveRoute: onLeaveRoute,
-                onPrepareLeaveRoute: onPrepareLeaveRoute,
-                onCancelLeavePointer: onCancelLeavePointer,
-              ),
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  '设置',
-                  style: ui.style(
-                    ui.touch ? KTypeTokens.pageTitle : KTypeTokens.dialogTitle,
-                  ),
-                ),
-              ),
-            ),
-          ],
+        header: KPageHeader(
+          compact: true,
+          title: '设置',
+          leading: canLeaveRoute
+              ? buildSettingsReturnButton(
+                  label: '返回',
+                  glyph: Glyph.back,
+                  busy: busy,
+                  compact: true,
+                  onLeaveRoute: onLeaveRoute,
+                  onPrepareLeaveRoute: onPrepareLeaveRoute,
+                  onCancelLeavePointer: onCancelLeavePointer,
+                )
+              : null,
         ),
         body: ListView(
           key: const PageStorageKey('settings-category-scroll'),
@@ -446,7 +404,7 @@ class SettingsNavigationPane extends StatelessWidget {
     return KNavigationItem(
       key: Key('settings-category-${category.name}'),
       label: category.title,
-      subtitle: compact ? _categorySummary(category) : null,
+      trailingValue: compact ? _categoryTrailingValue(category) : null,
       drillIn: compact,
       glyph: category.glyph,
       iconFill: fill,

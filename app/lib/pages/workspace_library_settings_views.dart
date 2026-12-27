@@ -188,10 +188,10 @@ class LibraryGeneralSection extends StatelessWidget {
                 semanticLabel: '名称',
                 enabled: editable,
                 pill: true,
-                compact: !compact,
-                quiet: !compact,
+                compact: true,
+                quiet: true,
                 hint: '未设置名称',
-                textAlign: compact ? TextAlign.start : TextAlign.end,
+                textAlign: TextAlign.end,
                 keyboardType: TextInputType.text,
                 onSubmitted: (_) => onNameSubmitted(),
                 onChanged: (_) => onNameChanged(),
@@ -206,17 +206,21 @@ class LibraryGeneralSection extends StatelessWidget {
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.only(
-            top: KSpace.xs,
-            left: KSpace.md,
-            right: KSpace.md,
+        if (!recycleEnabled)
+          Padding(
+            padding: const EdgeInsets.only(
+              top: KSpace.sm,
+              left: KSpace.xs,
+              right: KSpace.xs,
+            ),
+            child: Text(
+              '关闭回收站后，删除的条目将直接永久移除，无法恢复。',
+              style: ui.style(
+                ui.type.caption,
+                color: ui.colors.onSurfaceVariant,
+              ),
+            ),
           ),
-          child: Text(
-            '关闭回收站后，删除的条目将直接永久移除，无法恢复。',
-            style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
-          ),
-        ),
       ],
     );
   }

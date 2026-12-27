@@ -132,6 +132,12 @@ void main() {
     }
   }
 
+  void expectNoLogActions(WidgetTester tester) {
+    for (final action in ['diagnostics-export', 'diagnostics-clear']) {
+      expect(settingsKey(action), findsNothing, reason: action);
+    }
+  }
+
   for (final phase in [
     AccessPhase.welcome,
     AccessPhase.locked,
@@ -142,11 +148,11 @@ void main() {
     ) async {
       await open(tester, phase);
       expect(toggle(tester).value, isFalse);
-      expectLogActions(tester, enabled: false);
+      expectNoLogActions(tester);
       await tapSettings(tester, 'diagnostics-enabled');
       expect(api.toggles, [true]);
       expect(toggle(tester).value, isTrue);
-      expectLogActions(tester, enabled: false);
+      expectNoLogActions(tester);
     });
   }
 
@@ -375,12 +381,14 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.pumpAndSettle();
         expect(api.clears, 1);
-        expectLogActions(tester, enabled: failure);
+        if (failure) {
+          expectLogActions(tester, enabled: true);
+          expect(find.text('未能清除全部诊断日志，部分文件可能已删除，请稍后重试'), findsOneWidget);
+        } else {
+          expectNoLogActions(tester);
+          expect(find.text('暂无日志'), findsNothing);
+        }
         expect(toggle(tester).value, isTrue);
-        expect(
-          find.text(failure ? '未能清除全部诊断日志，部分文件可能已删除，请稍后重试' : '暂无日志'),
-          findsOneWidget,
-        );
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.pumpAndSettle();
         if (failure) {
@@ -406,7 +414,7 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.byType(SettingsActionRow), findsNWidgets(2));
+    expect(find.byType(SettingsActionRow), findsOneWidget);
 
     final exportBtn = tester.widget<KButton>(settingsKey('diagnostics-export'));
     final clearBtn = tester.widget<KButton>(settingsKey('diagnostics-clear'));

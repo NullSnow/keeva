@@ -226,15 +226,21 @@ void main() {
 
         expect(keyed('transfer-import-disabled-notice'), findsOneWidget);
         expect(
-          tester.widget<KButton>(keyed('transfer-import-pick')).onPressed,
+          tester
+              .widget<SettingsDisclosureRow>(keyed('transfer-import-pick'))
+              .onPressed,
           isNull,
         );
         expect(
-          tester.widget<KButton>(keyed('transfer-export-kdbx')).onPressed,
+          tester
+              .widget<SettingsDisclosureRow>(keyed('transfer-export-kdbx'))
+              .onPressed,
           isNotNull,
         );
         expect(
-          tester.widget<KButton>(keyed('transfer-export-csv')).onPressed,
+          tester
+              .widget<SettingsDisclosureRow>(keyed('transfer-export-csv'))
+              .onPressed,
           isNotNull,
         );
       },
@@ -270,7 +276,9 @@ void main() {
 
         expect(find.byType(KStatusToast), findsNothing);
         expect(
-          tester.widget<KButton>(keyed('transfer-import-pick')).onPressed,
+          tester
+              .widget<SettingsDisclosureRow>(keyed('transfer-import-pick'))
+              .onPressed,
           isNotNull,
         );
       },
@@ -512,11 +520,15 @@ void main() {
       );
 
       expect(
-        tester.widget<KButton>(keyed('transfer-export-kdbx')).onPressed,
+        tester
+            .widget<SettingsDisclosureRow>(keyed('transfer-export-kdbx'))
+            .onPressed,
         isNull,
       );
       expect(
-        tester.widget<KButton>(keyed('transfer-export-csv')).onPressed,
+        tester
+            .widget<SettingsDisclosureRow>(keyed('transfer-export-csv'))
+            .onPressed,
         isNull,
       );
       expect(find.byType(KSpinner), findsOneWidget);
@@ -555,7 +567,7 @@ void main() {
           expect(api.exportCalls, isEmpty);
           expect(
             tester
-                .widget<KButton>(keyed('transfer-export-csv'))
+                .widget<SettingsDisclosureRow>(keyed('transfer-export-csv'))
                 .focusNode!
                 .hasFocus,
             isTrue,
@@ -729,11 +741,15 @@ void main() {
         );
         expect(keyed('transfer-import-disabled-notice'), findsOneWidget);
         expect(
-          tester.widget<KButton>(keyed('transfer-import-pick')).onPressed,
+          tester
+              .widget<SettingsDisclosureRow>(keyed('transfer-import-pick'))
+              .onPressed,
           isNull,
         );
         expect(
-          tester.widget<KButton>(keyed('transfer-export-kdbx')).onPressed,
+          tester
+              .widget<SettingsDisclosureRow>(keyed('transfer-export-kdbx'))
+              .onPressed,
           isNotNull,
         );
 
@@ -788,27 +804,28 @@ void main() {
     );
 
     testWidgets(
-      'import idle row and export rows use SettingsActionRow with consistent subtitles and labels',
+      'import idle row and export rows use SettingsDisclosureRow with restrained labels',
       (tester) async {
         await mountTransfer(tester);
-        expect(find.byType(SettingsActionRow), findsNWidgets(3));
+        expect(find.byType(SettingsDisclosureRow), findsNWidgets(3));
         expect(find.text('本地文件'), findsOneWidget);
-        expect(find.text('CSV · JSON · KDBX'), findsOneWidget);
+        expect(find.text('CSV / JSON / KDBX'), findsOneWidget);
         expect(find.text('加密 KDBX 副本'), findsOneWidget);
-        expect(find.text('KDBX'), findsOneWidget);
         expect(find.text('明文 CSV'), findsOneWidget);
-        expect(find.text('CSV'), findsOneWidget);
+        expect(find.text('未加密'), findsOneWidget);
 
-        final pickBtn = tester.widget<KButton>(keyed('transfer-import-pick'));
-        final kdbxBtn = tester.widget<KButton>(keyed('transfer-export-kdbx'));
-        final csvBtn = tester.widget<KButton>(keyed('transfer-export-csv'));
-        expect(pickBtn.label, '选择…');
-        expect(kdbxBtn.label, '导出…');
-        expect(kdbxBtn.kind, KButtonKind.neutral);
-        expect(kdbxBtn.capsule, isTrue);
-        expect(csvBtn.label, '导出…');
-        expect(csvBtn.kind, KButtonKind.neutral);
-        expect(csvBtn.capsule, isTrue);
+        final pickRow = tester.widget<SettingsDisclosureRow>(
+          keyed('transfer-import-pick'),
+        );
+        final kdbxRow = tester.widget<SettingsDisclosureRow>(
+          keyed('transfer-export-kdbx'),
+        );
+        final csvRow = tester.widget<SettingsDisclosureRow>(
+          keyed('transfer-export-csv'),
+        );
+        expect(pickRow.value, 'CSV / JSON / KDBX');
+        expect(kdbxRow.value, isNull);
+        expect(csvRow.value, '未加密');
       },
     );
   });
@@ -933,7 +950,6 @@ void main() {
           unlocked: true,
         );
         expect(keyed('settings-category-transfer'), findsOneWidget);
-        expect(find.text('CSV · JSON · KDBX'), findsOneWidget);
         await tester.ensureVisible(keyed('settings-category-transfer'));
         await tester.tap(keyed('settings-category-transfer'));
         await tester.pumpAndSettle();

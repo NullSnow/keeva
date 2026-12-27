@@ -7,7 +7,8 @@ import '../src/rust/api/access.dart';
 import '../src/rust/api/remote.dart';
 import '../src/rust/api/vault.dart';
 import '../theme/theme.dart';
-import '../ui/glyphs.dart' show Glyph, GlyphIcon;
+import '../ui/glyphs.dart'
+    show Glyph, GlyphIcon, IdentityGlyph, IdentityGlyphIcon;
 import '../ui/ui.dart';
 import 'access_feedback.dart';
 import 'remote_sources.dart';
@@ -371,26 +372,22 @@ class SettingsVaultsSection extends StatelessWidget {
     final ui = KUi.of(context);
     final recent = access.recent;
     if (recent.isEmpty) {
-      return SettingsRows(
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: ui.metrics.settingsRow),
-            child: Padding(
-              padding: ui.settingsRowPadding,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  '暂无密码库',
-                  key: const Key('settings-vaults-empty'),
-                  style: ui.style(
-                    ui.type.body,
-                    color: ui.colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: KSpace.lg,
+          vertical: KSpace.xxl,
+        ),
+        child: KEmptyState(
+          key: const Key('settings-vaults-empty'),
+          icon: IdentityGlyphIcon(
+            IdentityGlyph.vault,
+            size: KIconSize.lg,
+            color: ui.colors.onBlueC,
           ),
-        ],
+          iconFill: ui.colors.blueC,
+          title: '暂无密码库',
+          subtitle: '可打开已有或新建密码库',
+        ),
       );
     }
     return SettingsRows(

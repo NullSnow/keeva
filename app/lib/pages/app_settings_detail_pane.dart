@@ -66,7 +66,9 @@ class SettingsDetailHeader extends StatelessWidget {
               key: const Key('settings-back'),
               label: '返回设置',
               glyph: Glyph.back,
-              style: KIconActionStyle.standard,
+              style: compact
+                  ? KIconActionStyle.liquidToolbar
+                  : KIconActionStyle.standard,
               focusNode: backFocusNode,
               onPressed: busy ? null : onBack,
             )
@@ -168,7 +170,9 @@ class SettingsDetailPane extends StatelessWidget {
                   inset + (compact ? chrome.start : 0),
                   KWindowChrome.topBarSpacing(
                     context,
-                    fallback: !compact && !ui.touch ? KSpace.rowGap : KSpace.xs,
+                    fallback: compact
+                        ? KSpace.xl
+                        : (!ui.touch ? KSpace.rowGap : KSpace.xs),
                   ),
                   inset + chrome.end,
                   KSpace.sm,

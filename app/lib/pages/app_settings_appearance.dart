@@ -68,20 +68,28 @@ class AppearanceSettingsSection extends StatelessWidget {
           ),
         ],
         gap,
-        _segmented<AppearanceModeView>(
-          title: '深浅色',
-          options: kAppearanceModeLabels,
-          keyPrefix: 'mode',
-          selected: projection.appearanceMode,
-          onSelected: onAppearanceMode,
-        ),
-        gap,
-        _segmented<SurfaceMaterialView>(
-          title: '界面材质',
-          options: kSurfaceMaterialLabels,
-          keyPrefix: 'material',
-          selected: projection.surfaceMaterial,
-          onSelected: onSurfaceMaterial,
+        SettingsSection(
+          title: '显示',
+          child: SettingsRows(
+            children: [
+              _displayRow<AppearanceModeView>(
+                ui,
+                title: '深浅色',
+                options: kAppearanceModeLabels,
+                keyPrefix: 'mode',
+                selected: projection.appearanceMode,
+                onSelected: onAppearanceMode,
+              ),
+              _displayRow<SurfaceMaterialView>(
+                ui,
+                title: '界面材质',
+                options: kSurfaceMaterialLabels,
+                keyPrefix: 'material',
+                selected: projection.surfaceMaterial,
+                onSelected: onSurfaceMaterial,
+              ),
+            ],
+          ),
         ),
         gap,
         _buildIconPackSection(context, ui),
@@ -108,22 +116,32 @@ class AppearanceSettingsSection extends StatelessWidget {
     );
   }
 
-  Widget _segmented<T extends Enum>({
+  Widget _displayRow<T extends Enum>(
+    KUi ui, {
     required String title,
     required Map<T, String> options,
     required String keyPrefix,
     required T selected,
     required ValueChanged<T> onSelected,
-  }) => SettingsSection(
-    title: title,
-    child: KSegmentedChoice<T>(
-      options: options,
-      optionKeys: {
-        for (final v in options.keys) v: Key('settings-$keyPrefix-${v.name}'),
-      },
-      selected: selected,
-      settingsStyle: true,
-      onSelected: busy ? null : onSelected,
+  }) => Padding(
+    padding: ui.settingsRowPadding,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: KSpace.xs,
+      children: [
+        Text(title, style: ui.style(ui.settingsRowTitle)),
+        KSegmentedChoice<T>(
+          options: options,
+          optionKeys: {
+            for (final v in options.keys)
+              v: Key('settings-$keyPrefix-${v.name}'),
+          },
+          selected: selected,
+          settingsStyle: true,
+          onSelected: busy ? null : onSelected,
+        ),
+      ],
     ),
   );
 
