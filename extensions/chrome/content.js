@@ -485,8 +485,11 @@
     trigger.style.top = `${Math.max(0, Math.min(innerHeight - size, rect.top + (rect.height - size) / 2))}px`;
     panel.style.left = `${Math.max(4, Math.min(rect.left, innerWidth - Math.min(340, innerWidth * 0.96) - 4))}px`;
     const below = innerHeight - rect.bottom;
-    panel.style.top = below < 180 && rect.top > below ? 'auto' : `${Math.max(0, rect.bottom + 4)}px`;
-    panel.style.bottom = panel.style.top === 'auto' ? `${Math.max(0, innerHeight - rect.top + 4)}px` : 'auto';
+    const above = below < 280 && rect.top > below;
+    const available = above ? rect.top : below;
+    panel.style.top = above ? 'auto' : `${Math.max(0, rect.bottom + 4)}px`;
+    panel.style.bottom = above ? `${Math.max(0, innerHeight - rect.top + 4)}px` : 'auto';
+    panel.style.maxHeight = `${Math.max(120, Math.min(Math.round(innerHeight * 0.7), Math.floor(available - 12)))}px`;
     placeQrBadge();
   }
 
@@ -570,8 +573,11 @@
     }
     panel.style.left = `${Math.max(4, Math.min(rect.left, innerWidth - Math.min(340, innerWidth * 0.96) - 4))}px`;
     const below = innerHeight - rect.bottom;
-    panel.style.top = below < 180 && rect.top > below ? 'auto' : `${Math.max(0, rect.bottom + 4)}px`;
-    panel.style.bottom = panel.style.top === 'auto' ? `${Math.max(0, innerHeight - rect.top + 4)}px` : 'auto';
+    const above = below < 280 && rect.top > below;
+    const available = above ? rect.top : below;
+    panel.style.top = above ? 'auto' : `${Math.max(0, rect.bottom + 4)}px`;
+    panel.style.bottom = above ? `${Math.max(0, innerHeight - rect.top + 4)}px` : 'auto';
+    panel.style.maxHeight = `${Math.max(120, Math.min(Math.round(innerHeight * 0.7), Math.floor(available - 12)))}px`;
     return true;
   }
 
