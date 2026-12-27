@@ -124,7 +124,7 @@ class WorkspaceListHeader extends StatelessWidget {
     if (compact && model.canAscend) {
       return KIconAction(
         key: const Key('workspace-back'),
-        style: KIconActionStyle.standard,
+        style: KIconActionStyle.liquidToolbar,
         glyph: Glyph.back,
         label: '返回',
         onPressed: actions.onBack,

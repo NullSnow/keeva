@@ -78,55 +78,43 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
     super.dispose();
   }
 
-  Widget _buildCreateRow() {
-    if (_creating) {
-      return KField(
-        label: '新建标签',
-        controller: _tag,
-        focusNode: _inputFocus,
-        error: _error,
-        reserveValidationSpace: false,
-        onSubmitted: (_) => _add(),
-        onChanged: (_) {
-          if (_error != null) setState(() => _error = null);
-        },
-        besideInput: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: KSpace.xs,
-          children: [
-            KButton(
-              '取消',
-              capsule: true,
-              kind: KButtonKind.quiet,
-              onPressed: _cancelCreate,
-            ),
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _tag,
-              builder: (context, value, _) => KButton(
-                '添加',
-                capsule: true,
-                kind: KButtonKind.tonal,
-                onPressed: value.text.trim().isEmpty ? null : _add,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: KButton(
-        '新建标签',
-        glyph: Glyph.plus,
-        kind: KButtonKind.quiet,
-        focusNode: _createFocus,
-        onPressed: () {
-          setState(() => _creating = true);
-          _inputFocus.requestFocus();
-        },
-      ),
-    );
+  void _startCreate() {
+    setState(() => _creating = true);
+    _inputFocus.requestFocus();
   }
+
+  Widget _buildCreateRow() => KField(
+    label: '新建标签',
+    controller: _tag,
+    focusNode: _inputFocus,
+    error: _error,
+    reserveValidationSpace: false,
+    onSubmitted: (_) => _add(),
+    onChanged: (_) {
+      if (_error != null) setState(() => _error = null);
+    },
+    besideInput: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: KSpace.xs,
+      children: [
+        KButton(
+          '取消',
+          capsule: true,
+          kind: KButtonKind.quiet,
+          onPressed: _cancelCreate,
+        ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _tag,
+          builder: (context, value, _) => KButton(
+            '添加',
+            capsule: true,
+            kind: KButtonKind.tonal,
+            onPressed: value.text.trim().isEmpty ? null : _add,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _buildOptionSliver(List<String> options) => SliverList.builder(
     itemCount: options.length * 2 - 1,
@@ -150,7 +138,66 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final ui = KUi.of(context);
     final options = {...widget.available, ..._selected}.toList(growable: false);
+    final doneButton = KButton(
+      '完成',
+      capsule: true,
+      autofocus: true,
+      kind: KButtonKind.tonal,
+      onPressed: _done,
+    );
+    final Widget trailing = options.isNotEmpty && !_creating
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: KSpace.sm,
+            children: [
+              KIconAction(
+                key: const Key('draft-tag-create'),
+                label: '新建标签',
+                glyph: Glyph.plus,
+                style: KIconActionStyle.liquidToolbar,
+                focusNode: _createFocus,
+                onPressed: _startCreate,
+              ),
+              doneButton,
+            ],
+          )
+        : doneButton;
+    final Widget body = options.isEmpty && !_creating
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: KSpace.xl),
+            child: KEmptyState(
+              icon: IdentityGlyphIcon(
+                IdentityGlyph.tag,
+                size: KIconSize.lg,
+                color: ui.colors.onTealC,
+              ),
+              iconFill: ui.colors.tealC,
+              title: '暂无标签',
+              action: KButton(
+                '新建标签',
+                key: const Key('draft-tag-create'),
+                glyph: Glyph.plus,
+                kind: KButtonKind.tonal,
+                capsule: true,
+                focusNode: _createFocus,
+                onPressed: _startCreate,
+              ),
+            ),
+          )
+        : CustomScrollView(
+            primary: false,
+            shrinkWrap: options.length <= 12,
+            slivers: [
+              if (_creating) ...[
+                SliverToBoxAdapter(child: _buildCreateRow()),
+                if (options.isNotEmpty)
+                  const SliverToBoxAdapter(child: SizedBox(height: KSpace.sm)),
+              ],
+              if (options.isNotEmpty) _buildOptionSliver(options),
+            ],
+          );
     return KDialogShell(
       title: '标签',
       showClose: false,
@@ -158,36 +205,8 @@ class _DraftTagPickerState extends State<DraftTagPicker> {
       scrollable: false,
       maxHeight: KReadMedia.historyHeight,
       onClose: widget.onClose,
-      trailing: KButton(
-        '完成',
-        capsule: true,
-        autofocus: true,
-        kind: KButtonKind.tonal,
-        onPressed: _done,
-      ),
-      child: CustomScrollView(
-        primary: false,
-        shrinkWrap: options.length <= 12,
-        slivers: [
-          SliverToBoxAdapter(child: _buildCreateRow()),
-          if (options.isNotEmpty) ...[
-            const SliverToBoxAdapter(child: SizedBox(height: KSpace.sm)),
-            _buildOptionSliver(options),
-          ] else
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: KSpace.md),
-                child: Text(
-                  '暂无标签，可点击上方「新建标签」添加',
-                  style: KUi.of(context).style(
-                    KUi.of(context).type.caption,
-                    color: KUi.of(context).colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+      trailing: trailing,
+      child: body,
     );
   }
 }

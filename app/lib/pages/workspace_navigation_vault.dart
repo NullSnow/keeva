@@ -181,9 +181,9 @@ class _WorkspaceNavigationVaultIdentityState
             rail: widget.rail,
             writeRestriction: widget.writeRestriction,
             status: switch (widget.writeRestriction) {
-              WriteRestrictionView.offlineCache => '离线缓存 · 只读',
+              WriteRestrictionView.offlineCache => '离线缓存',
               WriteRestrictionView.safePublicationUnavailable => '当前位置不支持保存',
-              WriteRestrictionView.filePermission => '此文件只允许读取',
+              WriteRestrictionView.filePermission => null,
               null => null,
             },
           );

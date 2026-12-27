@@ -42,6 +42,8 @@ Widget? remoteDialogSubtitle(
   return Text(
     sourceKindLabel(connectionSourceKind(connection.kind)),
     key: const Key('remote-browser-provider'),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
     style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
   );
 }
@@ -76,6 +78,7 @@ class RemoteDialogLeading extends StatelessWidget {
               key: const Key('remote-back'),
               label: reauthorizingBrowser ? '返回选择密码库' : '返回存储',
               glyph: Glyph.back,
+              style: KIconActionStyle.frostedClose,
               onPressed: busy ? null : onCancelWebdav,
             ),
     RemotePage.browser => Row(
@@ -86,6 +89,7 @@ class RemoteDialogLeading extends StatelessWidget {
           key: const Key('remote-back'),
           label: '返回存储',
           glyph: Glyph.back,
+          style: KIconActionStyle.frostedClose,
           onPressed: busy ? null : onBrowserBack,
         ),
         if (connection != null) KRemoteMark.provider(connection!.kind),
@@ -376,8 +380,7 @@ class _RemoteDeleteConfirmationDialogState
         canPop: !_busy,
         child: KConfirmation(
           key: const Key('remote-delete'),
-          title: '删除存储？',
-          subject: widget.connection.displayName,
+          title: '删除「${widget.connection.displayName}」？',
           detail: '仅从 Keeva 移除，不删除云端文件。',
           error: _error == null ? null : remoteErrorText(_error!),
           cancel: '取消',
@@ -398,11 +401,7 @@ class _RemoteDeleteConfirmationDialogState
       canPop: !_busy,
       child: KDialogShell(
         key: const Key('remote-delete'),
-        title: '删除存储？',
-        subtitle: Text(
-          widget.connection.displayName,
-          style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
-        ),
+        title: '删除「${widget.connection.displayName}」？',
         compact: compact,
         maxWidth: KLayout.dialogMax,
         closeKey: const Key('delete-connection-cancel'),

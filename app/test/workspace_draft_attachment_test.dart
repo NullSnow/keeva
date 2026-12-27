@@ -65,7 +65,7 @@ void main() {
 
   for (final phone in [false, true]) {
     final layout = phone ? '窄屏' : '宽屏';
-    testWidgets('$layout附件名称、规格和移除按钮同排', (t) async {
+    testWidgets('$layout附件名称与规格上下堆叠，移除按钮位于右侧居中', (t) async {
       const name = '合成交接清单合成交接清单_v2.txt';
       api.initialAttachments = [
         draftAttachment(
@@ -80,10 +80,10 @@ void main() {
       final filename = t.getRect(find.textContaining('_v2.txt'));
       final size = t.getRect(find.text('148 B'));
       final action = t.getRect(remove);
-      expect(filename.center.dy, closeTo(size.center.dy, 1));
-      expect(action.center.dy, closeTo(size.center.dy, 1));
-      expect(filename.right, lessThan(size.left));
-      expect(size.right, lessThan(action.left));
+      expect(size.top, greaterThanOrEqualTo(filename.bottom - 1));
+      expect(size.left, closeTo(filename.left, 1));
+      expect(action.left, greaterThan(filename.right));
+      expect(action.center.dy, closeTo((filename.top + size.bottom) / 2, 2));
     });
 
     testWidgets('$layout验证码弹层位置与按钮热区符合规范', (t) async {
@@ -234,7 +234,7 @@ void main() {
     await t.tap(find.text('覆盖'));
     await t.pumpAndSettle();
     expect(api.attachmentDecisions.last, (BigInt.from(89), true));
-    expect(find.text('168 B · 待覆盖'), findsOneWidget);
+    expect(find.text('168 B，待覆盖'), findsOneWidget);
     expect(t.widget<KButton>(button).onPressed, isNotNull);
   });
 

@@ -278,7 +278,7 @@ class _WorkspaceEntryListState extends State<WorkspaceEntryList> {
           query: query,
           compact: model.compact,
           canWrite: model.canWrite,
-          selected: model.selectedEntryId == entry.id,
+          selected: !model.compact && model.selectedEntryId == entry.id,
           section: showHeading ? section : null,
           session: model.session ?? '',
           refreshToken: model.refreshToken,

@@ -407,79 +407,96 @@ class _WorkspaceNavigationPaneState extends State<WorkspaceNavigationPane> {
       child: Row(
         children: [
           Expanded(
-            child: Semantics(
-              button: true,
-              label: _groupsExpanded ? '收起分组' : '展开分组',
-              onTap: _toggleGroupsSection,
-              excludeSemantics: true,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  key: const Key('workspace-groups-toggle'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _toggleGroupsSection,
-                  child: ConstrainedBox(
+            child: count == 0
+                ? ConstrainedBox(
                     constraints: BoxConstraints(
                       minHeight: drawer
                           ? KControlMetrics.touch.target
                           : KControlMetrics.pointer.target,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: KSpace.xs,
-                      children: [
-                        RotatedBox(
-                          quarterTurns: _groupsExpanded ? 0 : 3,
-                          child: GlyphIcon(
-                            Glyph.chevron,
-                            size: KIconSize.sm,
-                            color: c.onSurfaceVariant,
-                          ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        '分组',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ui.style(
+                          KTypeTokens.settingsSection,
+                          color: c.onSurfaceVariant,
                         ),
-                        Flexible(
-                          child: Text(
-                            '分组',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ui.style(
-                              KTypeTokens.settingsSection,
-                              color: c.onSurfaceVariant,
-                            ),
+                      ),
+                    ),
+                  )
+                : Semantics(
+                    button: true,
+                    label: _groupsExpanded ? '收起分组' : '展开分组',
+                    onTap: _toggleGroupsSection,
+                    excludeSemantics: true,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        key: const Key('workspace-groups-toggle'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _toggleGroupsSection,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: drawer
+                                ? KControlMetrics.touch.target
+                                : KControlMetrics.pointer.target,
                           ),
-                        ),
-                        Text(
-                          '$count',
-                          style: ui
-                              .style(ui.type.caption, color: c.onSurfaceVariant)
-                              .copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: KSpace.xs,
+                            children: [
+                              RotatedBox(
+                                quarterTurns: _groupsExpanded ? 0 : 3,
+                                child: GlyphIcon(
+                                  Glyph.chevron,
+                                  size: KIconSize.sm,
+                                  color: c.onSurfaceVariant,
+                                ),
                               ),
+                              Flexible(
+                                child: Text(
+                                  '分组',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ui.style(
+                                    KTypeTokens.settingsSection,
+                                    color: c.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '$count',
+                                style: ui
+                                    .style(
+                                      ui.type.caption,
+                                      color: c.onSurfaceVariant,
+                                    )
+                                    .copyWith(
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
           ),
           if (widget.model.canWrite)
-            drawer
-                ? KButton(
-                    '新建',
-                    key: const Key('workspace-new-group'),
-                    glyph: Glyph.plus,
-                    kind: KButtonKind.quiet,
-                    layout: KButtonLayout.compact,
-                    onPressed: () => _openCreateGroup(rootGroupId),
-                  )
-                : KIconAction(
-                    key: const Key('workspace-new-group'),
-                    glyph: Glyph.plus,
-                    label: '新建分组',
-                    onPressed: () => _openCreateGroup(rootGroupId),
-                  ),
+            KIconAction(
+              key: const Key('workspace-new-group'),
+              style: drawer
+                  ? KIconActionStyle.liquidToolbar
+                  : KIconActionStyle.standard,
+              glyph: Glyph.plus,
+              label: '新建分组',
+              onPressed: () => _openCreateGroup(rootGroupId),
+            ),
         ],
       ),
     );

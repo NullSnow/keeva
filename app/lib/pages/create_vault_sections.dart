@@ -66,8 +66,9 @@ class CreateLocationStep extends StatelessWidget {
               '添加存储',
               key: const Key('create-add-storage'),
               glyph: Glyph.plus,
-              kind: KButtonKind.quiet,
+              kind: KButtonKind.neutral,
               layout: KButtonLayout.compact,
+              capsule: true,
               onPressed: busy ? null : onAddStorage,
             ),
           ),
@@ -192,8 +193,9 @@ class CreateChosenLocationRow extends StatelessWidget {
               KButton(
                 '更改',
                 key: const Key('create-change-location'),
-                kind: KButtonKind.quiet,
+                kind: KButtonKind.neutral,
                 layout: KButtonLayout.compact,
+                capsule: true,
                 onPressed: busy ? null : onChangeLocation,
               ),
             ],
@@ -299,9 +301,6 @@ class CreateKeyFileStep extends StatelessWidget {
       key: key,
       label: title,
       selected: selected,
-      selectedFill: c.primaryContainer.withValues(
-        alpha: KStateOpacity.checkTint,
-      ),
       cornerRadius: 0,
       onPressed: busy ? null : () => onModeChanged(value),
       child: Padding(
@@ -317,10 +316,7 @@ class CreateKeyFileStep extends StatelessWidget {
                   Text(
                     title,
                     style: ui
-                        .style(
-                          ui.settingsRowTitle,
-                          color: selected ? c.primary : c.onSurface,
-                        )
+                        .style(ui.settingsRowTitle, color: c.onSurface)
                         .copyWith(
                           fontWeight: selected ? KTypeTokens.medium : null,
                         ),
@@ -358,10 +354,6 @@ class CreateKeyFileStep extends StatelessWidget {
     final mainAction = KListAction(
       key: const Key('create-key-mode-existing'),
       label: '选择已有密钥文件',
-      selected: hasFile ? false : selected,
-      selectedFill: c.primaryContainer.withValues(
-        alpha: KStateOpacity.checkTint,
-      ),
       cornerRadius: 0,
       onPressed: busy ? null : onPickExistingKeyFile,
       child: Padding(
@@ -384,10 +376,7 @@ class CreateKeyFileStep extends StatelessWidget {
                   Text(
                     '选择已有密钥文件',
                     style: ui
-                        .style(
-                          ui.settingsRowTitle,
-                          color: selected ? c.primary : c.onSurface,
-                        )
+                        .style(ui.settingsRowTitle, color: c.onSurface)
                         .copyWith(
                           fontWeight: selected ? KTypeTokens.medium : null,
                         ),
@@ -416,27 +405,25 @@ class CreateKeyFileStep extends StatelessWidget {
       ),
     );
     if (!hasFile) return mainAction;
-    return ColoredBox(
-      color: c.primaryContainer.withValues(alpha: KStateOpacity.checkTint),
-      child: Row(
-        children: [
-          Expanded(child: mainAction),
-          KButton(
-            '更换',
-            key: const Key('create-pick-existing-key-file'),
-            kind: KButtonKind.quiet,
-            layout: KButtonLayout.compact,
-            onPressed: busy ? null : onPickExistingKeyFile,
+    return Row(
+      children: [
+        Expanded(child: mainAction),
+        KButton(
+          '更换',
+          key: const Key('create-pick-existing-key-file'),
+          kind: KButtonKind.neutral,
+          layout: KButtonLayout.compact,
+          capsule: true,
+          onPressed: busy ? null : onPickExistingKeyFile,
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: KSpace.xs,
+            end: KSpace.md,
           ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: KSpace.xs,
-              end: KSpace.md,
-            ),
-            child: GlyphIcon(Glyph.check, size: KIconSize.sm, color: c.primary),
-          ),
-        ],
-      ),
+          child: GlyphIcon(Glyph.check, size: KIconSize.sm, color: c.primary),
+        ),
+      ],
     );
   }
 
@@ -462,10 +449,17 @@ class CreateKeyFileStep extends StatelessWidget {
               key: const Key('create-key-mode-generate'),
               value: CreateKeyFileModeView.generate,
               title: '新建密钥文件',
-              subtitle: '创建时保存 $pendingKeyFileName（仅存本机）',
+              subtitle: '创建时保存 $pendingKeyFileName',
             ),
             _existingRow(ui),
           ],
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: KSpace.md),
+          child: Text(
+            '新建的密钥文件仅保存在本机。',
+            style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
+          ),
         ),
         if (existingKeyError case final error?)
           KNotice(tone: KNoticeTone.error, body: error),

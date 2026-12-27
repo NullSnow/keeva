@@ -750,7 +750,7 @@ void main() {
     expect(draftTone, isNotNull);
     await tapWorkspace(t, 'workspace-draft-save');
     final savedRow = workspaceKey('entry-$id');
-    expect(tone(savedRow), KUi.of(t.element(savedRow)).colors.surface);
+    expect(tone(savedRow), draftTone);
     await tapWorkspace(t, 'entry-$id');
     expect(tone(find.byKey(PageStorageKey('reader-$id'))), draftTone);
     await t.pumpWidget(const SizedBox());
@@ -1326,7 +1326,7 @@ void main() {
     expect(gap, KSpace.xs);
     await tapWorkspace(t, 'draft-tag-工作');
     expect(api.updates.single.change.tags, ['团队', '工作']);
-    await t.tap(find.widgetWithText(KButton, '新建标签'));
+    await t.tap(workspaceKey('draft-tag-create'));
     await t.pumpAndSettle();
     final input = inside(find.byType(KDialogShell), find.byType(EditableText));
     expect(t.widget<EditableText>(input).focusNode.hasFocus, isTrue);
@@ -1343,6 +1343,37 @@ void main() {
     await t.tap(find.text('完成'));
     await t.pumpAndSettle();
     expect(workspaceKey('workspace-draft-editor'), findsOneWidget);
+  });
+
+  testWidgets('空标签选择器显示居中空状态并隐藏引导废话文案', (t) async {
+    final originalTags = api.workspaceTags;
+    api.workspaceTags = const [];
+    addTearDown(() => api.workspaceTags = originalTags);
+    await mountWorkspace(t, api);
+    await tapWorkspace(t, 'workspace-new-entry');
+    await t.scrollUntilVisible(
+      workspaceKey('workspace-draft-tags'),
+      280,
+      scrollable: inside(
+        workspaceKey('workspace-draft-editor'),
+        find.byType(Scrollable),
+      ).first,
+    );
+    await tapWorkspace(t, 'workspace-draft-tags');
+    await tapWorkspace(t, 'draft-tag-团队');
+    expect(
+      inside(find.byType(KDialogShell), find.byType(KEmptyState)),
+      findsOneWidget,
+    );
+    expect(
+      inside(find.byType(KDialogShell), find.text('暂无标签')),
+      findsOneWidget,
+    );
+    expect(find.text('暂无标签，可点击上方「新建标签」添加'), findsNothing);
+    expect(
+      inside(find.byType(KDialogShell), workspaceKey('draft-tag-create')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('更换模板会移除字段时，只在确认后提交', (t) async {

@@ -575,13 +575,15 @@ class WorkspaceDraftFieldsSection extends StatelessWidget {
         if (rows.isNotEmpty)
           WorkspaceFieldCard(rows: rows)
         else if (!controller.customField)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: KSpace.xs),
-            child: Text(
-              '暂无字段，点击「添加字段」新增',
-              style: ui.style(
-                ui.type.caption,
-                color: ui.colors.onSurfaceVariant,
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: KSpace.md),
+              child: Text(
+                '暂无字段',
+                style: ui.style(
+                  ui.type.caption,
+                  color: ui.colors.onSurfaceVariant,
+                ),
               ),
             ),
           ),

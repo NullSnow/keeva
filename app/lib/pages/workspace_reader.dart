@@ -295,9 +295,10 @@ class _WorkspaceReaderState extends State<WorkspaceReader> {
   );
 
   Widget _buildModifiedDate(KUi ui, DateTime modifiedDate) => Padding(
-    padding: const EdgeInsets.only(top: KSpace.lg),
+    padding: const EdgeInsets.only(top: KSpace.lg, bottom: KSpace.sm),
     child: Text(
-      '最近修改 · ${modifiedDate.toIso8601String().split('T').first}',
+      '更新于 ${modifiedDate.toIso8601String().split('T').first}',
+      textAlign: TextAlign.center,
       style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
     ),
   );

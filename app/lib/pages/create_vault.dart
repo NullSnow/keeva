@@ -452,7 +452,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
       key: const Key('create-cancel'),
       label: '返回',
       glyph: Glyph.back,
-      style: KIconActionStyle.standard,
+      style: KIconActionStyle.liquidToolbar,
       onPressed: _isBusy ? null : _handleBack,
     ),
   );
@@ -464,7 +464,7 @@ class _CreateVaultFormState extends State<CreateVaultForm> {
         key: const Key('create-back'),
         label: '返回',
         glyph: Glyph.back,
-        style: KIconActionStyle.frostedClose,
+        style: KIconActionStyle.standard,
         onPressed: _isBusy ? null : _handleBack,
       ),
       Expanded(

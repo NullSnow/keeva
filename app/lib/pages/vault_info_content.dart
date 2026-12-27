@@ -98,60 +98,43 @@ class VaultInfoBody extends StatelessWidget {
     );
   }
 
-  Widget _fileCard(KUi ui, TextStyle muted) {
-    final colors = ui.colors;
-    final minor = vault.kdbxMinor;
-    final versionLabel = minor == null ? '未知' : '4.$minor';
-    return DecoratedBox(
-      decoration: kCornerDecoration(
-        color: colors.container,
-        borderRadius: BorderRadius.circular(KRadius.control),
-        side: BorderSide(color: colors.outline, width: KStroke.border),
+  Widget _kvRow(KUi ui, TextStyle muted, String label, Widget value) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: KSpace.md,
+    children: [
+      Text(label, style: muted),
+      Expanded(
+        child: Align(alignment: AlignmentDirectional.centerEnd, child: value),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(KSpace.sm),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: KSpace.xs,
-          children: [
-            Row(
-              children: [
-                Text('文件', style: muted),
-                const Spacer(),
-                DecoratedBox(
-                  key: minor == null
-                      ? const Key('vault-info-version-unknown')
-                      : const Key('vault-info-version'),
-                  decoration: kCornerDecoration(
-                    color: colors.containerHigh,
-                    borderRadius: BorderRadius.circular(KRadius.tag),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: KControlShared.chipPadH,
-                      vertical: KControlShared.chipPadV,
-                    ),
-                    child: Text(
-                      versionLabel,
-                      style: ui
-                          .style(
-                            ui.type.caption,
-                            color: colors.onSurfaceVariant,
-                          )
-                          .copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              _breakablePath(_fullPath()),
-              style: ui.style(KTypeTokens.infoValue, color: colors.onSurface),
-            ),
-          ],
+    ],
+  );
+
+  Widget _fileRow(KUi ui, TextStyle muted, TextStyle valueStyle) => _kvRow(
+    ui,
+    muted,
+    '文件',
+    Text(
+      _breakablePath(_fullPath()),
+      textAlign: TextAlign.end,
+      style: valueStyle,
+    ),
+  );
+
+  Widget _formatRow(KUi ui, TextStyle muted, TextStyle valueStyle) {
+    final minor = vault.kdbxMinor;
+    final versionLabel = minor == null ? '未知' : 'KDBX 4.$minor';
+    return _kvRow(
+      ui,
+      muted,
+      '格式',
+      Text(
+        versionLabel,
+        key: minor == null
+            ? const Key('vault-info-version-unknown')
+            : const Key('vault-info-version'),
+        textAlign: TextAlign.end,
+        style: valueStyle.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );
@@ -199,17 +182,37 @@ class VaultInfoBody extends StatelessWidget {
         ),
     ];
 
+    final statusNote = writeRestriction == WriteRestrictionView.offlineCache
+        ? '离线缓存'
+        : status;
+    final detailRows = <Widget>[
+      _sourceRow(ui, muted, valueStyle),
+      _formatRow(ui, muted, valueStyle),
+      _fileRow(ui, muted, valueStyle),
+      if (statusNote case final reason?)
+        _kvRow(
+          ui,
+          muted,
+          '状态',
+          Text(reason, textAlign: TextAlign.end, style: valueStyle),
+        ),
+    ];
     final details = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: KSpace.sm,
       children: [
-        _sourceRow(ui, muted, valueStyle),
-        _fileCard(ui, muted),
-        if (writeRestriction == WriteRestrictionView.offlineCache)
-          Text('离线缓存 · 只读', style: muted)
-        else if (status case final reason?)
-          Text(reason, style: muted),
+        for (final (index, row) in detailRows.indexed) ...[
+          if (index != 0) ...[
+            const SizedBox(height: KSpace.sm),
+            Divider(
+              height: KStroke.border,
+              thickness: KStroke.border,
+              color: colors.outline,
+            ),
+            const SizedBox(height: KSpace.sm),
+          ],
+          row,
+        ],
       ],
     );
 

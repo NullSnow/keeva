@@ -1107,7 +1107,7 @@ void main() {
       tester.getRect(panel).left,
       closeTo(menu.right + KPopover.anchorGap, 1),
     );
-    for (final t in ['4.1', '来源', '本机']) {
+    for (final t in ['KDBX 4.1', '来源', '本机']) {
       expect(
         find.descendant(of: panel, matching: find.text(t)),
         findsOneWidget,

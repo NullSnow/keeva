@@ -671,7 +671,7 @@ void main() {
       expect(info.vault.connectionId, 'dropbox-synthetic');
       expect(info.vault.sourceLabel, '合成 Dropbox');
       expect(info.writeRestriction, WriteRestrictionView.offlineCache);
-      expect(info.status, '离线缓存 · 只读');
+      expect(info.status, '离线缓存');
     },
   );
 
@@ -1387,7 +1387,7 @@ void main() {
       );
       final versionValueFinder = find.descendant(
         of: infoPanel,
-        matching: find.text('4.1'),
+        matching: find.text('KDBX 4.1'),
       );
       expect(sourceLabelFinder, findsOneWidget);
       expect(dropboxValueFinder, findsOneWidget);
@@ -1461,7 +1461,7 @@ void main() {
       await tester.pumpAndSettle();
       await tapRemote(tester, 'create-step2-next');
       await tapRemote(tester, 'create-key-mode-generate');
-      expect(find.textContaining('仅存本机'), findsOneWidget);
+      expect(find.textContaining('仅保存在本机'), findsOneWidget);
       expect(
         tester.widget<KButton>(remoteKey('create-submit')).onPressed,
         isNotNull,

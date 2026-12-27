@@ -426,7 +426,7 @@ void main() {
     addTearDown(() => api.historyReply = null);
     await mountWorkspace(t, api);
     await tapWorkspace(t, 'entry-synthetic');
-    final modified = find.textContaining('最近修改 · ');
+    final modified = find.textContaining('更新于 ');
     final history = workspaceKey('workspace-history');
     expect(t.getTopLeft(modified).dy, greaterThan(t.getBottomLeft(history).dy));
     await tapWorkspace(t, 'entry-aurora');

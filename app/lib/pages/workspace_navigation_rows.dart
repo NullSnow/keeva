@@ -593,7 +593,22 @@ class _WorkspaceTagSheetState extends State<WorkspaceTagSheet> {
           ? Focus(
               focusNode: _initialFocus,
               canRequestFocus: true,
-              child: const KMenuRow(label: '暂无标签'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: KSpace.lg,
+                  vertical: KSpace.xl,
+                ),
+                child: KEmptyState(
+                  icon: IdentityGlyphIcon(
+                    IdentityGlyph.tag,
+                    size: KIconSize.lg,
+                    color: ui.colors.onTealC,
+                  ),
+                  iconFill: ui.colors.tealC,
+                  title: '暂无标签',
+                  subtitle: '编辑条目时可为条目添加标签',
+                ),
+              ),
             )
           : ListView.builder(
               controller: _scroll,

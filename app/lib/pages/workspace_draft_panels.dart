@@ -289,10 +289,10 @@ class DraftDetailsPanel extends StatelessWidget {
       title: file.name,
       attachmentName: true,
       icon: const IdentityGlyphIcon(IdentityGlyph.note),
-      fill: c.container,
-      ink: c.onSurfaceVariant,
+      fill: c.neutralC,
+      ink: c.onNeutralC,
       detail: file.state == DraftAttachmentStateView.replacement
-          ? '$sizeText · 待覆盖'
+          ? '$sizeText，待覆盖'
           : sizeText,
       trailing: [
         KIconAction(
@@ -504,43 +504,24 @@ class DraftRelatedRow extends StatelessWidget {
         children: [
           workspaceFieldBadge(context, icon, fill, ink),
           Expanded(
-            child: attachmentName
-                ? LayoutBuilder(
-                    builder: (context, constraints) => Row(
-                      spacing: KSpace.sm,
-                      children: [
-                        Expanded(child: AttachmentName(name: title)),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: constraints.maxWidth / 2,
-                          ),
-                          child: Text(
-                            detail ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ui.style(
-                              ui.type.caption,
-                              color: ui.colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                attachmentName
+                    ? AttachmentName(name: title)
+                    : Text(title, style: ui.style(ui.type.rowTitle)),
+                if (detail case final text?)
+                  Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ui.style(
+                      ui.type.caption,
+                      color: ui.colors.onSurfaceVariant,
                     ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: ui.style(ui.type.rowTitle)),
-                      if (detail case final text?)
-                        Text(
-                          text,
-                          style: ui.style(
-                            ui.type.caption,
-                            color: ui.colors.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
                   ),
+              ],
+            ),
           ),
           ...trailing,
         ],
