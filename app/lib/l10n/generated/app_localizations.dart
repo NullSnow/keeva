@@ -3605,6 +3605,12 @@ abstract class AppLocalizations {
   /// **'Update now'**
   String get updateNowButton;
 
+  /// No description provided for @updateOpenReleasePageButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get updateOpenReleasePageButton;
+
   /// No description provided for @updateVerifying.
   ///
   /// In en, this message translates to:

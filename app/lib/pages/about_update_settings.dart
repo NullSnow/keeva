@@ -670,7 +670,8 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
   ) {
     final release = state.available;
     final notes = release?.notes.trim() ?? '';
-    final sizeText = release != null
+    final hasArtifactSize = release != null && release.fileSize > BigInt.zero;
+    final sizeText = hasArtifactSize
         ? formatUpdateBytes(release.fileSize)
         : null;
     final installLabel = updateInstallLabel(
@@ -692,7 +693,9 @@ class _AboutUpdateSettingsState extends State<AboutUpdateSettings> {
             : () => unawaited(_runAction(updateSkipVersion)),
       ),
       KButton(
-        _l10n.updateNowButton,
+        hasArtifactSize
+            ? _l10n.updateNowButton
+            : _l10n.updateOpenReleasePageButton,
         key: const Key('update-download-button'),
         kind: KButtonKind.primary,
         layout: KButtonLayout.compact,

@@ -95,7 +95,7 @@ impl From<UpdateReleaseInfo> for UpdateReleaseView {
             published_at: value.published_at,
             release_url: value.release_url,
             notes: value.notes,
-            file_size: value.artifact.size,
+            file_size: value.artifact.map_or(0, |a| a.size),
         }
     }
 }

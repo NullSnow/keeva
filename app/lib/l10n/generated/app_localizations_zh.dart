@@ -1922,6 +1922,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateNowButton => '立即更新';
 
   @override
+  String get updateOpenReleasePageButton => '前往下载';
+
+  @override
   String get updateVerifying => '正在校验…';
 
   @override

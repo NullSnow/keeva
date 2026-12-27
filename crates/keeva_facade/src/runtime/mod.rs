@@ -714,7 +714,24 @@ impl HostRuntime {
         close_callbacks: Arc<dyn CloseHostCallbacks>,
         locale: String,
     ) -> Arc<Self> {
-        Self::construct(core, platform, close_callbacks, locale)
+        Self::construct_with_delivery(
+            core,
+            platform,
+            close_callbacks,
+            locale,
+            update::detect_update_delivery(),
+        )
+    }
+
+    #[cfg(test)]
+    pub(crate) fn new_for_test_with_update_delivery(
+        core: Arc<Core>,
+        platform: Arc<dyn Platform>,
+        close_callbacks: Arc<dyn CloseHostCallbacks>,
+        locale: String,
+        delivery: keeva_core::update::UpdateDelivery,
+    ) -> Arc<Self> {
+        Self::construct_with_delivery(core, platform, close_callbacks, locale, delivery)
     }
 
     fn construct(
@@ -722,6 +739,22 @@ impl HostRuntime {
         platform: Arc<dyn Platform>,
         close_callbacks: Arc<dyn CloseHostCallbacks>,
         locale: String,
+    ) -> Arc<Self> {
+        Self::construct_with_delivery(
+            core,
+            platform,
+            close_callbacks,
+            locale,
+            update::detect_update_delivery(),
+        )
+    }
+
+    fn construct_with_delivery(
+        core: Arc<Core>,
+        platform: Arc<dyn Platform>,
+        close_callbacks: Arc<dyn CloseHostCallbacks>,
+        locale: String,
+        delivery: keeva_core::update::UpdateDelivery,
     ) -> Arc<Self> {
         let weak_holder: Arc<OnceLock<std::sync::Weak<HostRuntime>>> = Arc::new(OnceLock::new());
         let ipc_weak = Arc::clone(&weak_holder);
@@ -753,7 +786,7 @@ impl HostRuntime {
             wake,
             sync_worker: SyncEffectWorker::new(),
             ui_hub: UiSubscriptionHub::new(),
-            updates: update::UpdateService::new(),
+            updates: update::UpdateService::new_with_delivery(delivery),
             close_driver: CloseRuntimeDriver::new(),
             stopped: AtomicBool::new(false),
             support_dir_started: AtomicBool::new(false),
@@ -1859,7 +1892,9 @@ mod tests {
 
     #[test]
     fn update_install_aborts_on_cancelled_close_and_shuts_down_before_install_when_approved() {
-        use keeva_core::update::{ArtifactEntry, UpdatePhase, UpdateReleaseInfo};
+        use keeva_core::update::{
+            ArtifactEntry, UpdateDelivery, UpdatePhase, UpdateReleaseInfo, UpdateTarget,
+        };
         use keeva_platform::{InstallPackageError, InstallPackageOutcome, PackageKind};
         use std::time::Duration;
 
@@ -2039,14 +2074,15 @@ mod tests {
             use sha2::Digest as _;
             update::hex_lower(&sha2::Sha256::digest(payload))
         };
-        let target = update::detect_update_target();
+        let target = UpdateTarget::MacosArm64;
+        let delivery = UpdateDelivery::InApp(target);
         let make_info = || UpdateReleaseInfo {
             version: "9.9.9".to_owned(),
             build_number: 99,
             published_at: "2026-12-26T00:00:00Z".to_owned(),
             release_url: "https://github.com/iamdennisme/keeva/releases/tag/v9.9.9".to_owned(),
             notes: "Synthetic update".to_owned(),
-            artifact: ArtifactEntry {
+            artifact: Some(ArtifactEntry {
                 url: format!(
                     "https://github.com/iamdennisme/keeva/releases/download/v9.9.9/{}",
                     target.expected_filename("9.9.9")
@@ -2054,7 +2090,7 @@ mod tests {
                 filename: target.expected_filename("9.9.9"),
                 size: payload.len() as u64,
                 sha256: sha.clone(),
-            },
+            }),
         };
 
         // 1. User cancels close prompt -> no install_package, phase reverts to ReadyToInstall.
@@ -2065,11 +2101,12 @@ mod tests {
             events: Arc::clone(&events1),
             done_tx: Mutex::new(None),
         });
-        let rt1 = HostRuntime::new_for_test(
+        let rt1 = HostRuntime::new_for_test_with_update_delivery(
             Arc::new(Core::new()),
             host1.clone(),
             host1.clone(),
             "en-US".into(),
+            delivery,
         );
         rt1.updates().set_updates_dir(dir1.path());
         rt1.updates().seed_ready_for_test(make_info(), payload);
@@ -2093,11 +2130,12 @@ mod tests {
             events: Arc::clone(&events2),
             done_tx: Mutex::new(Some(done_tx)),
         });
-        let rt2 = HostRuntime::new_for_test(
+        let rt2 = HostRuntime::new_for_test_with_update_delivery(
             Arc::new(Core::new()),
             host2.clone(),
             host2.clone(),
             "en-US".into(),
+            delivery,
         );
         rt2.updates().set_updates_dir(dir2.path());
         rt2.updates().seed_ready_for_test(make_info(), payload);
@@ -2137,11 +2175,12 @@ mod tests {
             events: Arc::clone(&events3),
             done_tx: Mutex::new(None),
         });
-        let rt3 = HostRuntime::new_for_test(
+        let rt3 = HostRuntime::new_for_test_with_update_delivery(
             Arc::new(Core::new()),
             host3.clone(),
             host3.clone(),
             "en-US".into(),
+            delivery,
         );
         rt3.updates().set_updates_dir(dir3.path());
         rt3.updates().seed_ready_for_test(make_info(), payload);
@@ -2170,18 +2209,20 @@ mod tests {
             events: Arc::clone(&events4),
             done_tx: Mutex::new(None),
         });
-        let rt4 = HostRuntime::new_for_test(
+        let rt4 = HostRuntime::new_for_test_with_update_delivery(
             Arc::new(Core::new()),
             host4.clone(),
             host4.clone(),
             "en-US".into(),
+            delivery,
         );
         rt4.updates().set_updates_dir(dir4.path());
         let info4 = make_info();
-        rt4.updates().seed_ready_for_test(info4.clone(), payload);
+        let filename4 = info4.artifact.as_ref().unwrap().filename.clone();
+        rt4.updates().seed_ready_for_test(info4, payload);
         let _ = rt4.updates().install(&rt4);
         std::fs::write(
-            dir4.path().join("updates").join(&info4.artifact.filename),
+            dir4.path().join("updates").join(&filename4),
             b"tampered-after-verify",
         )
         .unwrap();
@@ -2202,16 +2243,240 @@ mod tests {
             events: Arc::new(Mutex::new(Vec::new())),
             done_tx: Mutex::new(None),
         });
-        let rt5 = HostRuntime::new_for_test(
+        let rt5 = HostRuntime::new_for_test_with_update_delivery(
             Arc::new(Core::new()),
             host5.clone(),
             host5.clone(),
             "en-US".into(),
+            delivery,
         );
         rt5.updates().set_updates_dir(dir5.path());
         rt5.updates().seed_available_for_test(make_info());
         assert_eq!(rt5.updates().install(&rt5).phase, UpdatePhase::Available);
         assert!(host5.inner.state.lock().unwrap().prompted.is_empty());
+    }
+
+    #[test]
+    fn release_page_update_opens_release_url_without_downloading() {
+        use keeva_core::update::{UpdateDelivery, UpdateErrorKind, UpdatePhase, UpdateReleaseInfo};
+        use keeva_platform::{InstallPackageError, InstallPackageOutcome, PackageKind};
+        use std::sync::atomic::AtomicBool;
+
+        struct ReleasePageHost {
+            inner: MockHost,
+            opened_urls: Mutex<Vec<String>>,
+            open_ok: AtomicBool,
+            install_calls: Mutex<usize>,
+        }
+
+        impl Platform for ReleasePageHost {
+            fn pick_open_file(
+                &self,
+                e: &[String],
+            ) -> PlatformResult<Option<FileSelection>, FileError> {
+                self.inner.pick_open_file(e)
+            }
+            fn pick_save_file(
+                &self,
+                s: &str,
+                e: &[String],
+                initial_directory: Option<&str>,
+            ) -> PlatformResult<Option<SaveGrant>, FileError> {
+                self.inner.pick_save_file(s, e, initial_directory)
+            }
+            fn application_support_directory(&self) -> PlatformResult<String, FileError> {
+                self.inner.application_support_directory()
+            }
+            fn create_reference(&self, h: &str) -> PlatformResult<FileSelection, FileError> {
+                self.inner.create_reference(h)
+            }
+            fn release_reference(&self, r: &str) {
+                self.inner.release_reference(r);
+            }
+            fn discard_handle(&self, h: &str) {
+                self.inner.discard_handle(h);
+            }
+            fn read_file(&self, r: &str, m: u64) -> PlatformResult<FileRead, FileError> {
+                self.inner.read_file(r, m)
+            }
+            fn atomic_replace(
+                &self,
+                r: &str,
+                b: &[u8],
+            ) -> PlatformResult<Option<FileIdentity>, FileError> {
+                self.inner.atomic_replace(r, b)
+            }
+            fn write_new_file(&self, g: &str, b: &[u8]) -> PlatformResult<CreatedFile, FileError> {
+                self.inner.write_new_file(g, b)
+            }
+            fn discard_save_grant(&self, g: &str) {
+                self.inner.discard_save_grant(g);
+            }
+            fn keychain_put(
+                &self,
+                a: &str,
+                b: &[u8],
+                p: KeychainPolicy,
+                k: Option<KeychainPromptKind>,
+            ) -> PlatformResult<(), KeychainError> {
+                self.inner.keychain_put(a, b, p, k)
+            }
+            fn keychain_get(
+                &self,
+                a: &str,
+                i: bool,
+                k: Option<KeychainPromptKind>,
+            ) -> PlatformResult<Zeroizing<Vec<u8>>, KeychainError> {
+                self.inner.keychain_get(a, i, k)
+            }
+            fn keychain_delete(&self, a: &str) -> PlatformResult<(), KeychainError> {
+                self.inner.keychain_delete(a)
+            }
+            fn keychain_list(&self) -> PlatformResult<Vec<String>, KeychainError> {
+                self.inner.keychain_list()
+            }
+            fn biometric_capability(&self) -> Option<BiometricMethod> {
+                self.inner.biometric_capability()
+            }
+            fn clipboard_write(&self, t: &str, c: bool) -> Option<String> {
+                self.inner.clipboard_write(t, c)
+            }
+            fn clipboard_clear_if_token(
+                &self,
+                t: &str,
+            ) -> (ClipboardClearResult, Option<SystemErrorDetail>) {
+                self.inner.clipboard_clear_if_token(t)
+            }
+            fn clipboard_read_image(
+                &self,
+                e: u32,
+                m: u64,
+            ) -> PlatformResult<Zeroizing<Vec<u8>>, ImageReadError> {
+                self.inner.clipboard_read_image(e, m)
+            }
+            fn capture_screen_image(
+                &self,
+                d: Option<u32>,
+                x: bool,
+                e: u32,
+                m: u64,
+            ) -> PlatformResult<Zeroizing<Vec<u8>>, ImageReadError> {
+                self.inner.capture_screen_image(d, x, e, m)
+            }
+            fn pick_photo_image(
+                &self,
+                e: u32,
+                m: u64,
+            ) -> PlatformResult<Zeroizing<Vec<u8>>, ImageReadError> {
+                self.inner.pick_photo_image(e, m)
+            }
+            fn capture_camera_image(
+                &self,
+                e: u32,
+                m: u64,
+            ) -> PlatformResult<Zeroizing<Vec<u8>>, ImageReadError> {
+                self.inner.capture_camera_image(e, m)
+            }
+            fn set_status_item(&self, item: Option<&StatusItem>) {
+                self.inner.set_status_item(item);
+            }
+            fn activate_window(&self) {
+                self.inner.activate_window();
+            }
+            fn hide_window(&self) {
+                self.inner.hide_window();
+            }
+            fn request_application_termination(&self) {
+                self.inner.request_application_termination();
+            }
+            fn open_url(&self, u: &str) -> bool {
+                self.opened_urls.lock().unwrap().push(u.to_owned());
+                self.open_ok.load(Ordering::Acquire)
+            }
+            fn open_web_auth(
+                &self,
+                u: &str,
+                s: &str,
+            ) -> PlatformResult<Zeroizing<String>, WebAuthError> {
+                self.inner.open_web_auth(u, s)
+            }
+            fn install_package(
+                &self,
+                _path: &str,
+                _kind: PackageKind,
+            ) -> PlatformResult<InstallPackageOutcome, InstallPackageError> {
+                *self.install_calls.lock().unwrap() += 1;
+                Err(keeva_platform::PlatformFailure::new(
+                    InstallPackageError::Unsupported,
+                ))
+            }
+            fn reveal_in_file_manager(&self, r: &str) {
+                self.inner.reveal_in_file_manager(r);
+            }
+        }
+
+        impl CloseHostCallbacks for ReleasePageHost {
+            fn prompt_window_close(
+                &self,
+                request_id: &str,
+                window_id: &str,
+                scope: keeva_core::CloseScope,
+            ) {
+                self.inner.prompt_window_close(request_id, window_id, scope);
+            }
+            fn complete_termination(&self) {
+                self.inner.complete_termination();
+            }
+        }
+
+        let release_url = "https://github.com/iamdennisme/keeva/releases/tag/v9.9.9";
+        let host = Arc::new(ReleasePageHost {
+            inner: MockHost::default(),
+            opened_urls: Mutex::new(Vec::new()),
+            open_ok: AtomicBool::new(true),
+            install_calls: Mutex::new(0),
+        });
+        let rt = HostRuntime::new_for_test_with_update_delivery(
+            Arc::new(Core::new()),
+            host.clone(),
+            host.clone(),
+            "zh-CN".into(),
+            UpdateDelivery::ReleasePage,
+        );
+        rt.updates().seed_available_for_test(UpdateReleaseInfo {
+            version: "9.9.9".to_owned(),
+            build_number: 99,
+            published_at: "2026-12-26T00:00:00Z".to_owned(),
+            release_url: release_url.to_owned(),
+            notes: "Synthetic release".to_owned(),
+            artifact: None,
+        });
+
+        let opened = rt.updates().download(&rt);
+        assert_eq!(opened.phase, UpdatePhase::FallbackOpened);
+        assert_eq!(opened.fallback_hint, None);
+        assert_eq!(opened.total_bytes, 0);
+        assert_eq!(*host.opened_urls.lock().unwrap(), vec![release_url]);
+        assert_eq!(*host.install_calls.lock().unwrap(), 0);
+
+        // install() from FallbackOpened is a no-op.
+        let noop = rt.updates().install(&rt);
+        assert_eq!(noop.phase, UpdatePhase::FallbackOpened);
+        assert_eq!(host.opened_urls.lock().unwrap().len(), 1);
+
+        // Failure opening URL reports InstallFailed, and install() retries open_url.
+        host.open_ok.store(false, Ordering::Release);
+        let failed = rt.updates().download(&rt);
+        assert_eq!(failed.phase, UpdatePhase::Error);
+        assert_eq!(failed.error, Some(UpdateErrorKind::InstallFailed));
+        assert_eq!(host.opened_urls.lock().unwrap().len(), 2);
+
+        host.open_ok.store(true, Ordering::Release);
+        let retried = rt.updates().install(&rt);
+        assert_eq!(retried.phase, UpdatePhase::FallbackOpened);
+        assert_eq!(retried.fallback_hint, None);
+        assert_eq!(host.opened_urls.lock().unwrap().len(), 3);
+        assert_eq!(*host.install_calls.lock().unwrap(), 0);
     }
 
     #[test]

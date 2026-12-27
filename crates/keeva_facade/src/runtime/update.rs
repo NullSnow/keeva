@@ -11,10 +11,16 @@ use keeva_core::http::{
     DEFAULT_UPDATE_MAX_BYTES, HttpError, StreamError, StreamGetRequest, StreamSinkError,
     execute_streaming_get,
 };
+#[cfg(any(
+    all(target_os = "macos", target_arch = "aarch64"),
+    target_os = "windows",
+    target_os = "android",
+))]
+use keeva_core::update::UpdateTarget;
 use keeva_core::update::{
     ALLOWED_UPDATE_HOSTS, DEFAULT_MANIFEST_URL, MAX_MANIFEST_BYTES, PRODUCTION_KEYS,
-    REMIND_LATER_MS, UPDATE_CHECK_TIMEOUT_MS, UPDATE_DOWNLOAD_TIMEOUT_MS, UpdateErrorKind,
-    UpdateMachine, UpdatePhase, UpdateSnapshot, UpdateTarget, map_manifest_error,
+    REMIND_LATER_MS, UPDATE_CHECK_TIMEOUT_MS, UPDATE_DOWNLOAD_TIMEOUT_MS, UpdateDelivery,
+    UpdateErrorKind, UpdateMachine, UpdatePhase, UpdateSnapshot, map_manifest_error,
     verify_manifest_with_keys,
 };
 use keeva_core::{APP_VERSION, CloseCoordinationKind, SystemClock, app_build_number};
@@ -38,63 +44,31 @@ pub(crate) struct PendingInstall {
     pub(crate) expected_sha256: String,
 }
 
-pub(crate) fn detect_update_target() -> UpdateTarget {
+pub(crate) fn detect_update_delivery() -> UpdateDelivery {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     {
-        UpdateTarget::MacosArm64
+        UpdateDelivery::InApp(UpdateTarget::MacosArm64)
     }
     #[cfg(target_os = "windows")]
     {
-        UpdateTarget::WindowsX64
+        UpdateDelivery::InApp(UpdateTarget::WindowsX64)
     }
     #[cfg(target_os = "android")]
     {
-        UpdateTarget::AndroidArm64
-    }
-    #[cfg(target_os = "linux")]
-    {
-        detect_linux_target()
+        UpdateDelivery::InApp(UpdateTarget::AndroidArm64)
     }
     #[cfg(not(any(
         all(target_os = "macos", target_arch = "aarch64"),
         target_os = "windows",
         target_os = "android",
-        target_os = "linux"
     )))]
     {
-        UpdateTarget::MacosArm64
+        UpdateDelivery::ReleasePage
     }
-}
-
-#[cfg(target_os = "linux")]
-fn detect_linux_target() -> UpdateTarget {
-    let exe = std::env::current_exe()
-        .ok()
-        .and_then(|path| path.canonicalize().ok());
-    let Some(exe) = exe else {
-        return UpdateTarget::LinuxX64Deb;
-    };
-    let user_base = std::env::var_os("XDG_DATA_HOME")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
-    if let Some(base) = user_base {
-        let user_install = base.join("keeva-app");
-        let canonical_install = user_install
-            .canonicalize()
-            .unwrap_or_else(|_| user_install.clone());
-        if exe.starts_with(&canonical_install) || exe.starts_with(&user_install) {
-            return UpdateTarget::LinuxX64Tar;
-        }
-    }
-    if exe.starts_with("/opt/keeva") {
-        return UpdateTarget::LinuxX64Deb;
-    }
-    UpdateTarget::LinuxX64Deb
 }
 
 pub(crate) struct UpdateService {
-    target: UpdateTarget,
+    delivery: UpdateDelivery,
     manifest_url: String,
     machine: Mutex<UpdateMachine>,
     download_generation: AtomicU64,
@@ -104,9 +78,9 @@ pub(crate) struct UpdateService {
 }
 
 impl UpdateService {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn new_with_delivery(delivery: UpdateDelivery) -> Self {
         Self {
-            target: detect_update_target(),
+            delivery,
             manifest_url: DEFAULT_MANIFEST_URL.to_owned(),
             machine: Mutex::new(UpdateMachine::new(APP_VERSION, app_build_number())),
             download_generation: AtomicU64::new(0),
@@ -161,7 +135,12 @@ impl UpdateService {
     pub(crate) fn seed_available_for_test(&self, info: keeva_core::update::UpdateReleaseInfo) {
         let mut machine = self.machine.lock().unwrap_or_else(|e| e.into_inner());
         let mut artifacts = std::collections::BTreeMap::new();
-        artifacts.insert(self.target.artifact_key().to_owned(), info.artifact);
+        if let UpdateDelivery::InApp(target) = self.delivery {
+            artifacts.insert(
+                target.artifact_key().to_owned(),
+                info.artifact.expect("in-app artifact required in test"),
+            );
+        }
         machine.begin_check(false);
         machine.apply_manifest(
             keeva_core::update::ManifestPayload {
@@ -174,7 +153,7 @@ impl UpdateService {
                 notes: info.notes,
                 artifacts,
             },
-            self.target,
+            self.delivery,
             1_000,
             false,
         );
@@ -186,6 +165,10 @@ impl UpdateService {
         info: keeva_core::update::UpdateReleaseInfo,
         bytes: &[u8],
     ) {
+        let UpdateDelivery::InApp(target) = self.delivery else {
+            panic!("seed_ready_for_test requires UpdateDelivery::InApp");
+        };
+        let artifact = info.artifact.clone().expect("in-app artifact");
         let dir = self
             .updates_dir
             .lock()
@@ -193,11 +176,11 @@ impl UpdateService {
             .clone()
             .expect("updates_dir set in test");
         fs::create_dir_all(&dir).unwrap();
-        let path = dir.join(&info.artifact.filename);
+        let path = dir.join(&artifact.filename);
         fs::write(&path, bytes).unwrap();
         let mut machine = self.machine.lock().unwrap_or_else(|e| e.into_inner());
         let mut artifacts = std::collections::BTreeMap::new();
-        artifacts.insert(self.target.artifact_key().to_owned(), info.artifact);
+        artifacts.insert(target.artifact_key().to_owned(), artifact);
         machine.begin_check(false);
         machine.apply_manifest(
             keeva_core::update::ManifestPayload {
@@ -210,7 +193,7 @@ impl UpdateService {
                 notes: info.notes,
                 artifacts,
             },
-            self.target,
+            self.delivery,
             1_000,
             false,
         );
@@ -291,7 +274,7 @@ impl UpdateService {
                         self.machine
                             .lock()
                             .unwrap_or_else(|e| e.into_inner())
-                            .apply_manifest(payload, self.target, checked_at, manual);
+                            .apply_manifest(payload, self.delivery, checked_at, manual);
                     }
                     Err(err) => {
                         let mut machine = self.machine.lock().unwrap_or_else(|e| e.into_inner());
@@ -324,8 +307,38 @@ impl UpdateService {
         self.snapshot(rt)
     }
 
+    fn open_release_page(&self, rt: &HostRuntime) -> UpdateSnapshot {
+        let release_url = {
+            let machine = self.machine.lock().unwrap_or_else(|e| e.into_inner());
+            if !matches!(
+                machine.phase(),
+                UpdatePhase::Available | UpdatePhase::FallbackOpened | UpdatePhase::Error
+            ) {
+                return self.snapshot(rt);
+            }
+            let Some(info) = machine.available() else {
+                return self.snapshot(rt);
+            };
+            info.release_url.clone()
+        };
+        let opened = rt.platform.open_url(&release_url);
+        {
+            let mut machine = self.machine.lock().unwrap_or_else(|e| e.into_inner());
+            if opened {
+                machine.mark_fallback_opened(None);
+            } else {
+                machine.fail(UpdateErrorKind::InstallFailed);
+            }
+        }
+        rt.publish_domain(UiDomain::Update);
+        self.snapshot(rt)
+    }
+
     pub(crate) fn download(&self, rt: &Arc<HostRuntime>) -> UpdateSnapshot {
-        let Some(info) = self
+        if self.delivery == UpdateDelivery::ReleasePage {
+            return self.open_release_page(rt);
+        }
+        let Some((_, artifact)) = self
             .machine
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -364,9 +377,13 @@ impl UpdateService {
         let spawned = std::thread::Builder::new()
             .name("keeva-update-download".into())
             .spawn(move || {
-                rt_bg
-                    .updates()
-                    .run_download_task(&rt_bg, generation, info, updates_dir, cancel);
+                rt_bg.updates().run_download_task(
+                    &rt_bg,
+                    generation,
+                    artifact,
+                    updates_dir,
+                    cancel,
+                );
             });
         if spawned.is_err() {
             self.clear_cancel_flag_for_generation(generation);
@@ -397,12 +414,12 @@ impl UpdateService {
         &self,
         rt: &HostRuntime,
         generation: u64,
-        info: keeva_core::update::UpdateReleaseInfo,
+        artifact: keeva_core::update::ArtifactEntry,
         updates_dir: PathBuf,
         cancel: Arc<AtomicBool>,
     ) {
-        let dest_path = updates_dir.join(&info.artifact.filename);
-        let part_path = updates_dir.join(format!("{}.part", info.artifact.filename));
+        let dest_path = updates_dir.join(&artifact.filename);
+        let part_path = updates_dir.join(format!("{}.part", artifact.filename));
         let _ = fs::remove_file(&part_path);
         let Ok(mut part_file) = open_private_part_file(&part_path) else {
             self.clear_cancel_flag_for_generation(generation);
@@ -417,9 +434,9 @@ impl UpdateService {
         };
 
         let clock = SystemClock::default();
-        let cap = info.artifact.size.min(DEFAULT_UPDATE_MAX_BYTES);
+        let cap = artifact.size.min(DEFAULT_UPDATE_MAX_BYTES);
         let req = StreamGetRequest {
-            url: info.artifact.url.clone(),
+            url: artifact.url.clone(),
             headers: Vec::new(),
             allowed_hosts: ALLOWED_UPDATE_HOSTS
                 .iter()
@@ -432,7 +449,7 @@ impl UpdateService {
 
         let mut hasher = Sha256::new();
         let mut written: u64 = 0;
-        let expected_size = info.artifact.size;
+        let expected_size = artifact.size;
         let mut last_push = Instant::now();
         let mut last_pct: u64 = 0;
 
@@ -495,7 +512,7 @@ impl UpdateService {
                     Err(UpdateErrorKind::ChecksumMismatch)
                 } else {
                     let digest_hex = hex_lower(&hasher.finalize());
-                    if digest_hex != info.artifact.sha256 {
+                    if digest_hex != artifact.sha256 {
                         Err(UpdateErrorKind::ChecksumMismatch)
                     } else if cancel.load(Ordering::Acquire)
                         || !self.is_download_generation_current(generation)
@@ -510,7 +527,7 @@ impl UpdateService {
                     } else if fs::rename(&part_path, &dest_path).is_err() {
                         Err(UpdateErrorKind::Io)
                     } else {
-                        cleanup_stale_files(&updates_dir, &info.artifact.filename);
+                        cleanup_stale_files(&updates_dir, &artifact.filename);
                         Ok(())
                     }
                 }
@@ -590,6 +607,21 @@ impl UpdateService {
     }
 
     pub(crate) fn install(&self, rt: &HostRuntime) -> UpdateSnapshot {
+        let target = match self.delivery {
+            UpdateDelivery::ReleasePage => {
+                let should_retry = {
+                    let snap = self.snapshot(rt);
+                    snap.phase == UpdatePhase::Error
+                        && snap.error == Some(UpdateErrorKind::InstallFailed)
+                };
+                return if should_retry {
+                    self.open_release_page(rt)
+                } else {
+                    self.snapshot(rt)
+                };
+            }
+            UpdateDelivery::InApp(target) => target,
+        };
         let info = {
             let machine = self.machine.lock().unwrap_or_else(|e| e.into_inner());
             if !matches!(
@@ -607,6 +639,9 @@ impl UpdateService {
             };
             info
         };
+        let Some(artifact) = info.artifact.as_ref() else {
+            return self.snapshot(rt);
+        };
         let Some(updates_dir) = self
             .updates_dir
             .lock()
@@ -620,8 +655,8 @@ impl UpdateService {
             rt.publish_domain(UiDomain::Update);
             return self.snapshot(rt);
         };
-        let package_path = updates_dir.join(&info.artifact.filename);
-        match verify_file_sha256(&package_path, info.artifact.size, &info.artifact.sha256) {
+        let package_path = updates_dir.join(&artifact.filename);
+        match verify_file_sha256(&package_path, artifact.size, &artifact.sha256) {
             Ok(true) => {}
             Ok(false) => {
                 self.machine
@@ -641,17 +676,17 @@ impl UpdateService {
             }
         }
         let path_str = package_path.to_string_lossy().into_owned();
-        let kind = self.target.package_kind();
+        let kind = target.package_kind();
 
-        if self.target.requires_termination_before_install() {
+        if target.requires_termination_before_install() {
             *self
                 .pending_install
                 .lock()
                 .unwrap_or_else(|e| e.into_inner()) = Some(PendingInstall {
                 path: path_str,
                 kind,
-                expected_size: info.artifact.size,
-                expected_sha256: info.artifact.sha256.clone(),
+                expected_size: artifact.size,
+                expected_sha256: artifact.sha256.clone(),
             });
             self.machine
                 .lock()

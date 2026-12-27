@@ -980,6 +980,7 @@
   },
   "updateAvailableFallback": "Update available",
   "updateNowButton": "Update now",
+  "updateOpenReleasePageButton": "Download",
   "updateVerifying": "Verifying…",
   "updateVerifyingLabel": "Verifying",
   "updateReadyVersion": "v{version} ready",

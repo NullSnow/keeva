@@ -2046,6 +2046,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateNowButton => 'Update now';
 
   @override
+  String get updateOpenReleasePageButton => 'Download';
+
+  @override
   String get updateVerifying => 'Verifying…';
 
   @override

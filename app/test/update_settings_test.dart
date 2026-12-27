@@ -1480,4 +1480,80 @@ void main() {
     expect(packages.contains('MiSans Fonts'), isFalse);
     expect(packages.contains('Geist Mono'), isFalse);
   });
+
+  testWidgets(
+    'release-page-only update hides 0 KB and opens browser release page',
+    (tester) async {
+      final host = makeHost(tester);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(900, 620);
+      addTearDown(tester.view.reset);
+
+      final release = UpdateReleaseView(
+        version: '1.2.0',
+        buildNumber: BigInt.from(8),
+        publishedAt: '2026-12-25T10:00:00Z',
+        releaseUrl: 'https://github.com/taicheng/keeva/releases/tag/v1.2.0',
+        notes: '• 仅跳转发布页测试',
+        fileSize: BigInt.zero,
+      );
+      api.updateState = UpdateStateView(
+        currentVersion: '1.1.1',
+        currentBuild: BigInt.from(4),
+        phase: UpdatePhaseView.available,
+        available: release,
+        downloadedBytes: BigInt.zero,
+        totalBytes: BigInt.zero,
+        showBanner: true,
+      );
+      api.nextAfterAction = UpdateStateView(
+        currentVersion: '1.1.1',
+        currentBuild: BigInt.from(4),
+        phase: UpdatePhaseView.fallbackOpened,
+        available: release,
+        downloadedBytes: BigInt.zero,
+        totalBytes: BigInt.zero,
+        showBanner: true,
+      );
+
+      await tester.pumpWidget(
+        wrap(AboutUpdateSettings(host: host, autoCheckUpdates: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('0 KB'), findsNothing);
+      expect(find.text('前往下载'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('update-download-button')));
+      await tester.pumpAndSettle();
+
+      expect(api.downloadCalls, 1);
+      expect(find.text('已打开下载页'), findsOneWidget);
+      expect(find.text('请在浏览器中完成下载'), findsOneWidget);
+
+      // Banner and detail sheet also hide 0 KB and show 前往下载.
+      api.updateState = UpdateStateView(
+        currentVersion: '1.1.1',
+        currentBuild: BigInt.from(4),
+        phase: UpdatePhaseView.available,
+        available: release,
+        downloadedBytes: BigInt.zero,
+        totalBytes: BigInt.zero,
+        showBanner: true,
+      );
+      await tester.pumpWidget(
+        wrap(UpdateBanner(host: host, autoCheckOnMount: false)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('0 KB'), findsNothing);
+      expect(find.text('点击查看详情'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('update-banner-open')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('v1.1.1 → v1.2.0'), findsOneWidget);
+      expect(find.textContaining('0 KB'), findsNothing);
+      expect(find.text('前往下载'), findsOneWidget);
+    },
+  );
 }

@@ -92,6 +92,12 @@ impl UpdateTarget {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateDelivery {
+    InApp(UpdateTarget),
+    ReleasePage,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SemVer {
     pub major: u64,
@@ -180,7 +186,7 @@ pub struct UpdateReleaseInfo {
     pub published_at: String,
     pub release_url: String,
     pub notes: String,
-    pub artifact: ArtifactEntry,
+    pub artifact: Option<ArtifactEntry>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -357,7 +363,7 @@ impl UpdateMachine {
     pub fn apply_manifest(
         &mut self,
         payload: ManifestPayload,
-        target: UpdateTarget,
+        delivery: UpdateDelivery,
         checked_at_ms: u64,
         manual: bool,
     ) {
@@ -383,18 +389,24 @@ impl UpdateMachine {
             self.phase = UpdatePhase::UpToDate;
             return;
         }
-        let Some(artifact) = payload.artifacts.get(target.artifact_key()).cloned() else {
-            self.available = None;
-            self.downloaded_bytes = 0;
-            self.total_bytes = 0;
-            self.phase = UpdatePhase::Error;
-            self.error = Some(UpdateErrorKind::ArtifactMissing);
-            return;
+        let artifact = match delivery {
+            UpdateDelivery::InApp(target) => {
+                let Some(found) = payload.artifacts.get(target.artifact_key()).cloned() else {
+                    self.available = None;
+                    self.downloaded_bytes = 0;
+                    self.total_bytes = 0;
+                    self.phase = UpdatePhase::Error;
+                    self.error = Some(UpdateErrorKind::ArtifactMissing);
+                    return;
+                };
+                Some(found)
+            }
+            UpdateDelivery::ReleasePage => None,
         };
         let is_same_release = self.available.as_ref().is_some_and(|cur| {
             cur.version == payload.version && cur.build_number == payload.build_number
         });
-        self.total_bytes = artifact.size;
+        self.total_bytes = artifact.as_ref().map_or(0, |a| a.size);
         self.downloaded_bytes = 0;
         if manual {
             self.dismissed_this_session = true;
@@ -419,8 +431,9 @@ impl UpdateMachine {
         self.error = Some(error);
     }
 
-    pub fn begin_download(&mut self) -> Option<UpdateReleaseInfo> {
+    pub fn begin_download(&mut self) -> Option<(UpdateReleaseInfo, ArtifactEntry)> {
         let info = self.available.clone()?;
+        let artifact = info.artifact.clone()?;
         if !matches!(
             self.phase,
             UpdatePhase::Available | UpdatePhase::Error | UpdatePhase::ReadyToInstall
@@ -429,10 +442,10 @@ impl UpdateMachine {
         }
         self.phase = UpdatePhase::Downloading;
         self.downloaded_bytes = 0;
-        self.total_bytes = info.artifact.size;
+        self.total_bytes = artifact.size;
         self.error = None;
         self.fallback_hint = None;
-        Some(info)
+        Some((info, artifact))
     }
 
     pub fn set_progress(&mut self, downloaded_bytes: u64, total_bytes: u64) {
@@ -633,7 +646,7 @@ mod tests {
         assert!(machine.begin_check(false));
         machine.apply_manifest(
             manifest_for("1.2.0", 5),
-            UpdateTarget::MacosArm64,
+            UpdateDelivery::InApp(UpdateTarget::MacosArm64),
             10_000,
             false,
         );
@@ -654,7 +667,7 @@ mod tests {
         machine.begin_check(false);
         machine.apply_manifest(
             manifest_for("1.1.1", 4),
-            UpdateTarget::WindowsX64,
+            UpdateDelivery::InApp(UpdateTarget::WindowsX64),
             500,
             false,
         );
@@ -670,7 +683,7 @@ mod tests {
         machine.begin_check(false);
         machine.apply_manifest(
             manifest_for("1.2.0", 5),
-            UpdateTarget::MacosArm64,
+            UpdateDelivery::InApp(UpdateTarget::MacosArm64),
             10_000,
             false,
         );
@@ -687,7 +700,7 @@ mod tests {
         machine.begin_check(false);
         machine.apply_manifest(
             manifest_for("1.2.0", 5),
-            UpdateTarget::MacosArm64,
+            UpdateDelivery::InApp(UpdateTarget::MacosArm64),
             12_000,
             false,
         );
@@ -698,7 +711,12 @@ mod tests {
             .artifacts
             .remove(UpdateTarget::MacosArm64.artifact_key());
         machine.begin_check(false);
-        machine.apply_manifest(newer, UpdateTarget::MacosArm64, 14_000, false);
+        machine.apply_manifest(
+            newer,
+            UpdateDelivery::InApp(UpdateTarget::MacosArm64),
+            14_000,
+            false,
+        );
         assert_eq!(machine.phase(), UpdatePhase::Error);
         assert!(machine.available().is_none());
     }
@@ -714,7 +732,7 @@ mod tests {
         assert!(machine.begin_check(false));
         machine.apply_manifest(
             manifest_for("1.2.0", 5),
-            UpdateTarget::MacosArm64,
+            UpdateDelivery::InApp(UpdateTarget::MacosArm64),
             10_000,
             false,
         );
@@ -731,7 +749,7 @@ mod tests {
         assert!(machine.begin_check(true));
         machine.apply_manifest(
             manifest_for("1.2.0", 5),
-            UpdateTarget::MacosArm64,
+            UpdateDelivery::InApp(UpdateTarget::MacosArm64),
             10_000,
             true,
         );
@@ -750,7 +768,7 @@ mod tests {
         assert!(machine.begin_check(false));
         machine.apply_manifest(
             manifest_for("1.2.0", 5),
-            UpdateTarget::MacosArm64,
+            UpdateDelivery::InApp(UpdateTarget::MacosArm64),
             11_000,
             false,
         );
@@ -759,7 +777,7 @@ mod tests {
         assert!(machine.begin_check(false));
         machine.apply_manifest(
             manifest_for("1.3.0", 6),
-            UpdateTarget::MacosArm64,
+            UpdateDelivery::InApp(UpdateTarget::MacosArm64),
             12_000,
             false,
         );
@@ -770,5 +788,23 @@ mod tests {
         assert_eq!(reminded_snap.phase, UpdatePhase::Idle);
         assert!(reminded_snap.available.is_none());
         assert!(!reminded_snap.show_banner);
+    }
+
+    #[test]
+    fn release_page_delivery_accepts_manifest_without_platform_artifact_and_blocks_in_app_download()
+    {
+        let mut machine = UpdateMachine::new("1.1.1", 4);
+        let mut manifest = manifest_for("1.2.0", 5);
+        manifest.artifacts.clear();
+
+        assert!(machine.begin_check(false));
+        machine.apply_manifest(manifest, UpdateDelivery::ReleasePage, 10_000, false);
+
+        assert_eq!(machine.phase(), UpdatePhase::Available);
+        let info = machine.available().expect("release info");
+        assert!(info.artifact.is_none());
+        assert_eq!(machine.snapshot(None, None, 10_000).total_bytes, 0);
+        assert!(machine.begin_download().is_none());
+        assert_eq!(machine.phase(), UpdatePhase::Available);
     }
 }

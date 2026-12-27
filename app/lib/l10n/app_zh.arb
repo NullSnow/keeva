@@ -585,6 +585,7 @@
   "updateNewVersion": "新版本 v{version}",
   "updateAvailableFallback": "有可用更新",
   "updateNowButton": "立即更新",
+  "updateOpenReleasePageButton": "前往下载",
   "updateVerifying": "正在校验…",
   "updateVerifyingLabel": "正在校验",
   "updateReadyVersion": "v{version} 已就绪",

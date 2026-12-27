@@ -161,10 +161,11 @@ class _UpdateBannerState extends State<UpdateBanner> {
       UpdatePhaseView.verifying => l.updateVerifying,
       UpdatePhaseView.readyToInstall => l.updateReadyShort,
       UpdatePhaseView.installing => l.updateInstalling,
+      UpdatePhaseView.fallbackOpened => l.updateFallbackOpenedTitle,
       UpdatePhaseView.permissionRequired => l.updatePermissionTitle,
       UpdatePhaseView.error => updateErrorText(state.error, l10n: l),
       _ =>
-        release != null
+        release != null && release.fileSize > BigInt.zero
             ? formatUpdateBytes(release.fileSize)
             : l.updateClickForDetails,
     };
@@ -439,7 +440,7 @@ class _UpdateDetailSheetState extends State<UpdateDetailSheet> {
         : '';
     final subtitle = release != null
         ? Text(
-            'v${state.currentVersion} → v${release.version} · ${formatUpdateBytes(release.fileSize)}$readySuffix',
+            'v${state.currentVersion} → v${release.version}${release.fileSize > BigInt.zero ? ' · ${formatUpdateBytes(release.fileSize)}' : ''}$readySuffix',
             style: ui.style(ui.type.caption, color: c.onSurfaceVariant),
           )
         : state.phase == UpdatePhaseView.readyToInstall
@@ -593,7 +594,9 @@ class _UpdateDetailSheetState extends State<UpdateDetailSheet> {
         : null;
     final primaryAction = switch (state.phase) {
       UpdatePhaseView.available => KButton(
-        l.updateNowButton,
+        state.available != null && state.available!.fileSize > BigInt.zero
+            ? l.updateNowButton
+            : l.updateOpenReleasePageButton,
         key: const Key('update-sheet-download'),
         kind: KButtonKind.primary,
         layout: KButtonLayout.compact,
