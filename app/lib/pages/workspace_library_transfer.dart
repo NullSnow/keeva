@@ -7,7 +7,6 @@ import '../host/effect_host.dart';
 import '../src/rust/api/workspace_save.dart';
 import '../src/rust/api/workspace_transfer.dart';
 import '../theme/theme.dart';
-import '../ui/glyphs.dart';
 import '../ui/ui.dart';
 import 'access_feedback.dart' show showToast;
 import 'workspace_library_transfer_copy.dart';
@@ -60,6 +59,9 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
   );
 
   late TransferStatusView _status;
+  final _pickFocus = FocusNode();
+  final _exportKdbxFocus = FocusNode();
+  final _exportCsvFocus = FocusNode();
   StreamSubscription<void>? _workspaceSub;
   StreamSubscription<void>? _entriesSub;
   KModalRoute<ImportDialogResult?>? _importDialogRoute;
@@ -94,6 +96,8 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
       (_activeExportFormat == ExportFormatView.csv && _externalExportBusy);
 
   bool get _busy =>
+      _importDialogRoute != null ||
+      _csvDialogRoute != null ||
       _importChoosingOrReading ||
       _importSaving ||
       _kdbxExporting ||
@@ -158,6 +162,9 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
       }
     }
     _detachHost();
+    _pickFocus.dispose();
+    _exportKdbxFocus.dispose();
+    _exportCsvFocus.dispose();
     super.dispose();
   }
 
@@ -310,6 +317,7 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     );
     _importDialogRoute = route;
     setState(() {});
+    _syncBusy();
     final result = await Navigator.of(context, rootNavigator: true).push(route);
     if (identical(_importDialogRoute, route)) {
       _importDialogRoute = null;
@@ -317,6 +325,7 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     if (!mounted || widget.session != activeSession) return;
     _committingImport = false;
     _refreshStatus();
+    restoreSettingsFocus(context, [_pickFocus, _exportCsvFocus]);
     if (result case ImportDialogSaved(:final importedEntries)) {
       widget.onRefresh();
       showToast(context, '已导入 $importedEntries 条', tone: KToastTone.success);
@@ -403,6 +412,7 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     );
     _csvDialogRoute = route;
     setState(() {});
+    _syncBusy();
     final result = await Navigator.of(context, rootNavigator: true).push(route);
     if (identical(_csvDialogRoute, route)) {
       _csvDialogRoute = null;
@@ -413,6 +423,7 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
       _activeExportFormat = null;
     }
     _refreshStatus();
+    restoreSettingsFocus(context, [_exportCsvFocus, _pickFocus]);
     switch (result) {
       case CsvExportSucceeded():
         showToast(context, '已导出 CSV', tone: KToastTone.success);
@@ -422,53 +433,6 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
         break;
     }
   }
-
-  Widget _buildMarkBadge({
-    required Color fill,
-    required Color ink,
-    required Glyph glyph,
-  }) => SizedBox.square(
-    dimension: KIconSize.lg,
-    child: DecoratedBox(
-      decoration: kCornerDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(KRadius.navigationMark),
-      ),
-      child: Center(
-        child: GlyphIcon(glyph, size: KControlShared.toastGlyph, color: ink),
-      ),
-    ),
-  );
-
-  Widget _buildTransferRow(
-    KUi ui, {
-    required Widget badge,
-    required String title,
-    required Widget action,
-  }) => ConstrainedBox(
-    constraints: BoxConstraints(minHeight: ui.metrics.settingsRow),
-    child: Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: KSpace.settingsCategoryDividerEnd,
-        vertical: ui.touch ? KSpace.sm : KSpace.xs,
-      ),
-      child: Row(
-        spacing: KSpace.rowGap,
-        children: [
-          badge,
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ui.style(ui.settingsRowTitle),
-            ),
-          ),
-          action,
-        ],
-      ),
-    ),
-  );
 
   Widget? _buildImportInlineNotice() {
     if (_status.importBlock == ImportBlockReasonView.unsavedEntryDraft) {
@@ -497,7 +461,6 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
   @override
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
-    final c = ui.colors;
     final modalOpen = _importDialogRoute != null || _csvDialogRoute != null;
     final canPickImport =
         widget.writable &&
@@ -510,52 +473,19 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                '导入',
-                style: ui.style(
-                  KTypeTokens.settingsSection,
-                  color: c.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(width: KSpace.xs),
-            KTooltip(
-              key: const Key('transfer-format-info'),
-              message: 'Bitwarden · 1Password · Enpass · CSV',
-              child: GlyphIcon(
-                Glyph.info,
-                size: KIconSize.sm,
-                color: c.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: KSpace.sm),
-        SettingsRows(
-          children: [
-            _buildTransferRow(
-              ui,
-              badge: _buildMarkBadge(
-                fill: c.tealC,
-                ink: c.onTealC,
-                glyph: Glyph.download,
-              ),
-              title: '从文件导入',
-              action: KButton(
-                '选择…',
+        SettingsSection(
+          title: '导入',
+          child: SettingsRows(
+            children: [
+              SettingsDisclosureRow(
                 key: const Key('transfer-import-pick'),
-                kind: KButtonKind.neutral,
-                layout: KButtonLayout.compact,
-                capsule: true,
+                focusNode: _pickFocus,
+                title: '从文件导入',
                 busy: _importChoosingOrReading,
                 onPressed: canPickImport ? _onPickImportFile : null,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         ?_buildImportInlineNotice(),
         SizedBox(height: ui.touch ? KSpace.xl : KSpace.lg),
@@ -563,53 +493,19 @@ class _WorkspaceLibraryTransferState extends State<WorkspaceLibraryTransfer> {
           title: '导出',
           child: SettingsRows(
             children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildTransferRow(
-                    ui,
-                    badge: _buildMarkBadge(
-                      fill: c.blueC,
-                      ink: c.onBlueC,
-                      glyph: Glyph.vault,
-                    ),
-                    title: 'KDBX 备份',
-                    action: KButton(
-                      '导出…',
-                      key: const Key('transfer-export-kdbx'),
-                      kind: KButtonKind.neutral,
-                      layout: KButtonLayout.compact,
-                      capsule: true,
-                      busy: _kdbxExportBusy,
-                      onPressed: canExport ? _onExportKdbx : null,
-                    ),
-                  ),
-                  Divider(
-                    height: KStroke.border,
-                    indent: KSpace.settingsCategoryDividerStart,
-                    endIndent: KSpace.settingsCategoryDividerEnd,
-                    color: c.outline,
-                  ),
-                  _buildTransferRow(
-                    ui,
-                    badge: _buildMarkBadge(
-                      fill: c.neutralC,
-                      ink: c.onNeutralC,
-                      glyph: Glyph.note,
-                    ),
-                    title: '明文 CSV',
-                    action: KButton(
-                      '导出…',
-                      key: const Key('transfer-export-csv'),
-                      kind: KButtonKind.neutral,
-                      layout: KButtonLayout.compact,
-                      capsule: true,
-                      busy: _csvExportBusy,
-                      onPressed: canExport ? _onOpenCsvExportDialog : null,
-                    ),
-                  ),
-                ],
+              SettingsDisclosureRow(
+                key: const Key('transfer-export-kdbx'),
+                focusNode: _exportKdbxFocus,
+                title: 'KDBX 备份',
+                busy: _kdbxExportBusy,
+                onPressed: canExport ? _onExportKdbx : null,
+              ),
+              SettingsDisclosureRow(
+                key: const Key('transfer-export-csv'),
+                focusNode: _exportCsvFocus,
+                title: '明文 CSV',
+                busy: _csvExportBusy,
+                onPressed: canExport ? _onOpenCsvExportDialog : null,
               ),
             ],
           ),

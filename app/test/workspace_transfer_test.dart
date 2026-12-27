@@ -112,8 +112,12 @@ void main() {
   setUp(api.resetTransfer);
 
   group('设置子页（导入与导出）克制展示与横幅去重', () {
-    testWidgets('展示三行核心操作与格式提示气泡，不含旧版说明书页脚', (tester) async {
-      await mountLibrarySettings(tester, api, section: 'transfer');
+    testWidgets('展示三行披露操作行并与同级设置首卡片顶边对齐，不含旧版说明书页脚', (tester) async {
+      await mountLibrarySettings(tester, api, section: 'credentials');
+      final credentialsTop = tester
+          .getTopLeft(_key('library-credentials-change-password'))
+          .dy;
+      await _tapKey(tester, 'settings-category-transfer');
 
       expect(find.text('从文件导入'), findsOneWidget);
       expect(find.text('KDBX 备份'), findsOneWidget);
@@ -121,18 +125,10 @@ void main() {
       expect(_key('transfer-import-pick'), findsOneWidget);
       expect(_key('transfer-export-kdbx'), findsOneWidget);
       expect(_key('transfer-export-csv'), findsOneWidget);
-
-      final info = _key('transfer-format-info');
-      expect(info, findsOneWidget);
-      final tooltipFinder = find.ancestor(
-        of: info,
-        matching: find.byType(KTooltip),
+      expect(
+        tester.getTopLeft(_key('transfer-import-pick')).dy,
+        credentialsTop,
       );
-      final directTooltip = info.evaluate().single.widget;
-      final tooltip = directTooltip is KTooltip
-          ? directTooltip
-          : tester.widget<KTooltip>(tooltipFinder.first);
-      expect(tooltip.message, 'Bitwarden · 1Password · Enpass · CSV');
 
       expect(find.textContaining('支持 Bitwarden'), findsNothing);
       expect(find.textContaining('沿用当前加密凭据'), findsNothing);
@@ -148,15 +144,21 @@ void main() {
       );
 
       expect(
-        tester.widget<KButton>(_key('transfer-import-pick')).onPressed,
+        tester
+            .widget<SettingsDisclosureRow>(_key('transfer-import-pick'))
+            .onPressed,
         isNull,
       );
       expect(
-        tester.widget<KButton>(_key('transfer-export-kdbx')).onPressed,
+        tester
+            .widget<SettingsDisclosureRow>(_key('transfer-export-kdbx'))
+            .onPressed,
         isNotNull,
       );
       expect(
-        tester.widget<KButton>(_key('transfer-export-csv')).onPressed,
+        tester
+            .widget<SettingsDisclosureRow>(_key('transfer-export-csv'))
+            .onPressed,
         isNotNull,
       );
       expect(_key('transfer-import-notice'), findsNothing);
@@ -168,15 +170,21 @@ void main() {
       await mountLibrarySettings(tester, api, section: 'transfer');
 
       expect(
-        tester.widget<KButton>(_key('transfer-import-pick')).onPressed,
+        tester
+            .widget<SettingsDisclosureRow>(_key('transfer-import-pick'))
+            .onPressed,
         isNull,
       );
       expect(
-        tester.widget<KButton>(_key('transfer-export-kdbx')).onPressed,
+        tester
+            .widget<SettingsDisclosureRow>(_key('transfer-export-kdbx'))
+            .onPressed,
         isNotNull,
       );
       expect(
-        tester.widget<KButton>(_key('transfer-export-csv')).onPressed,
+        tester
+            .widget<SettingsDisclosureRow>(_key('transfer-export-csv'))
+            .onPressed,
         isNotNull,
       );
       expect(_key('transfer-import-notice'), findsNothing);
@@ -206,7 +214,9 @@ void main() {
       await mountLibrarySettings(tester, api, section: 'transfer');
 
       expect(
-        tester.widget<KButton>(_key('transfer-import-pick')).onPressed,
+        tester
+            .widget<SettingsDisclosureRow>(_key('transfer-import-pick'))
+            .onPressed,
         isNull,
       );
       expect(_key('transfer-import-notice'), findsOneWidget);
@@ -510,15 +520,23 @@ void main() {
         expect(find.text('主密码不正确'), findsOneWidget);
       }
 
-      // Wrong password keeps modal open and shows inline error.
+      // Wrong password clears input, keeps modal open, and shows inline error.
       await _enterInputText(
         tester,
         'transfer-csv-password',
         'wrong-synthetic-pw',
       );
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(_key('transfer-csv-dialog'), findsOneWidget);
       await _tapKey(tester, 'transfer-csv-submit');
       expect(_key('transfer-csv-dialog'), findsOneWidget);
       expect(find.text('主密码不正确'), findsOneWidget);
+      final pwEditable = find.descendant(
+        of: _key('transfer-csv-password'),
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(pwEditable).controller.text, isEmpty);
 
       // Valid synthetic master password completes export and closes dialog.
       await _enterInputText(
@@ -532,6 +550,20 @@ void main() {
       expect(api.exportCalls.last.passwordMatched, isTrue);
       expect(find.text('已导出 CSV'), findsOneWidget);
       await _drainToasts(tester);
+
+      // Cancel restores keyboard focus to the CSV disclosure row.
+      await _tapKey(tester, 'transfer-export-csv');
+      expect(_key('transfer-csv-dialog'), findsOneWidget);
+      expect(_key('transfer-csv-close'), findsOneWidget);
+      await _tapKey(tester, 'transfer-csv-cancel');
+      expect(_key('transfer-csv-dialog'), findsNothing);
+      expect(
+        tester
+            .widget<SettingsDisclosureRow>(_key('transfer-export-csv'))
+            .focusNode!
+            .hasFocus,
+        isTrue,
+      );
     });
   });
 
@@ -593,6 +625,7 @@ void main() {
       await _tapKey(tester, 'settings-category-transfer');
       await _tapKey(tester, 'transfer-import-pick');
       expect(_key('transfer-import-dialog'), findsOneWidget);
+      expect(_key('transfer-import-close'), findsNothing);
 
       tester.view.viewInsets = const FakeViewPadding(bottom: 180);
       await tester.pumpAndSettle();
@@ -601,6 +634,32 @@ void main() {
         tester.getRect(_key('transfer-group-name-input')).height,
         greaterThan(20),
       );
+    });
+
+    testWidgets('640x460 最小设置窗口 130% 字号下导入弹窗首行胶囊完整无裁切', (tester) async {
+      api.useChromeCsvPreset();
+      await mountLibrarySettings(
+        tester,
+        api,
+        size: const Size(KWindow.settingsMinWidth, KWindow.settingsMinHeight),
+        textScale: 1.3,
+        section: 'transfer',
+      );
+      await _tapKey(tester, 'transfer-import-pick');
+      expect(_key('transfer-import-dialog'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      final row0Rect = tester.getRect(_key('transfer-slot-row-0'));
+      final trigger0Rect = tester.getRect(_key('transfer-slot-trigger-0'));
+      final cardRect = tester.getRect(
+        find
+            .ancestor(
+              of: _key('transfer-slot-row-0'),
+              matching: find.byType(SettingsRows),
+            )
+            .first,
+      );
+      expect(row0Rect.height, greaterThanOrEqualTo(KLayout.historyRowHeight));
+      expect(trigger0Rect.bottom, lessThanOrEqualTo(cardRect.bottom));
     });
 
     testWidgets('从设置页提交导入后触发 VaultEntriesUpdated 刷新工作区条目列表与侧栏分组树', (

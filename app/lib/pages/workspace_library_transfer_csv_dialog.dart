@@ -30,6 +30,8 @@ KModalRoute<CsvExportDialogResult?> buildCsvExportModalRoute({
 }) => KModalRoute<CsvExportDialogResult?>(
   context: context,
   dismissResult: null,
+  barrierDismissible: false,
+  barrierLabel: '关闭导出明文 CSV',
   sheetTransition: MediaQuery.sizeOf(context).width < KBreakpoint.medium,
   builder: (_) => WorkspaceCsvExportDialog(
     session: session,
@@ -94,6 +96,7 @@ class _WorkspaceCsvExportDialogState extends State<WorkspaceCsvExportDialog> {
       _passwordFocus.requestFocus();
       return;
     }
+    _passwordController.clear();
     setState(() {
       _exporting = true;
       _passwordError = null;
@@ -142,83 +145,91 @@ class _WorkspaceCsvExportDialogState extends State<WorkspaceCsvExportDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_exporting,
-    onPopInvokedWithResult: (didPop, _) {
-      if (didPop) _passwordController.clear();
-    },
-    child: CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () {
-          if (!_exporting) _close(null);
-        },
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
+    return PopScope(
+      canPop: !_exporting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _passwordController.clear();
       },
-      child: KDialogShell(
-        key: const Key('transfer-csv-dialog'),
-        title: '导出明文 CSV？',
-        maxWidth: KLayout.dialogMax,
-        showClose: false,
-        onClose: _exporting ? null : () => _close(null),
-        footer: Wrap(
-          alignment: WrapAlignment.end,
-          spacing: KSpace.sm,
-          runSpacing: KConfirm.stackGap,
-          children: [
-            KButton(
-              '取消',
-              key: const Key('transfer-csv-cancel'),
-              kind: KButtonKind.secondary,
-              layout: KButtonLayout.confirmation,
-              onPressed: _exporting ? null : () => _close(null),
-            ),
-            KButton(
-              '导出',
-              key: const Key('transfer-csv-submit'),
-              kind: KButtonKind.primary,
-              layout: KButtonLayout.confirmation,
-              busy: _exporting,
-              onPressed: _exporting ? null : _submitCsvExport,
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: KSpace.md,
-          children: [
-            KNotice(
-              key: const Key('transfer-csv-warning-notice'),
-              tone: KNoticeTone.warning,
-              body: widget.warningText,
-            ),
-            KField(
-              key: const Key('transfer-csv-password'),
-              label: '当前主密码',
-              controller: _passwordController,
-              focusNode: _passwordFocus,
-              obscure: !_revealPassword,
-              sensitive: true,
-              autofocus: true,
-              enabled: !_exporting,
-              reserveValidationSpace: false,
-              error: _passwordError,
-              trailing: KIconAction(
-                label: _revealPassword ? '隐藏密码' : '显示密码',
-                glyph: _revealPassword ? Glyph.eyeOff : Glyph.eye,
-                onPressed: _exporting
-                    ? null
-                    : () => setState(() => _revealPassword = !_revealPassword),
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            if (!_exporting) _close(null);
+          },
+        },
+        child: KDialogShell(
+          key: const Key('transfer-csv-dialog'),
+          title: '导出明文 CSV？',
+          compact: compact,
+          showClose: !compact,
+          maxWidth: KLayout.dialogMax,
+          headerDivider: true,
+          footerDivider: true,
+          closeKey: const Key('transfer-csv-close'),
+          closeLabel: '取消',
+          onClose: _exporting ? null : () => _close(null),
+          footer: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: KSpace.sm,
+            children: [
+              KButton(
+                '取消',
+                key: const Key('transfer-csv-cancel'),
+                kind: KButtonKind.neutral,
+                capsule: true,
+                onPressed: _exporting ? null : () => _close(null),
               ),
-              onChanged: (_) {
-                if (_passwordError != null) {
-                  setState(() => _passwordError = null);
-                }
-              },
-              onSubmitted: (_) => _submitCsvExport(),
-            ),
-          ],
+              KButton(
+                '导出',
+                key: const Key('transfer-csv-submit'),
+                kind: KButtonKind.primary,
+                capsule: true,
+                busy: _exporting,
+                onPressed: _exporting ? null : _submitCsvExport,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: KSpace.md,
+            children: [
+              KNotice(
+                key: const Key('transfer-csv-warning-notice'),
+                tone: KNoticeTone.warning,
+                body: widget.warningText,
+              ),
+              KField(
+                key: const Key('transfer-csv-password'),
+                label: '当前主密码',
+                controller: _passwordController,
+                focusNode: _passwordFocus,
+                obscure: !_revealPassword,
+                sensitive: true,
+                autofocus: true,
+                enabled: !_exporting,
+                reserveValidationSpace: false,
+                error: _passwordError,
+                trailing: KIconAction(
+                  label: _revealPassword ? '隐藏密码' : '显示密码',
+                  glyph: _revealPassword ? Glyph.eyeOff : Glyph.eye,
+                  onPressed: _exporting
+                      ? null
+                      : () =>
+                            setState(() => _revealPassword = !_revealPassword),
+                ),
+                onChanged: (_) {
+                  if (_passwordError != null) {
+                    setState(() => _passwordError = null);
+                  }
+                },
+                onSubmitted: (_) => _submitCsvExport(),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

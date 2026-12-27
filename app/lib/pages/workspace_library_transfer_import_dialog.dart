@@ -31,6 +31,8 @@ KModalRoute<ImportDialogResult?> buildImportModalRoute({
 }) => KModalRoute<ImportDialogResult?>(
   context: context,
   dismissResult: const ImportDialogCancelled(),
+  barrierDismissible: false,
+  barrierLabel: '关闭导入条目',
   sheetTransition: MediaQuery.sizeOf(context).width < KBreakpoint.medium,
   builder: (_) => WorkspaceImportDialog(
     session: session,
@@ -403,23 +405,26 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
       children: [
         ConstrainedBox(
           constraints: BoxConstraints(maxHeight: maxHeight),
-          child: SingleChildScrollView(
-            primary: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, slot) in _preview.slots.indexed) ...[
-                  if (index != 0)
-                    Divider(
-                      height: KStroke.border,
-                      color: ui.colors.outline,
-                      indent: dividerInset,
-                      endIndent: dividerInset,
-                    ),
-                  _buildSlotRow(ui, slot),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (_) => true,
+            child: SingleChildScrollView(
+              primary: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, slot) in _preview.slots.indexed) ...[
+                    if (index != 0)
+                      Divider(
+                        height: KStroke.border,
+                        color: ui.colors.outline,
+                        indent: dividerInset,
+                        endIndent: dividerInset,
+                      ),
+                    _buildSlotRow(ui, slot),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -427,7 +432,11 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
     );
   }
 
-  Widget _buildFieldsBlock(KUi ui, {required bool flexibleList}) {
+  Widget _buildFieldsBlock(
+    KUi ui, {
+    required bool flexibleList,
+    required double slotListMaxHeight,
+  }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -466,21 +475,19 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
         if (flexibleList)
           Flexible(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxHeight: KLayout.historyEmptyHeight,
-              ),
+              constraints: BoxConstraints(maxHeight: slotListMaxHeight),
               child: LayoutBuilder(
                 builder: (context, box) => _buildSlotRowsCard(
                   ui,
                   maxHeight: box.maxHeight.isFinite
                       ? box.maxHeight
-                      : KLayout.historyEmptyHeight,
+                      : slotListMaxHeight,
                 ),
               ),
             ),
           )
         else
-          _buildSlotRowsCard(ui, maxHeight: KLayout.historyEmptyHeight),
+          _buildSlotRowsCard(ui, maxHeight: slotListMaxHeight),
         if (_preview.anomalies.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(
@@ -724,10 +731,17 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
   @override
   Widget build(BuildContext context) {
     final ui = KUi.of(context);
+    final compact = MediaQuery.sizeOf(context).width < KBreakpoint.medium;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     final availableHeight =
         MediaQuery.sizeOf(context).height -
         MediaQuery.viewInsetsOf(context).bottom;
-    final shortViewport = availableHeight < KLayout.historyEmptyHeight * 2;
+    final shortViewport =
+        availableHeight <
+        KWindow.settingsMinHeight + KLayout.historyRowHeight * textScale;
+    final slotListMaxHeight = compact
+        ? KPopover.infoWidth
+        : KLayout.historyEmptyHeight;
     final canCommit =
         !_mutating &&
         !_committing &&
@@ -750,11 +764,14 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
         child: KDialogShell(
           key: const Key('transfer-import-dialog'),
           closeKey: const Key('transfer-import-close'),
+          closeLabel: '取消',
           title: '导入条目',
           subtitle: KFileNameText(
             _preview.fileName,
             style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
           ),
+          compact: compact,
+          showClose: !compact,
           maxWidth: KLayout.toastMax,
           scrollable: shortViewport,
           footerDivider: true,
@@ -786,15 +803,15 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                   KButton(
                     '取消',
                     key: const Key('transfer-import-cancel'),
-                    kind: KButtonKind.secondary,
-                    layout: KButtonLayout.confirmation,
+                    kind: KButtonKind.neutral,
+                    capsule: true,
                     onPressed: _committing ? null : _cancelAndClose,
                   ),
                   KButton(
                     '导入',
                     key: const Key('transfer-import-submit'),
                     kind: KButtonKind.primary,
-                    layout: KButtonLayout.confirmation,
+                    capsule: true,
                     busy: _committing,
                     onPressed: canCommit ? _onCommitImport : null,
                   ),
@@ -805,10 +822,9 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final pinOptions =
+                  !shortViewport &&
                   constraints.hasBoundedHeight &&
-                  constraints.maxHeight >=
-                      KLayout.historyEmptyHeight +
-                          KLayout.settingsPalettePreviewCompactHeight;
+                  constraints.maxHeight >= KLayout.groupDialogMax;
               if (!pinOptions) {
                 final column = Column(
                   mainAxisSize: MainAxisSize.min,
@@ -821,7 +837,11 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                         tone: KNoticeTone.error,
                         body: errorText,
                       ),
-                    _buildFieldsBlock(ui, flexibleList: false),
+                    _buildFieldsBlock(
+                      ui,
+                      flexibleList: false,
+                      slotListMaxHeight: slotListMaxHeight,
+                    ),
                     _buildOptionsBlock(ui),
                   ],
                 );
@@ -839,7 +859,13 @@ class _WorkspaceImportDialogState extends State<WorkspaceImportDialog> {
                       tone: KNoticeTone.error,
                       body: errorText,
                     ),
-                  Flexible(child: _buildFieldsBlock(ui, flexibleList: true)),
+                  Flexible(
+                    child: _buildFieldsBlock(
+                      ui,
+                      flexibleList: true,
+                      slotListMaxHeight: slotListMaxHeight,
+                    ),
+                  ),
                   _buildOptionsBlock(ui),
                 ],
               );

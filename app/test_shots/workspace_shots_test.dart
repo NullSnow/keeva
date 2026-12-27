@@ -296,7 +296,7 @@ void main() {
         await capture(t, boundary, 'draft-attachment-confirm-$surface-$name');
         await t.tap(find.text('覆盖'));
         await t.pumpAndSettle();
-        await t.ensureVisible(find.text('168 B · 待覆盖'));
+        await t.ensureVisible(find.text('168 B，待覆盖'));
         await t.pumpAndSettle();
         await capture(t, boundary, 'draft-attachment-pending-$surface-$name');
       }
