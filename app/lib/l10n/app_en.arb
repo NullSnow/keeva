@@ -1,6 +1,5 @@
 {
   "@@locale": "en",
-  "appTitle": "Keeva",
   "settingsWindowTitle": "Settings",
   "settingsLanguageSectionTitle": "Language",
   "settingsLanguageRowTitle": "App language",
@@ -476,8 +475,6 @@
   },
   "unlockClearKeyFile": "Remove key file",
   "createDefaultKeyFileName": "keyfile.keyx",
-  "createDirInstallError": "Cannot write to this folder (app installation directory)",
-  "createDirInvalidError": "Cannot write to this folder",
   "createExistingKeyReadError": "Unable to read key file",
   "createNameRequired": "Enter a name",
   "createPasswordMismatch": "Master passwords do not match",
@@ -486,39 +483,15 @@
   "createAbandonCancel": "Keep editing",
   "createStepKeyFileTitle": "Key file",
   "createTitle": "New vault",
-  "createDismissError": "Dismiss error",
   "createSubmitting": "Creating…",
   "createSubmit": "Create vault",
   "createConfirmPassword": "Confirm master password",
   "createShowConfirmPassword": "Show confirm master password",
   "createHideConfirmPassword": "Hide confirm master password",
-  "createNoFolderSelected": "No folder selected yet",
   "createSaveTo": "Save to",
-  "createChooseFolder": "Choose folder…",
-  "createCheckingFolder": "Checking folder…",
   "createAddStorage": "Add storage",
-  "createLocalWithPath": "Local · {path}",
-  "@createLocalWithPath": {
-    "placeholders": {
-      "path": {
-        "type": "String"
-      }
-    }
-  },
-  "createNoFolder": "No folder selected",
-  "createSameDirHint": "Recommend storing separately from the vault",
-  "createNoKeyFileSelected": "No key file selected",
-  "createChooseFile": "Choose file…",
   "createKeyModeNone": "Do not use a key file",
   "createKeyModeGenerate": "Generate a new key file",
-  "createKeyModeGenerateSubtitle": "Creates {name} (stored locally only)",
-  "@createKeyModeGenerateSubtitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "createKeyModeExisting": "Use an existing key file",
   "remoteConnectionMissing": "This connection was deleted or does not exist. Go back and select another.",
   "remoteBusyReauthDropbox": "Reauthorizing Dropbox…",
@@ -570,7 +543,6 @@
   "remoteCloseOpenVault": "Close open vault",
   "remoteUseThisFolder": "Use this folder",
   "remoteStorageAdded": "Storage added",
-  "remoteDeleteConfirmTitle": "Delete storage?",
   "remoteDeleteConfirmDetail": "Removes it from Keeva only. Cloud files are not deleted.",
   "remoteDeleteConfirmAffected": "These vaults will also be removed from your list. Cloud files are unaffected.",
   "remoteWebdavName": "Name",
@@ -583,11 +555,6 @@
   "remoteWebdavUpdatingAuth": "Updating WebDAV authorization…",
   "remoteWebdavConnecting": "Connecting to WebDAV…",
   "remoteWebdavUpdateAuth": "Update authorization",
-  "remoteDropboxStatusCustom": "Current: Custom",
-  "remoteDropboxStatusBuiltin": "Current: Built-in",
-  "remoteDropboxStatusUnconfigured": "Current: Not configured",
-  "remoteDropboxStatusUnconfiguredLong": "Current: Not configured (Dropbox unavailable)",
-  "remoteDropboxConfigure": "Configure…",
   "remoteDropboxCloseDialog": "Close Dropbox App Key settings",
   "remoteDropboxRedirectCopied": "Redirect URI copied",
   "remoteDropboxRedirectCopyFailed": "Failed to copy redirect URI. Select and copy it manually.",
@@ -601,7 +568,6 @@
   "remoteDropboxResetDefault": "Restore default",
   "remoteDropboxClearCustom": "Clear custom",
   "remoteDropboxRedirectLabel": "Redirect URIs",
-  "remoteDropboxRedirectCopy": "Copy redirect URI",
   "remoteDropboxRedirectCopyFor": "Copy {platform} redirect URI",
   "@remoteDropboxRedirectCopyFor": {
     "placeholders": {
@@ -610,23 +576,13 @@
       }
     }
   },
-  "remoteDropboxRedirectHelper": "Add these redirect URIs in the Dropbox Console.",
   "remoteDropboxLockFirstDetail": "Lock the active Dropbox vault before editing",
   "remoteDropboxChangeUnavailable": "Unable to change Dropbox App Key right now. Try again later.",
   "remoteDropboxChangeUnavailableShort": "Dropbox App Key cannot be changed right now",
-  "remoteDropboxCustomKeyLabel": "Custom App Key",
   "autofillPairingTitle": "Allow {browser} to connect?",
   "@autofillPairingTitle": {
     "placeholders": {
       "browser": {
-        "type": "String"
-      }
-    }
-  },
-  "autofillPairingSubject": "Extension ID: {id}",
-  "@autofillPairingSubject": {
-    "placeholders": {
-      "id": {
         "type": "String"
       }
     }
@@ -716,21 +672,6 @@
   "autofillAndroidEnabled": "Enabled",
   "autofillAndroidDisabled": "Not enabled",
   "autofillAndroidSectionTitle": "System autofill",
-  "autofillAndroidSubtitle": "Responds only to system autofill requests",
-  "autofillAndroidOpenSettings": "Open system settings",
-  "autofillAndroidChromeEnabled": "Chrome third-party autofill enabled",
-  "autofillAndroidChromeDisabled": "Chrome third-party autofill not enabled",
-  "autofillAndroidChromeEnabledDesc": "Native third-party autofill is enabled in Chrome",
-  "autofillAndroidChromeDisabledDesc": "Enable “Autofill using another service” in Chrome settings and restart Chrome",
-  "autofillAndroidOpenChromeSettings": "Open Chrome settings",
-  "autofillExtensionRowLabel": "Chrome extension · {id}",
-  "@autofillExtensionRowLabel": {
-    "placeholders": {
-      "id": {
-        "type": "String"
-      }
-    }
-  },
   "passkeyBlockReadOnly": "Vault is read-only",
   "passkeyBlockSaveBlocked": "Unfinished changes exist",
   "passkeyBlockExcluded": "A passkey already exists for this site",
@@ -810,29 +751,6 @@
   "settingsUnlockLandingAll": "All",
   "settingsUnlockLandingTotp": "Codes",
   "settingsUnlockLandingLastSection": "Last section",
-  "settingsSummarySecurityWithQuick": "Quick unlock · Idle {idle} · Clipboard {clipboard}",
-  "@settingsSummarySecurityWithQuick": {
-    "placeholders": {
-      "idle": {
-        "type": "String"
-      },
-      "clipboard": {
-        "type": "String"
-      }
-    }
-  },
-  "settingsSummarySecurity": "Idle {idle} · Clipboard {clipboard}",
-  "@settingsSummarySecurity": {
-    "placeholders": {
-      "idle": {
-        "type": "String"
-      },
-      "clipboard": {
-        "type": "String"
-      }
-    }
-  },
-  "settingsSummaryAutofill": "System autofill and passkeys",
   "settingsSummaryVaultCount": "{count, plural, =0{No vaults} one{{count} vault} other{{count} vaults}}",
   "@settingsSummaryVaultCount": {
     "placeholders": {
@@ -849,21 +767,8 @@
       }
     }
   },
-  "settingsSummaryHistoryMax": "{count, plural, one{Keep {count} history version} other{Keep {count} history versions}}",
-  "@settingsSummaryHistoryMax": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "settingsSummaryHistoryEnabled": "Keep history versions",
-  "settingsSummaryHistoryDisabled": "History disabled",
-  "settingsSummaryCredsWithKey": "Master password · Key file",
   "settingsSummaryDiagnosticsEnabled": "Logging on",
-  "settingsSummaryDiagnosticsDisabled": "Logging off",
   "settingsSummaryDiagnosticsHasLogs": "Logs available",
-  "settingsSummaryDiagnosticsReadFailed": "Failed to read log status",
   "settingsSectionQuickUnlock": "Quick unlock",
   "settingsSectionAutoLock": "Auto-lock",
   "settingsSectionClipboard": "Clipboard",
@@ -951,25 +856,8 @@
   "updateErrorCheckFailed": "Failed to check for updates",
   "updateActionFailed": "Update action failed",
   "updateSaveSettingFailed": "Unable to save setting",
-  "updateVersionUpToDate": "{version} · Up to date",
-  "@updateVersionUpToDate": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "updateVersionChecking": "{version} · Checking…",
-  "@updateVersionChecking": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
   "updateCheckButton": "Check for updates",
   "updateAutoCheckTitle": "Check for updates automatically",
-  "updateCheckingLabel": "Checking for updates",
   "updateNewVersion": "New version v{version}",
   "@updateNewVersion": {
     "placeholders": {
@@ -1011,11 +899,7 @@
   "updateDownloadingFallback": "Downloading…",
   "updateDownloadProgressLabel": "Download progress",
   "commonDone": "Done",
-  "commonConfirm": "Confirm",
   "commonCreate": "Create",
-  "commonChoose": "Choose",
-  "commonChooseEllipsis": "Choose…",
-  "commonPleaseWait": "Please wait",
   "commonOperationFailedRetry": "Action failed. Please try again later.",
   "commonCopied": "Copied",
   "commonUnknown": "Unknown",
@@ -1048,7 +932,6 @@
   "commonAlreadySet": "Set",
   "commonKeepUnchanged": "Keep current",
   "commonOffline": "Offline",
-  "commonOfflineCacheReadOnly": "Offline cache · Read-only",
   "commonKeyFile": "Key file",
   "commonCurrentMasterPassword": "Current master password",
   "commonNewMasterPassword": "New master password",
@@ -1058,7 +941,6 @@
   "commonRedo": "Redo",
   "commonLock": "Lock",
   "commonSettings": "Settings",
-  "commonSearch": "Search",
   "commonView": "View",
   "commonExport": "Export",
   "commonImport": "Import",
@@ -1245,7 +1127,6 @@
   "structureActionEmpty": "Empty Recycle Bin",
   "structureActionDelete": "Delete permanently",
   "structureActionTrash": "Move to Recycle Bin",
-  "structureActionEmptyEllipsis": "Empty Recycle Bin…",
   "structureActionDeleteEllipsis": "Delete permanently…",
   "structureActionTrashEllipsis": "Move to Recycle Bin…",
   "structureBusyEmpty": "Emptying Recycle Bin…",
@@ -1504,7 +1385,6 @@
     }
   },
   "navVaultFallback": "Vault",
-  "navFileReadOnlyPermission": "This file is read-only",
   "navVaultReadOnlyA11y": "{name}, read-only",
   "@navVaultReadOnlyA11y": {
     "placeholders": {
@@ -1607,9 +1487,6 @@
   "credentialsCloseChangeKeyFile": "Close key file change",
   "credentialsSaveStatusUnknown": "Unable to confirm whether changes were saved right now",
   "credentialsSectionTitle": "Credentials",
-  "credentialsChangeEllipsis": "Change…",
-  "credentialsSetupEllipsis": "Set up…",
-  "credentialsInvalidationHint": "After changing the master password or key file, the old credentials stop working immediately.",
   "credentialsKeyFileGenerationUncertain": "Unable to confirm whether the key file was generated. Check the destination.",
   "credentialsKeyFileReadFailed": "Could not read the key file. Choose another file.",
   "credentialsConfirmUpdate": "Confirm update",
@@ -1678,78 +1555,17 @@
   "libraryHistoryMaxCount": "Max versions",
   "libraryHistoryCountUnit": "versions",
   "libraryHistorySizeLimit": "Max size",
-  "transferCloseCsvConfirm": "Close CSV export confirmation",
-  "transferKeyFileOptional": "Key file (optional)",
-  "transferHideMasterPassword": "Hide master password",
-  "transferShowMasterPassword": "Show master password",
-  "transferReplaceKeyFileWithName": "Replace key file · {name}",
-  "@transferReplaceKeyFileWithName": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "transferChooseKeyFile": "Choose key file",
-  "transferRemoveKeyFile": "Remove key file",
-  "transferUnlockFile": "Unlock file",
-  "transferSummaryFormat": "File format",
-  "transferSummaryTargetGroup": "Destination group",
-  "transferSummaryEntries": "Entries",
-  "transferSummarySkippedDetail": "Skipped (missing required fields or unreadable)",
-  "transferSummarySkipped": "Skipped",
-  "transferConfirmImport": "Import",
-  "transferExportPlainCsv": "Export plain CSV",
-  "transferExportPlainCsvTitle": "Export plain CSV?",
-  "transferExportPlainCsvWarning": "Passwords will be saved as plain text. Recycle Bin, attachments, and history are excluded.",
-  "transferHideCurrentPassword": "Hide current master password",
-  "transferShowCurrentPassword": "Show current master password",
-  "transferErrorUnrecognizedFormat": "Unrecognized file format. Choose a supported CSV, JSON, or KDBX file.",
-  "transferErrorEmptySource": "The selected file contains no entries to import.",
-  "transferErrorEncryptedJson": "Encrypted Bitwarden JSON is not supported. Export an unencrypted file and try again.",
-  "transferErrorTooLarge": "The selected file exceeds the size limit. Split or reduce it and try again.",
-  "transferErrorTooManyItems": "Entry or group count exceeds the limit. Import in batches.",
-  "transferErrorCorrupted": "The file is corrupted and cannot be read. Try a backup file.",
-  "transferErrorNotUtf8": "Unsupported text encoding. Re-save as UTF-8 and try again.",
-  "transferErrorWrongPassword": "Master password or key file is incorrect. Check and try again.",
-  "transferErrorInvalidKeyFile": "Invalid key file format. Choose another file.",
-  "transferErrorUnsupportedVersion": "Only KDBX 4.0 and 4.1 are supported",
-  "transferErrorResourceLimit": "The file is too large or its encryption settings exceed supported limits.",
-  "transferErrorEncodeFailed": "Failed to generate export file. Try again later.",
-  "transferFileErrorInvalidReference": "File permission expired. Choose the file again.",
-  "transferFileErrorNotFound": "The selected file could not be found. Check its location.",
-  "transferFileErrorPermissionDenied": "No permission to access this file. Check permissions and try again.",
-  "transferFileErrorTooLarge": "The selected file exceeds the size limit",
-  "transferFileErrorAlreadyExists": "File already exists. Choose another name.",
-  "transferFileErrorOutcomeUncertain": "Could not confirm whether the file was written. Check the destination.",
-  "transferFileErrorIo": "Failed to read or write file. Check its status and try again.",
-  "transferFileErrorUnexpected": "File operation failed. Try again later.",
-  "transferApiErrorStale": "Vault is locked. Unlock it again.",
-  "transferApiErrorBusy": "Another operation is in progress. Please wait.",
-  "transferApiErrorReadOnly": "Cannot import into a read-only vault",
-  "transferApiErrorNotReady": "Import is not ready yet. Choose the file again.",
-  "transferApiErrorWrongPassword": "Master password is incorrect. Try again.",
-  "transferApiErrorUnsupported": "This action is not supported at this location",
-  "transferSourceGeneric": "Generic",
-  "transferImportSuccess": "{count, plural, one{Imported {count} entry to \"{group}\"} other{Imported {count} entries to \"{group}\"}}",
-  "@transferImportSuccess": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "group": {
-        "type": "String"
-      }
-    }
-  },
-  "transferExportKdbxSuccess": "Encrypted KDBX copy exported",
-  "transferExportCsvSuccess": "Plain CSV exported",
-  "transferImportUnavailable": "Import is unavailable right now. Try again later.",
-  "transferImportingEllipsis": "Importing…",
-  "transferLocalFile": "Local file",
-  "transferEncryptedKdbxCopy": "Encrypted KDBX copy",
-  "transferPlainCsv": "Plain CSV",
-  "transferExportingEllipsis": "Exporting…",
+  "transferErrorUnrecognizedFormat": "Unsupported file format",
+  "transferErrorEmptySource": "No importable entries found in file",
+  "transferErrorTooLarge": "Selected file exceeds the size limit",
+  "transferErrorTooManyItems": "Too many entries in file",
+  "transferErrorCorrupted": "File is corrupted and could not be parsed",
+  "transferErrorNotUtf8": "Unsupported encoding. Save the file as UTF-8",
+  "transferErrorWrongPassword": "Incorrect master password",
+  "transferErrorInvalidKeyFile": "Invalid key file",
+  "transferErrorUnsupportedVersion": "Unsupported vault version",
+  "transferErrorResourceLimit": "Attachments or folder depth exceed limits",
+  "transferErrorEncodeFailed": "Failed to create export file",
   "generatorExcludedInvalid": "Excluded characters must be ASCII and at most {max}",
   "@generatorExcludedInvalid": {
     "placeholders": {
@@ -1840,9 +1656,7 @@
   "updateClickForDetails": "Click to view details",
   "updateDialogFallbackTitle": "Software update",
   "updateReleaseNotesTitle": "What's new",
-  "updateReadyBody": "Click the button below to finish installing",
   "vaultInfoSourceLabel": "Source",
-  "vaultInfoFileLabel": "File",
   "vaultInfoForgetRecent": "Remove from recent",
   "vaultPickerChooseVault": "Choose vault",
   "vaultPickerRecentTitle": "Recent",
@@ -2006,14 +1820,6 @@
   "autofillAndroidServiceTitle": "Autofill service",
   "autofillAndroidChromeTitle": "Chrome third-party autofill",
   "autofillAndroidChromeDisabledShort": "Enable “Autofill using another service” in Chrome",
-  "createKeyModeGenerateSubtitleLocal": "Saves {name} when creating",
-  "@createKeyModeGenerateSubtitleLocal": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "createKeyLocalOnlyNote": "Newly created key files are stored on this device only.",
   "remoteDropboxStatusCustomShort": "Custom",
   "remoteDropboxStatusBuiltinShort": "Built-in",
@@ -2030,8 +1836,6 @@
   "settingsStorageEmptySubtitle": "Add WebDAV or Dropbox to sync vaults",
   "settingsVaultsEmptySubtitle": "Open an existing vault or create a new one",
   "commonOfflineCache": "Offline cache",
-  "vaultInfoFormatLabel": "Format",
-  "vaultInfoStatusLabel": "Status",
   "navNoTagsSubtitle": "Add tags to entries while editing",
   "updateRemindLaterLabel": "Remind later",
   "updateSkipThisVersion": "Skip this version",
@@ -2056,17 +1860,6 @@
   "transferSlotIgnore": "Do not import",
   "transferErrorKdbxUseOpen": "Open KDBX files directly from Vaults",
   "transferErrorEncryptedUnsupported": "Export an unencrypted file from the original app first",
-  "transferErrorEmptySource": "No importable entries found in file",
-  "transferErrorUnrecognizedFormat": "Unsupported file format",
-  "transferErrorTooLarge": "Selected file exceeds the size limit",
-  "transferErrorTooManyItems": "Too many entries in file",
-  "transferErrorResourceLimit": "Attachments or folder depth exceed limits",
-  "transferErrorCorrupted": "File is corrupted and could not be parsed",
-  "transferErrorNotUtf8": "Unsupported encoding. Save the file as UTF-8",
-  "transferErrorWrongPassword": "Incorrect master password",
-  "transferErrorInvalidKeyFile": "Invalid key file",
-  "transferErrorUnsupportedVersion": "Unsupported vault version",
-  "transferErrorEncodeFailed": "Failed to create export file",
   "transferFileInvalidReference": "File reference expired. Please choose again",
   "transferFileNotFound": "Selected file not found",
   "transferFilePermissionDenied": "Permission denied. Check file permissions and retry",
@@ -2287,7 +2080,6 @@
   "aboutLicenseDialogTitle": "Open source licenses",
   "aboutLicenseAppSummary": "Keeva is licensed under the Apache License, Version 2.0. Third-party software and assets retain their respective licenses.",
   "aboutLicenseViewFull": "View full license",
-  "aboutLicenseThirdPartyTitle": "Third-party packages",
   "aboutLicenseBundledTitle": "Bundled assets and vendored code",
   "aboutLicenseRustTitle": "Rust runtime dependencies",
   "aboutLicenseFlutterTitle": "Flutter and Dart components",

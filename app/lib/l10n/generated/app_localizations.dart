@@ -95,12 +95,6 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
-  /// No description provided for @appTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Keeva'**
-  String get appTitle;
-
   /// No description provided for @settingsWindowTitle.
   ///
   /// In en, this message translates to:
@@ -1835,18 +1829,6 @@ abstract class AppLocalizations {
   /// **'keyfile.keyx'**
   String get createDefaultKeyFileName;
 
-  /// No description provided for @createDirInstallError.
-  ///
-  /// In en, this message translates to:
-  /// **'Cannot write to this folder (app installation directory)'**
-  String get createDirInstallError;
-
-  /// No description provided for @createDirInvalidError.
-  ///
-  /// In en, this message translates to:
-  /// **'Cannot write to this folder'**
-  String get createDirInvalidError;
-
   /// No description provided for @createExistingKeyReadError.
   ///
   /// In en, this message translates to:
@@ -1895,12 +1877,6 @@ abstract class AppLocalizations {
   /// **'New vault'**
   String get createTitle;
 
-  /// No description provided for @createDismissError.
-  ///
-  /// In en, this message translates to:
-  /// **'Dismiss error'**
-  String get createDismissError;
-
   /// No description provided for @createSubmitting.
   ///
   /// In en, this message translates to:
@@ -1931,65 +1907,17 @@ abstract class AppLocalizations {
   /// **'Hide confirm master password'**
   String get createHideConfirmPassword;
 
-  /// No description provided for @createNoFolderSelected.
-  ///
-  /// In en, this message translates to:
-  /// **'No folder selected yet'**
-  String get createNoFolderSelected;
-
   /// No description provided for @createSaveTo.
   ///
   /// In en, this message translates to:
   /// **'Save to'**
   String get createSaveTo;
 
-  /// No description provided for @createChooseFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose folder…'**
-  String get createChooseFolder;
-
-  /// No description provided for @createCheckingFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking folder…'**
-  String get createCheckingFolder;
-
   /// No description provided for @createAddStorage.
   ///
   /// In en, this message translates to:
   /// **'Add storage'**
   String get createAddStorage;
-
-  /// No description provided for @createLocalWithPath.
-  ///
-  /// In en, this message translates to:
-  /// **'Local · {path}'**
-  String createLocalWithPath(String path);
-
-  /// No description provided for @createNoFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'No folder selected'**
-  String get createNoFolder;
-
-  /// No description provided for @createSameDirHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Recommend storing separately from the vault'**
-  String get createSameDirHint;
-
-  /// No description provided for @createNoKeyFileSelected.
-  ///
-  /// In en, this message translates to:
-  /// **'No key file selected'**
-  String get createNoKeyFileSelected;
-
-  /// No description provided for @createChooseFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose file…'**
-  String get createChooseFile;
 
   /// No description provided for @createKeyModeNone.
   ///
@@ -2002,12 +1930,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Generate a new key file'**
   String get createKeyModeGenerate;
-
-  /// No description provided for @createKeyModeGenerateSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Creates {name} (stored locally only)'**
-  String createKeyModeGenerateSubtitle(String name);
 
   /// No description provided for @createKeyModeExisting.
   ///
@@ -2189,12 +2111,6 @@ abstract class AppLocalizations {
   /// **'Storage added'**
   String get remoteStorageAdded;
 
-  /// No description provided for @remoteDeleteConfirmTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete storage?'**
-  String get remoteDeleteConfirmTitle;
-
   /// No description provided for @remoteDeleteConfirmDetail.
   ///
   /// In en, this message translates to:
@@ -2266,36 +2182,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update authorization'**
   String get remoteWebdavUpdateAuth;
-
-  /// No description provided for @remoteDropboxStatusCustom.
-  ///
-  /// In en, this message translates to:
-  /// **'Current: Custom'**
-  String get remoteDropboxStatusCustom;
-
-  /// No description provided for @remoteDropboxStatusBuiltin.
-  ///
-  /// In en, this message translates to:
-  /// **'Current: Built-in'**
-  String get remoteDropboxStatusBuiltin;
-
-  /// No description provided for @remoteDropboxStatusUnconfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'Current: Not configured'**
-  String get remoteDropboxStatusUnconfigured;
-
-  /// No description provided for @remoteDropboxStatusUnconfiguredLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Current: Not configured (Dropbox unavailable)'**
-  String get remoteDropboxStatusUnconfiguredLong;
-
-  /// No description provided for @remoteDropboxConfigure.
-  ///
-  /// In en, this message translates to:
-  /// **'Configure…'**
-  String get remoteDropboxConfigure;
 
   /// No description provided for @remoteDropboxCloseDialog.
   ///
@@ -2375,23 +2261,11 @@ abstract class AppLocalizations {
   /// **'Redirect URIs'**
   String get remoteDropboxRedirectLabel;
 
-  /// No description provided for @remoteDropboxRedirectCopy.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy redirect URI'**
-  String get remoteDropboxRedirectCopy;
-
   /// No description provided for @remoteDropboxRedirectCopyFor.
   ///
   /// In en, this message translates to:
   /// **'Copy {platform} redirect URI'**
   String remoteDropboxRedirectCopyFor(String platform);
-
-  /// No description provided for @remoteDropboxRedirectHelper.
-  ///
-  /// In en, this message translates to:
-  /// **'Add these redirect URIs in the Dropbox Console.'**
-  String get remoteDropboxRedirectHelper;
 
   /// No description provided for @remoteDropboxLockFirstDetail.
   ///
@@ -2411,23 +2285,11 @@ abstract class AppLocalizations {
   /// **'Dropbox App Key cannot be changed right now'**
   String get remoteDropboxChangeUnavailableShort;
 
-  /// No description provided for @remoteDropboxCustomKeyLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom App Key'**
-  String get remoteDropboxCustomKeyLabel;
-
   /// No description provided for @autofillPairingTitle.
   ///
   /// In en, this message translates to:
   /// **'Allow {browser} to connect?'**
   String autofillPairingTitle(String browser);
-
-  /// No description provided for @autofillPairingSubject.
-  ///
-  /// In en, this message translates to:
-  /// **'Extension ID: {id}'**
-  String autofillPairingSubject(String id);
 
   /// No description provided for @autofillPairingDetail.
   ///
@@ -2771,54 +2633,6 @@ abstract class AppLocalizations {
   /// **'System autofill'**
   String get autofillAndroidSectionTitle;
 
-  /// No description provided for @autofillAndroidSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Responds only to system autofill requests'**
-  String get autofillAndroidSubtitle;
-
-  /// No description provided for @autofillAndroidOpenSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Open system settings'**
-  String get autofillAndroidOpenSettings;
-
-  /// No description provided for @autofillAndroidChromeEnabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Chrome third-party autofill enabled'**
-  String get autofillAndroidChromeEnabled;
-
-  /// No description provided for @autofillAndroidChromeDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Chrome third-party autofill not enabled'**
-  String get autofillAndroidChromeDisabled;
-
-  /// No description provided for @autofillAndroidChromeEnabledDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Native third-party autofill is enabled in Chrome'**
-  String get autofillAndroidChromeEnabledDesc;
-
-  /// No description provided for @autofillAndroidChromeDisabledDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Enable “Autofill using another service” in Chrome settings and restart Chrome'**
-  String get autofillAndroidChromeDisabledDesc;
-
-  /// No description provided for @autofillAndroidOpenChromeSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Open Chrome settings'**
-  String get autofillAndroidOpenChromeSettings;
-
-  /// No description provided for @autofillExtensionRowLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Chrome extension · {id}'**
-  String autofillExtensionRowLabel(String id);
-
   /// No description provided for @passkeyBlockReadOnly.
   ///
   /// In en, this message translates to:
@@ -3125,24 +2939,6 @@ abstract class AppLocalizations {
   /// **'Last section'**
   String get settingsUnlockLandingLastSection;
 
-  /// No description provided for @settingsSummarySecurityWithQuick.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick unlock · Idle {idle} · Clipboard {clipboard}'**
-  String settingsSummarySecurityWithQuick(String idle, String clipboard);
-
-  /// No description provided for @settingsSummarySecurity.
-  ///
-  /// In en, this message translates to:
-  /// **'Idle {idle} · Clipboard {clipboard}'**
-  String settingsSummarySecurity(String idle, String clipboard);
-
-  /// No description provided for @settingsSummaryAutofill.
-  ///
-  /// In en, this message translates to:
-  /// **'System autofill and passkeys'**
-  String get settingsSummaryAutofill;
-
   /// No description provided for @settingsSummaryVaultCount.
   ///
   /// In en, this message translates to:
@@ -3155,53 +2951,17 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No cloud storage} one{{count} cloud storage} other{{count} cloud storages}}'**
   String settingsSummaryStorageCount(int count);
 
-  /// No description provided for @settingsSummaryHistoryMax.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{Keep {count} history version} other{Keep {count} history versions}}'**
-  String settingsSummaryHistoryMax(int count);
-
-  /// No description provided for @settingsSummaryHistoryEnabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep history versions'**
-  String get settingsSummaryHistoryEnabled;
-
-  /// No description provided for @settingsSummaryHistoryDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'History disabled'**
-  String get settingsSummaryHistoryDisabled;
-
-  /// No description provided for @settingsSummaryCredsWithKey.
-  ///
-  /// In en, this message translates to:
-  /// **'Master password · Key file'**
-  String get settingsSummaryCredsWithKey;
-
   /// No description provided for @settingsSummaryDiagnosticsEnabled.
   ///
   /// In en, this message translates to:
   /// **'Logging on'**
   String get settingsSummaryDiagnosticsEnabled;
 
-  /// No description provided for @settingsSummaryDiagnosticsDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Logging off'**
-  String get settingsSummaryDiagnosticsDisabled;
-
   /// No description provided for @settingsSummaryDiagnosticsHasLogs.
   ///
   /// In en, this message translates to:
   /// **'Logs available'**
   String get settingsSummaryDiagnosticsHasLogs;
-
-  /// No description provided for @settingsSummaryDiagnosticsReadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to read log status'**
-  String get settingsSummaryDiagnosticsReadFailed;
 
   /// No description provided for @settingsSectionQuickUnlock.
   ///
@@ -3557,18 +3317,6 @@ abstract class AppLocalizations {
   /// **'Unable to save setting'**
   String get updateSaveSettingFailed;
 
-  /// No description provided for @updateVersionUpToDate.
-  ///
-  /// In en, this message translates to:
-  /// **'{version} · Up to date'**
-  String updateVersionUpToDate(String version);
-
-  /// No description provided for @updateVersionChecking.
-  ///
-  /// In en, this message translates to:
-  /// **'{version} · Checking…'**
-  String updateVersionChecking(String version);
-
   /// No description provided for @updateCheckButton.
   ///
   /// In en, this message translates to:
@@ -3580,12 +3328,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check for updates automatically'**
   String get updateAutoCheckTitle;
-
-  /// No description provided for @updateCheckingLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking for updates'**
-  String get updateCheckingLabel;
 
   /// No description provided for @updateNewVersion.
   ///
@@ -3707,35 +3449,11 @@ abstract class AppLocalizations {
   /// **'Done'**
   String get commonDone;
 
-  /// No description provided for @commonConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm'**
-  String get commonConfirm;
-
   /// No description provided for @commonCreate.
   ///
   /// In en, this message translates to:
   /// **'Create'**
   String get commonCreate;
-
-  /// No description provided for @commonChoose.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose'**
-  String get commonChoose;
-
-  /// No description provided for @commonChooseEllipsis.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose…'**
-  String get commonChooseEllipsis;
-
-  /// No description provided for @commonPleaseWait.
-  ///
-  /// In en, this message translates to:
-  /// **'Please wait'**
-  String get commonPleaseWait;
 
   /// No description provided for @commonOperationFailedRetry.
   ///
@@ -3929,12 +3647,6 @@ abstract class AppLocalizations {
   /// **'Offline'**
   String get commonOffline;
 
-  /// No description provided for @commonOfflineCacheReadOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline cache · Read-only'**
-  String get commonOfflineCacheReadOnly;
-
   /// No description provided for @commonKeyFile.
   ///
   /// In en, this message translates to:
@@ -3988,12 +3700,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get commonSettings;
-
-  /// No description provided for @commonSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Search'**
-  String get commonSearch;
 
   /// No description provided for @commonView.
   ///
@@ -4588,12 +4294,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move to Recycle Bin'**
   String get structureActionTrash;
-
-  /// No description provided for @structureActionEmptyEllipsis.
-  ///
-  /// In en, this message translates to:
-  /// **'Empty Recycle Bin…'**
-  String get structureActionEmptyEllipsis;
 
   /// No description provided for @structureActionDeleteEllipsis.
   ///
@@ -5315,12 +5015,6 @@ abstract class AppLocalizations {
   /// **'Vault'**
   String get navVaultFallback;
 
-  /// No description provided for @navFileReadOnlyPermission.
-  ///
-  /// In en, this message translates to:
-  /// **'This file is read-only'**
-  String get navFileReadOnlyPermission;
-
   /// No description provided for @navVaultReadOnlyA11y.
   ///
   /// In en, this message translates to:
@@ -5578,24 +5272,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Credentials'**
   String get credentialsSectionTitle;
-
-  /// No description provided for @credentialsChangeEllipsis.
-  ///
-  /// In en, this message translates to:
-  /// **'Change…'**
-  String get credentialsChangeEllipsis;
-
-  /// No description provided for @credentialsSetupEllipsis.
-  ///
-  /// In en, this message translates to:
-  /// **'Set up…'**
-  String get credentialsSetupEllipsis;
-
-  /// No description provided for @credentialsInvalidationHint.
-  ///
-  /// In en, this message translates to:
-  /// **'After changing the master password or key file, the old credentials stop working immediately.'**
-  String get credentialsInvalidationHint;
 
   /// No description provided for @credentialsKeyFileGenerationUncertain.
   ///
@@ -5903,120 +5579,6 @@ abstract class AppLocalizations {
   /// **'Max size'**
   String get libraryHistorySizeLimit;
 
-  /// No description provided for @transferCloseCsvConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Close CSV export confirmation'**
-  String get transferCloseCsvConfirm;
-
-  /// No description provided for @transferKeyFileOptional.
-  ///
-  /// In en, this message translates to:
-  /// **'Key file (optional)'**
-  String get transferKeyFileOptional;
-
-  /// No description provided for @transferHideMasterPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide master password'**
-  String get transferHideMasterPassword;
-
-  /// No description provided for @transferShowMasterPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Show master password'**
-  String get transferShowMasterPassword;
-
-  /// No description provided for @transferReplaceKeyFileWithName.
-  ///
-  /// In en, this message translates to:
-  /// **'Replace key file · {name}'**
-  String transferReplaceKeyFileWithName(String name);
-
-  /// No description provided for @transferChooseKeyFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose key file'**
-  String get transferChooseKeyFile;
-
-  /// No description provided for @transferRemoveKeyFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove key file'**
-  String get transferRemoveKeyFile;
-
-  /// No description provided for @transferUnlockFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock file'**
-  String get transferUnlockFile;
-
-  /// No description provided for @transferSummaryFormat.
-  ///
-  /// In en, this message translates to:
-  /// **'File format'**
-  String get transferSummaryFormat;
-
-  /// No description provided for @transferSummaryTargetGroup.
-  ///
-  /// In en, this message translates to:
-  /// **'Destination group'**
-  String get transferSummaryTargetGroup;
-
-  /// No description provided for @transferSummaryEntries.
-  ///
-  /// In en, this message translates to:
-  /// **'Entries'**
-  String get transferSummaryEntries;
-
-  /// No description provided for @transferSummarySkippedDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Skipped (missing required fields or unreadable)'**
-  String get transferSummarySkippedDetail;
-
-  /// No description provided for @transferSummarySkipped.
-  ///
-  /// In en, this message translates to:
-  /// **'Skipped'**
-  String get transferSummarySkipped;
-
-  /// No description provided for @transferConfirmImport.
-  ///
-  /// In en, this message translates to:
-  /// **'Import'**
-  String get transferConfirmImport;
-
-  /// No description provided for @transferExportPlainCsv.
-  ///
-  /// In en, this message translates to:
-  /// **'Export plain CSV'**
-  String get transferExportPlainCsv;
-
-  /// No description provided for @transferExportPlainCsvTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Export plain CSV?'**
-  String get transferExportPlainCsvTitle;
-
-  /// No description provided for @transferExportPlainCsvWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'Passwords will be saved as plain text. Recycle Bin, attachments, and history are excluded.'**
-  String get transferExportPlainCsvWarning;
-
-  /// No description provided for @transferHideCurrentPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide current master password'**
-  String get transferHideCurrentPassword;
-
-  /// No description provided for @transferShowCurrentPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Show current master password'**
-  String get transferShowCurrentPassword;
-
   /// No description provided for @transferErrorUnrecognizedFormat.
   ///
   /// In en, this message translates to:
@@ -6028,12 +5590,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No importable entries found in file'**
   String get transferErrorEmptySource;
-
-  /// No description provided for @transferErrorEncryptedJson.
-  ///
-  /// In en, this message translates to:
-  /// **'Encrypted Bitwarden JSON is not supported. Export an unencrypted file and try again.'**
-  String get transferErrorEncryptedJson;
 
   /// No description provided for @transferErrorTooLarge.
   ///
@@ -6088,150 +5644,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to create export file'**
   String get transferErrorEncodeFailed;
-
-  /// No description provided for @transferFileErrorInvalidReference.
-  ///
-  /// In en, this message translates to:
-  /// **'File permission expired. Choose the file again.'**
-  String get transferFileErrorInvalidReference;
-
-  /// No description provided for @transferFileErrorNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'The selected file could not be found. Check its location.'**
-  String get transferFileErrorNotFound;
-
-  /// No description provided for @transferFileErrorPermissionDenied.
-  ///
-  /// In en, this message translates to:
-  /// **'No permission to access this file. Check permissions and try again.'**
-  String get transferFileErrorPermissionDenied;
-
-  /// No description provided for @transferFileErrorTooLarge.
-  ///
-  /// In en, this message translates to:
-  /// **'The selected file exceeds the size limit'**
-  String get transferFileErrorTooLarge;
-
-  /// No description provided for @transferFileErrorAlreadyExists.
-  ///
-  /// In en, this message translates to:
-  /// **'File already exists. Choose another name.'**
-  String get transferFileErrorAlreadyExists;
-
-  /// No description provided for @transferFileErrorOutcomeUncertain.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not confirm whether the file was written. Check the destination.'**
-  String get transferFileErrorOutcomeUncertain;
-
-  /// No description provided for @transferFileErrorIo.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to read or write file. Check its status and try again.'**
-  String get transferFileErrorIo;
-
-  /// No description provided for @transferFileErrorUnexpected.
-  ///
-  /// In en, this message translates to:
-  /// **'File operation failed. Try again later.'**
-  String get transferFileErrorUnexpected;
-
-  /// No description provided for @transferApiErrorStale.
-  ///
-  /// In en, this message translates to:
-  /// **'Vault is locked. Unlock it again.'**
-  String get transferApiErrorStale;
-
-  /// No description provided for @transferApiErrorBusy.
-  ///
-  /// In en, this message translates to:
-  /// **'Another operation is in progress. Please wait.'**
-  String get transferApiErrorBusy;
-
-  /// No description provided for @transferApiErrorReadOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Cannot import into a read-only vault'**
-  String get transferApiErrorReadOnly;
-
-  /// No description provided for @transferApiErrorNotReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Import is not ready yet. Choose the file again.'**
-  String get transferApiErrorNotReady;
-
-  /// No description provided for @transferApiErrorWrongPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Master password is incorrect. Try again.'**
-  String get transferApiErrorWrongPassword;
-
-  /// No description provided for @transferApiErrorUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'This action is not supported at this location'**
-  String get transferApiErrorUnsupported;
-
-  /// No description provided for @transferSourceGeneric.
-  ///
-  /// In en, this message translates to:
-  /// **'Generic'**
-  String get transferSourceGeneric;
-
-  /// No description provided for @transferImportSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{Imported {count} entry to \"{group}\"} other{Imported {count} entries to \"{group}\"}}'**
-  String transferImportSuccess(int count, String group);
-
-  /// No description provided for @transferExportKdbxSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Encrypted KDBX copy exported'**
-  String get transferExportKdbxSuccess;
-
-  /// No description provided for @transferExportCsvSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Plain CSV exported'**
-  String get transferExportCsvSuccess;
-
-  /// No description provided for @transferImportUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Import is unavailable right now. Try again later.'**
-  String get transferImportUnavailable;
-
-  /// No description provided for @transferImportingEllipsis.
-  ///
-  /// In en, this message translates to:
-  /// **'Importing…'**
-  String get transferImportingEllipsis;
-
-  /// No description provided for @transferLocalFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Local file'**
-  String get transferLocalFile;
-
-  /// No description provided for @transferEncryptedKdbxCopy.
-  ///
-  /// In en, this message translates to:
-  /// **'Encrypted KDBX copy'**
-  String get transferEncryptedKdbxCopy;
-
-  /// No description provided for @transferPlainCsv.
-  ///
-  /// In en, this message translates to:
-  /// **'Plain CSV'**
-  String get transferPlainCsv;
-
-  /// No description provided for @transferExportingEllipsis.
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting…'**
-  String get transferExportingEllipsis;
 
   /// No description provided for @generatorExcludedInvalid.
   ///
@@ -6479,23 +5891,11 @@ abstract class AppLocalizations {
   /// **'What\'s new'**
   String get updateReleaseNotesTitle;
 
-  /// No description provided for @updateReadyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Click the button below to finish installing'**
-  String get updateReadyBody;
-
   /// No description provided for @vaultInfoSourceLabel.
   ///
   /// In en, this message translates to:
   /// **'Source'**
   String get vaultInfoSourceLabel;
-
-  /// No description provided for @vaultInfoFileLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'File'**
-  String get vaultInfoFileLabel;
 
   /// No description provided for @vaultInfoForgetRecent.
   ///
@@ -7163,12 +6563,6 @@ abstract class AppLocalizations {
   /// **'Enable “Autofill using another service” in Chrome'**
   String get autofillAndroidChromeDisabledShort;
 
-  /// No description provided for @createKeyModeGenerateSubtitleLocal.
-  ///
-  /// In en, this message translates to:
-  /// **'Saves {name} when creating'**
-  String createKeyModeGenerateSubtitleLocal(String name);
-
   /// No description provided for @createKeyLocalOnlyNote.
   ///
   /// In en, this message translates to:
@@ -7222,18 +6616,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline cache'**
   String get commonOfflineCache;
-
-  /// No description provided for @vaultInfoFormatLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Format'**
-  String get vaultInfoFormatLabel;
-
-  /// No description provided for @vaultInfoStatusLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get vaultInfoStatusLabel;
 
   /// No description provided for @navNoTagsSubtitle.
   ///
@@ -7999,12 +7381,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View full license'**
   String get aboutLicenseViewFull;
-
-  /// No description provided for @aboutLicenseThirdPartyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Third-party packages'**
-  String get aboutLicenseThirdPartyTitle;
 
   /// No description provided for @aboutLicenseBundledTitle.
   ///

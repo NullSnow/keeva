@@ -10,9 +10,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Keeva';
-
-  @override
   String get settingsWindowTitle => 'Settings';
 
   @override
@@ -1018,13 +1015,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createDefaultKeyFileName => 'keyfile.keyx';
 
   @override
-  String get createDirInstallError =>
-      'Cannot write to this folder (app installation directory)';
-
-  @override
-  String get createDirInvalidError => 'Cannot write to this folder';
-
-  @override
   String get createExistingKeyReadError => 'Unable to read key file';
 
   @override
@@ -1049,9 +1039,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createTitle => 'New vault';
 
   @override
-  String get createDismissError => 'Dismiss error';
-
-  @override
   String get createSubmitting => 'Creating…';
 
   @override
@@ -1067,47 +1054,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createHideConfirmPassword => 'Hide confirm master password';
 
   @override
-  String get createNoFolderSelected => 'No folder selected yet';
-
-  @override
   String get createSaveTo => 'Save to';
 
   @override
-  String get createChooseFolder => 'Choose folder…';
-
-  @override
-  String get createCheckingFolder => 'Checking folder…';
-
-  @override
   String get createAddStorage => 'Add storage';
-
-  @override
-  String createLocalWithPath(String path) {
-    return 'Local · $path';
-  }
-
-  @override
-  String get createNoFolder => 'No folder selected';
-
-  @override
-  String get createSameDirHint => 'Recommend storing separately from the vault';
-
-  @override
-  String get createNoKeyFileSelected => 'No key file selected';
-
-  @override
-  String get createChooseFile => 'Choose file…';
 
   @override
   String get createKeyModeNone => 'Do not use a key file';
 
   @override
   String get createKeyModeGenerate => 'Generate a new key file';
-
-  @override
-  String createKeyModeGenerateSubtitle(String name) {
-    return 'Creates $name (stored locally only)';
-  }
 
   @override
   String get createKeyModeExisting => 'Use an existing key file';
@@ -1209,9 +1165,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remoteStorageAdded => 'Storage added';
 
   @override
-  String get remoteDeleteConfirmTitle => 'Delete storage?';
-
-  @override
   String get remoteDeleteConfirmDetail =>
       'Removes it from Keeva only. Cloud files are not deleted.';
 
@@ -1249,22 +1202,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteWebdavUpdateAuth => 'Update authorization';
-
-  @override
-  String get remoteDropboxStatusCustom => 'Current: Custom';
-
-  @override
-  String get remoteDropboxStatusBuiltin => 'Current: Built-in';
-
-  @override
-  String get remoteDropboxStatusUnconfigured => 'Current: Not configured';
-
-  @override
-  String get remoteDropboxStatusUnconfiguredLong =>
-      'Current: Not configured (Dropbox unavailable)';
-
-  @override
-  String get remoteDropboxConfigure => 'Configure…';
 
   @override
   String get remoteDropboxCloseDialog => 'Close Dropbox App Key settings';
@@ -1309,16 +1246,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remoteDropboxRedirectLabel => 'Redirect URIs';
 
   @override
-  String get remoteDropboxRedirectCopy => 'Copy redirect URI';
-
-  @override
   String remoteDropboxRedirectCopyFor(String platform) {
     return 'Copy $platform redirect URI';
   }
-
-  @override
-  String get remoteDropboxRedirectHelper =>
-      'Add these redirect URIs in the Dropbox Console.';
 
   @override
   String get remoteDropboxLockFirstDetail =>
@@ -1333,16 +1263,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Dropbox App Key cannot be changed right now';
 
   @override
-  String get remoteDropboxCustomKeyLabel => 'Custom App Key';
-
-  @override
   String autofillPairingTitle(String browser) {
     return 'Allow $browser to connect?';
-  }
-
-  @override
-  String autofillPairingSubject(String id) {
-    return 'Extension ID: $id';
   }
 
   @override
@@ -1539,37 +1461,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autofillAndroidSectionTitle => 'System autofill';
 
   @override
-  String get autofillAndroidSubtitle =>
-      'Responds only to system autofill requests';
-
-  @override
-  String get autofillAndroidOpenSettings => 'Open system settings';
-
-  @override
-  String get autofillAndroidChromeEnabled =>
-      'Chrome third-party autofill enabled';
-
-  @override
-  String get autofillAndroidChromeDisabled =>
-      'Chrome third-party autofill not enabled';
-
-  @override
-  String get autofillAndroidChromeEnabledDesc =>
-      'Native third-party autofill is enabled in Chrome';
-
-  @override
-  String get autofillAndroidChromeDisabledDesc =>
-      'Enable “Autofill using another service” in Chrome settings and restart Chrome';
-
-  @override
-  String get autofillAndroidOpenChromeSettings => 'Open Chrome settings';
-
-  @override
-  String autofillExtensionRowLabel(String id) {
-    return 'Chrome extension · $id';
-  }
-
-  @override
   String get passkeyBlockReadOnly => 'Vault is read-only';
 
   @override
@@ -1746,19 +1637,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsUnlockLandingLastSection => 'Last section';
 
   @override
-  String settingsSummarySecurityWithQuick(String idle, String clipboard) {
-    return 'Quick unlock · Idle $idle · Clipboard $clipboard';
-  }
-
-  @override
-  String settingsSummarySecurity(String idle, String clipboard) {
-    return 'Idle $idle · Clipboard $clipboard';
-  }
-
-  @override
-  String get settingsSummaryAutofill => 'System autofill and passkeys';
-
-  @override
   String settingsSummaryVaultCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1783,37 +1661,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String settingsSummaryHistoryMax(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Keep $count history versions',
-      one: 'Keep $count history version',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get settingsSummaryHistoryEnabled => 'Keep history versions';
-
-  @override
-  String get settingsSummaryHistoryDisabled => 'History disabled';
-
-  @override
-  String get settingsSummaryCredsWithKey => 'Master password · Key file';
-
-  @override
   String get settingsSummaryDiagnosticsEnabled => 'Logging on';
 
   @override
-  String get settingsSummaryDiagnosticsDisabled => 'Logging off';
-
-  @override
   String get settingsSummaryDiagnosticsHasLogs => 'Logs available';
-
-  @override
-  String get settingsSummaryDiagnosticsReadFailed =>
-      'Failed to read log status';
 
   @override
   String get settingsSectionQuickUnlock => 'Quick unlock';
@@ -2016,23 +1867,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateSaveSettingFailed => 'Unable to save setting';
 
   @override
-  String updateVersionUpToDate(String version) {
-    return '$version · Up to date';
-  }
-
-  @override
-  String updateVersionChecking(String version) {
-    return '$version · Checking…';
-  }
-
-  @override
   String get updateCheckButton => 'Check for updates';
 
   @override
   String get updateAutoCheckTitle => 'Check for updates automatically';
-
-  @override
-  String get updateCheckingLabel => 'Checking for updates';
 
   @override
   String updateNewVersion(String version) {
@@ -2102,19 +1940,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonDone => 'Done';
 
   @override
-  String get commonConfirm => 'Confirm';
-
-  @override
   String get commonCreate => 'Create';
-
-  @override
-  String get commonChoose => 'Choose';
-
-  @override
-  String get commonChooseEllipsis => 'Choose…';
-
-  @override
-  String get commonPleaseWait => 'Please wait';
 
   @override
   String get commonOperationFailedRetry =>
@@ -2214,9 +2040,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonOffline => 'Offline';
 
   @override
-  String get commonOfflineCacheReadOnly => 'Offline cache · Read-only';
-
-  @override
   String get commonKeyFile => 'Key file';
 
   @override
@@ -2244,9 +2067,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonSettings => 'Settings';
-
-  @override
-  String get commonSearch => 'Search';
 
   @override
   String get commonView => 'View';
@@ -2627,9 +2447,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get structureActionTrash => 'Move to Recycle Bin';
-
-  @override
-  String get structureActionEmptyEllipsis => 'Empty Recycle Bin…';
 
   @override
   String get structureActionDeleteEllipsis => 'Delete permanently…';
@@ -3052,9 +2869,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navVaultFallback => 'Vault';
 
   @override
-  String get navFileReadOnlyPermission => 'This file is read-only';
-
-  @override
   String navVaultReadOnlyA11y(String name) {
     return '$name, read-only';
   }
@@ -3212,16 +3026,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get credentialsSectionTitle => 'Credentials';
-
-  @override
-  String get credentialsChangeEllipsis => 'Change…';
-
-  @override
-  String get credentialsSetupEllipsis => 'Set up…';
-
-  @override
-  String get credentialsInvalidationHint =>
-      'After changing the master password or key file, the old credentials stop working immediately.';
 
   @override
   String get credentialsKeyFileGenerationUncertain =>
@@ -3411,75 +3215,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryHistorySizeLimit => 'Max size';
 
   @override
-  String get transferCloseCsvConfirm => 'Close CSV export confirmation';
-
-  @override
-  String get transferKeyFileOptional => 'Key file (optional)';
-
-  @override
-  String get transferHideMasterPassword => 'Hide master password';
-
-  @override
-  String get transferShowMasterPassword => 'Show master password';
-
-  @override
-  String transferReplaceKeyFileWithName(String name) {
-    return 'Replace key file · $name';
-  }
-
-  @override
-  String get transferChooseKeyFile => 'Choose key file';
-
-  @override
-  String get transferRemoveKeyFile => 'Remove key file';
-
-  @override
-  String get transferUnlockFile => 'Unlock file';
-
-  @override
-  String get transferSummaryFormat => 'File format';
-
-  @override
-  String get transferSummaryTargetGroup => 'Destination group';
-
-  @override
-  String get transferSummaryEntries => 'Entries';
-
-  @override
-  String get transferSummarySkippedDetail =>
-      'Skipped (missing required fields or unreadable)';
-
-  @override
-  String get transferSummarySkipped => 'Skipped';
-
-  @override
-  String get transferConfirmImport => 'Import';
-
-  @override
-  String get transferExportPlainCsv => 'Export plain CSV';
-
-  @override
-  String get transferExportPlainCsvTitle => 'Export plain CSV?';
-
-  @override
-  String get transferExportPlainCsvWarning =>
-      'Passwords will be saved as plain text. Recycle Bin, attachments, and history are excluded.';
-
-  @override
-  String get transferHideCurrentPassword => 'Hide current master password';
-
-  @override
-  String get transferShowCurrentPassword => 'Show current master password';
-
-  @override
   String get transferErrorUnrecognizedFormat => 'Unsupported file format';
 
   @override
   String get transferErrorEmptySource => 'No importable entries found in file';
-
-  @override
-  String get transferErrorEncryptedJson =>
-      'Encrypted Bitwarden JSON is not supported. Export an unencrypted file and try again.';
 
   @override
   String get transferErrorTooLarge => 'Selected file exceeds the size limit';
@@ -3510,99 +3249,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transferErrorEncodeFailed => 'Failed to create export file';
-
-  @override
-  String get transferFileErrorInvalidReference =>
-      'File permission expired. Choose the file again.';
-
-  @override
-  String get transferFileErrorNotFound =>
-      'The selected file could not be found. Check its location.';
-
-  @override
-  String get transferFileErrorPermissionDenied =>
-      'No permission to access this file. Check permissions and try again.';
-
-  @override
-  String get transferFileErrorTooLarge =>
-      'The selected file exceeds the size limit';
-
-  @override
-  String get transferFileErrorAlreadyExists =>
-      'File already exists. Choose another name.';
-
-  @override
-  String get transferFileErrorOutcomeUncertain =>
-      'Could not confirm whether the file was written. Check the destination.';
-
-  @override
-  String get transferFileErrorIo =>
-      'Failed to read or write file. Check its status and try again.';
-
-  @override
-  String get transferFileErrorUnexpected =>
-      'File operation failed. Try again later.';
-
-  @override
-  String get transferApiErrorStale => 'Vault is locked. Unlock it again.';
-
-  @override
-  String get transferApiErrorBusy =>
-      'Another operation is in progress. Please wait.';
-
-  @override
-  String get transferApiErrorReadOnly => 'Cannot import into a read-only vault';
-
-  @override
-  String get transferApiErrorNotReady =>
-      'Import is not ready yet. Choose the file again.';
-
-  @override
-  String get transferApiErrorWrongPassword =>
-      'Master password is incorrect. Try again.';
-
-  @override
-  String get transferApiErrorUnsupported =>
-      'This action is not supported at this location';
-
-  @override
-  String get transferSourceGeneric => 'Generic';
-
-  @override
-  String transferImportSuccess(int count, String group) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Imported $count entries to \"$group\"',
-      one: 'Imported $count entry to \"$group\"',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get transferExportKdbxSuccess => 'Encrypted KDBX copy exported';
-
-  @override
-  String get transferExportCsvSuccess => 'Plain CSV exported';
-
-  @override
-  String get transferImportUnavailable =>
-      'Import is unavailable right now. Try again later.';
-
-  @override
-  String get transferImportingEllipsis => 'Importing…';
-
-  @override
-  String get transferLocalFile => 'Local file';
-
-  @override
-  String get transferEncryptedKdbxCopy => 'Encrypted KDBX copy';
-
-  @override
-  String get transferPlainCsv => 'Plain CSV';
-
-  @override
-  String get transferExportingEllipsis => 'Exporting…';
 
   @override
   String generatorExcludedInvalid(int max) {
@@ -3764,13 +3410,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateReleaseNotesTitle => 'What\'s new';
 
   @override
-  String get updateReadyBody => 'Click the button below to finish installing';
-
-  @override
   String get vaultInfoSourceLabel => 'Source';
-
-  @override
-  String get vaultInfoFileLabel => 'File';
 
   @override
   String get vaultInfoForgetRecent => 'Remove from recent';
@@ -4163,11 +3803,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enable “Autofill using another service” in Chrome';
 
   @override
-  String createKeyModeGenerateSubtitleLocal(String name) {
-    return 'Saves $name when creating';
-  }
-
-  @override
   String get createKeyLocalOnlyNote =>
       'Newly created key files are stored on this device only.';
 
@@ -4198,12 +3833,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonOfflineCache => 'Offline cache';
-
-  @override
-  String get vaultInfoFormatLabel => 'Format';
-
-  @override
-  String get vaultInfoStatusLabel => 'Status';
 
   @override
   String get navNoTagsSubtitle => 'Add tags to entries while editing';
@@ -4672,9 +4301,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLicenseViewFull => 'View full license';
-
-  @override
-  String get aboutLicenseThirdPartyTitle => 'Third-party packages';
 
   @override
   String get aboutLicenseBundledTitle => 'Bundled assets and vendored code';

@@ -10,9 +10,6 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get appTitle => 'Keeva';
-
-  @override
   String get settingsWindowTitle => '设置';
 
   @override
@@ -948,12 +945,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get createDefaultKeyFileName => '密钥文件.keyx';
 
   @override
-  String get createDirInstallError => '无法写入此目录（不能保存在应用安装目录）';
-
-  @override
-  String get createDirInvalidError => '无法写入此目录';
-
-  @override
   String get createExistingKeyReadError => '无法读取密钥文件';
 
   @override
@@ -978,9 +969,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get createTitle => '新建密码库';
 
   @override
-  String get createDismissError => '关闭错误提示';
-
-  @override
   String get createSubmitting => '正在创建…';
 
   @override
@@ -996,47 +984,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get createHideConfirmPassword => '隐藏确认主密码';
 
   @override
-  String get createNoFolderSelected => '尚未选择文件夹';
-
-  @override
   String get createSaveTo => '保存到';
 
   @override
-  String get createChooseFolder => '选择文件夹…';
-
-  @override
-  String get createCheckingFolder => '正在检查文件夹…';
-
-  @override
   String get createAddStorage => '添加存储';
-
-  @override
-  String createLocalWithPath(String path) {
-    return '本机 · $path';
-  }
-
-  @override
-  String get createNoFolder => '未选择文件夹';
-
-  @override
-  String get createSameDirHint => '建议与密码库分开存放';
-
-  @override
-  String get createNoKeyFileSelected => '未选择密钥文件';
-
-  @override
-  String get createChooseFile => '选择文件…';
 
   @override
   String get createKeyModeNone => '不使用密钥文件';
 
   @override
   String get createKeyModeGenerate => '新建密钥文件';
-
-  @override
-  String createKeyModeGenerateSubtitle(String name) {
-    return '生成 $name（仅存本机）';
-  }
 
   @override
   String get createKeyModeExisting => '选择已有密钥文件';
@@ -1135,9 +1092,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteStorageAdded => '已添加存储';
 
   @override
-  String get remoteDeleteConfirmTitle => '删除存储？';
-
-  @override
   String get remoteDeleteConfirmDetail => '仅从 Keeva 移除，不删除云端文件。';
 
   @override
@@ -1172,21 +1126,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remoteWebdavUpdateAuth => '更新授权';
-
-  @override
-  String get remoteDropboxStatusCustom => '当前：自定义';
-
-  @override
-  String get remoteDropboxStatusBuiltin => '当前：内置';
-
-  @override
-  String get remoteDropboxStatusUnconfigured => '当前：未配置';
-
-  @override
-  String get remoteDropboxStatusUnconfiguredLong => '当前：未配置（Dropbox 暂不可用）';
-
-  @override
-  String get remoteDropboxConfigure => '配置…';
 
   @override
   String get remoteDropboxCloseDialog => '关闭 Dropbox App Key 设置';
@@ -1228,15 +1167,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteDropboxRedirectLabel => '回调地址';
 
   @override
-  String get remoteDropboxRedirectCopy => '复制回调地址';
-
-  @override
   String remoteDropboxRedirectCopyFor(String platform) {
     return '复制 $platform 回调地址';
   }
-
-  @override
-  String get remoteDropboxRedirectHelper => '在 Dropbox 控制台添加以上回调。';
 
   @override
   String get remoteDropboxLockFirstDetail => '请先锁定当前 Dropbox 密码库后再修改';
@@ -1248,16 +1181,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteDropboxChangeUnavailableShort => '当前暂不可修改 Dropbox App Key';
 
   @override
-  String get remoteDropboxCustomKeyLabel => '自定义 App Key';
-
-  @override
   String autofillPairingTitle(String browser) {
     return '允许$browser连接？';
-  }
-
-  @override
-  String autofillPairingSubject(String id) {
-    return '扩展标识：$id';
   }
 
   @override
@@ -1442,33 +1367,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autofillAndroidSectionTitle => '系统自动填充';
 
   @override
-  String get autofillAndroidSubtitle => '仅响应系统自动填充请求';
-
-  @override
-  String get autofillAndroidOpenSettings => '打开系统设置';
-
-  @override
-  String get autofillAndroidChromeEnabled => 'Chrome 第三方自动填充已开启';
-
-  @override
-  String get autofillAndroidChromeDisabled => 'Chrome 第三方自动填充未开启';
-
-  @override
-  String get autofillAndroidChromeEnabledDesc => 'Chrome 已开启原生第三方自动填充';
-
-  @override
-  String get autofillAndroidChromeDisabledDesc =>
-      '请在 Chrome 设置开启“使用其他服务自动填充”并重启 Chrome';
-
-  @override
-  String get autofillAndroidOpenChromeSettings => '打开 Chrome 设置';
-
-  @override
-  String autofillExtensionRowLabel(String id) {
-    return 'Chrome 扩展 · $id';
-  }
-
-  @override
   String get passkeyBlockReadOnly => '密码库为只读';
 
   @override
@@ -1640,19 +1538,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsUnlockLandingLastSection => '上次停留';
 
   @override
-  String settingsSummarySecurityWithQuick(String idle, String clipboard) {
-    return '快速解锁 · 闲置 $idle · 剪贴板 $clipboard';
-  }
-
-  @override
-  String settingsSummarySecurity(String idle, String clipboard) {
-    return '闲置 $idle · 剪贴板 $clipboard';
-  }
-
-  @override
-  String get settingsSummaryAutofill => '系统自动填充与通行密钥';
-
-  @override
   String settingsSummaryVaultCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1675,35 +1560,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String settingsSummaryHistoryMax(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '保留 $count 个历史版本',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get settingsSummaryHistoryEnabled => '保留历史版本';
-
-  @override
-  String get settingsSummaryHistoryDisabled => '不保留历史版本';
-
-  @override
-  String get settingsSummaryCredsWithKey => '主密码 · 密钥文件';
-
-  @override
   String get settingsSummaryDiagnosticsEnabled => '日志已开启';
 
   @override
-  String get settingsSummaryDiagnosticsDisabled => '日志未开启';
-
-  @override
   String get settingsSummaryDiagnosticsHasLogs => '已有日志';
-
-  @override
-  String get settingsSummaryDiagnosticsReadFailed => '日志状态读取失败';
 
   @override
   String get settingsSectionQuickUnlock => '快速解锁';
@@ -1892,23 +1752,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateSaveSettingFailed => '无法保存设置';
 
   @override
-  String updateVersionUpToDate(String version) {
-    return '$version · 已是最新版本';
-  }
-
-  @override
-  String updateVersionChecking(String version) {
-    return '$version · 正在检查…';
-  }
-
-  @override
   String get updateCheckButton => '检查更新';
 
   @override
   String get updateAutoCheckTitle => '自动检查更新';
-
-  @override
-  String get updateCheckingLabel => '正在检查更新';
 
   @override
   String updateNewVersion(String version) {
@@ -1977,19 +1824,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonDone => '完成';
 
   @override
-  String get commonConfirm => '确认';
-
-  @override
   String get commonCreate => '创建';
-
-  @override
-  String get commonChoose => '选择';
-
-  @override
-  String get commonChooseEllipsis => '选择…';
-
-  @override
-  String get commonPleaseWait => '请稍候';
 
   @override
   String get commonOperationFailedRetry => '操作失败，请稍后重试';
@@ -2088,9 +1923,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonOffline => '离线';
 
   @override
-  String get commonOfflineCacheReadOnly => '离线缓存 · 只读';
-
-  @override
   String get commonKeyFile => '密钥文件';
 
   @override
@@ -2116,9 +1948,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get commonSettings => '设置';
-
-  @override
-  String get commonSearch => '搜索';
 
   @override
   String get commonView => '查看';
@@ -2441,9 +2270,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get structureActionTrash => '移入回收站';
-
-  @override
-  String get structureActionEmptyEllipsis => '清空回收站…';
 
   @override
   String get structureActionDeleteEllipsis => '永久删除…';
@@ -2842,9 +2668,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navVaultFallback => '密码库';
 
   @override
-  String get navFileReadOnlyPermission => '此文件只允许读取';
-
-  @override
   String navVaultReadOnlyA11y(String name) {
     return '$name，只读';
   }
@@ -2988,15 +2811,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get credentialsSectionTitle => '凭据';
-
-  @override
-  String get credentialsChangeEllipsis => '更改…';
-
-  @override
-  String get credentialsSetupEllipsis => '设置…';
-
-  @override
-  String get credentialsInvalidationHint => '更改主密码或密钥文件后，旧凭据将立即失效。';
 
   @override
   String get credentialsKeyFileGenerationUncertain => '无法确认是否已生成，请检查目标位置';
@@ -3161,72 +2975,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryHistorySizeLimit => '大小上限';
 
   @override
-  String get transferCloseCsvConfirm => '关闭 CSV 导出确认';
-
-  @override
-  String get transferKeyFileOptional => '密钥文件（可选）';
-
-  @override
-  String get transferHideMasterPassword => '隐藏主密码';
-
-  @override
-  String get transferShowMasterPassword => '显示主密码';
-
-  @override
-  String transferReplaceKeyFileWithName(String name) {
-    return '更换密钥文件 · $name';
-  }
-
-  @override
-  String get transferChooseKeyFile => '选择密钥文件';
-
-  @override
-  String get transferRemoveKeyFile => '移除密钥文件';
-
-  @override
-  String get transferUnlockFile => '解锁文件';
-
-  @override
-  String get transferSummaryFormat => '文件格式';
-
-  @override
-  String get transferSummaryTargetGroup => '目标分组';
-
-  @override
-  String get transferSummaryEntries => '条目';
-
-  @override
-  String get transferSummarySkippedDetail => '已跳过（缺少必填项或无法解析）';
-
-  @override
-  String get transferSummarySkipped => '已跳过';
-
-  @override
-  String get transferConfirmImport => '确认导入';
-
-  @override
-  String get transferExportPlainCsv => '导出明文 CSV';
-
-  @override
-  String get transferExportPlainCsvTitle => '导出明文 CSV？';
-
-  @override
-  String get transferExportPlainCsvWarning => '密码将以明文保存，不含回收站、附件和历史版本';
-
-  @override
-  String get transferHideCurrentPassword => '隐藏当前主密码';
-
-  @override
-  String get transferShowCurrentPassword => '显示当前主密码';
-
-  @override
   String get transferErrorUnrecognizedFormat => '不支持此文件格式';
 
   @override
   String get transferErrorEmptySource => '文件中没有可导入的条目';
-
-  @override
-  String get transferErrorEncryptedJson => '不支持加密的 Bitwarden JSON，请导出未加密文件后重试';
 
   @override
   String get transferErrorTooLarge => '所选文件超过大小限制';
@@ -3254,80 +3006,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get transferErrorEncodeFailed => '生成导出文件失败';
-
-  @override
-  String get transferFileErrorInvalidReference => '文件权限已失效，请重新选择';
-
-  @override
-  String get transferFileErrorNotFound => '找不到所选文件，请确认文件位置后重新选择';
-
-  @override
-  String get transferFileErrorPermissionDenied => '没有访问所选文件的权限，请检查权限后重试';
-
-  @override
-  String get transferFileErrorTooLarge => '所选文件超过大小限制';
-
-  @override
-  String get transferFileErrorAlreadyExists => '文件已存在，请更换文件名';
-
-  @override
-  String get transferFileErrorOutcomeUncertain => '无法确认是否写入，请检查目标位置';
-
-  @override
-  String get transferFileErrorIo => '读写文件失败，请检查文件状态后重试';
-
-  @override
-  String get transferFileErrorUnexpected => '文件操作失败，请稍后重试';
-
-  @override
-  String get transferApiErrorStale => '密码库已锁定，请重新解锁';
-
-  @override
-  String get transferApiErrorBusy => '正在执行其他操作，请稍候';
-
-  @override
-  String get transferApiErrorReadOnly => '只读密码库无法导入';
-
-  @override
-  String get transferApiErrorNotReady => '导入尚未就绪，请重新选择文件';
-
-  @override
-  String get transferApiErrorWrongPassword => '主密码不正确，请重新输入';
-
-  @override
-  String get transferApiErrorUnsupported => '当前位置不支持此操作';
-
-  @override
-  String get transferSourceGeneric => '通用';
-
-  @override
-  String transferImportSuccess(int count, String group) {
-    return '已导入 $count 个条目到「$group」';
-  }
-
-  @override
-  String get transferExportKdbxSuccess => '已导出 KDBX 副本';
-
-  @override
-  String get transferExportCsvSuccess => '已导出明文 CSV';
-
-  @override
-  String get transferImportUnavailable => '当前无法导入，请稍后再试';
-
-  @override
-  String get transferImportingEllipsis => '正在导入…';
-
-  @override
-  String get transferLocalFile => '本地文件';
-
-  @override
-  String get transferEncryptedKdbxCopy => '加密 KDBX 副本';
-
-  @override
-  String get transferPlainCsv => '明文 CSV';
-
-  @override
-  String get transferExportingEllipsis => '正在导出…';
 
   @override
   String generatorExcludedInvalid(int max) {
@@ -3467,13 +3145,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateReleaseNotesTitle => '更新内容';
 
   @override
-  String get updateReadyBody => '点击下方按钮完成安装';
-
-  @override
   String get vaultInfoSourceLabel => '来源';
-
-  @override
-  String get vaultInfoFileLabel => '文件';
 
   @override
   String get vaultInfoForgetRecent => '从最近打开中移除';
@@ -3823,11 +3495,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autofillAndroidChromeDisabledShort => '请在 Chrome 开启“使用其他服务自动填充”';
 
   @override
-  String createKeyModeGenerateSubtitleLocal(String name) {
-    return '创建时保存 $name';
-  }
-
-  @override
   String get createKeyLocalOnlyNote => '新建的密钥文件仅保存在本机。';
 
   @override
@@ -3855,12 +3522,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get commonOfflineCache => '离线缓存';
-
-  @override
-  String get vaultInfoFormatLabel => '格式';
-
-  @override
-  String get vaultInfoStatusLabel => '状态';
 
   @override
   String get navNoTagsSubtitle => '编辑条目时可为条目添加标签';
@@ -4276,9 +3937,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutLicenseViewFull => '查看完整协议';
-
-  @override
-  String get aboutLicenseThirdPartyTitle => '第三方组件';
 
   @override
   String get aboutLicenseBundledTitle => '内置资源与随包代码';
