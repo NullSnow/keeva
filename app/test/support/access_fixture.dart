@@ -301,6 +301,7 @@ class AccessFixture with WorkspaceFixtureResponses implements RustLibApi {
   )?
   remoteCreateReply;
   FutureOr<ClipboardCopyOutcomeView> Function()? copyDropboxRedirectReply;
+  final copiedDropboxRedirects = <DropboxRedirectKindView>[];
   CreateValidationErrorView? nextCreateValidationError;
   SaveBlockKindView? saveBlock;
   final reloaded = <String>[];
@@ -858,13 +859,25 @@ class AccessFixture with WorkspaceFixtureResponses implements RustLibApi {
   final systemAutofillQueries = <SystemAutofillQueryView>[];
 
   @override
-  String crateApiVaultDropboxRedirectUri() => 'keeva://auth/dropbox';
+  List<DropboxRedirectUriView> crateApiVaultDropboxRedirectUris() => const [
+    DropboxRedirectUriView(
+      kind: DropboxRedirectKindView.customScheme,
+      uri: 'keeva://auth/dropbox',
+    ),
+    DropboxRedirectUriView(
+      kind: DropboxRedirectKindView.loopback,
+      uri: 'http://127.0.0.1:28741/auth/dropbox',
+    ),
+  ];
 
   @override
-  Future<ClipboardCopyOutcomeView>
-  crateApiVaultCopyDropboxRedirectUri() async =>
-      await (copyDropboxRedirectReply?.call() ??
-          ClipboardCopyOutcomeView.copied(clearAfterMs: BigInt.from(30000)));
+  Future<ClipboardCopyOutcomeView> crateApiVaultCopyDropboxRedirectUri({
+    required DropboxRedirectKindView kind,
+  }) async {
+    copiedDropboxRedirects.add(kind);
+    return await (copyDropboxRedirectReply?.call() ??
+        ClipboardCopyOutcomeView.copied(clearAfterMs: BigInt.from(30000)));
+  }
 
   @override
   String crateApiWorkspaceSaveFormatHistoryCount({PlatformInt64? count}) {

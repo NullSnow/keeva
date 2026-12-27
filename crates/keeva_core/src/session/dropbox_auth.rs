@@ -83,18 +83,43 @@ impl DropboxAuthState {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DropboxRedirectKind {
+    CustomScheme,
+    Loopback,
+}
+
+impl DropboxRedirectKind {
+    pub const ALL: [Self; 2] = [Self::CustomScheme, Self::Loopback];
+
+    pub const fn uri(self) -> &'static str {
+        match self {
+            Self::CustomScheme => dropbox::REDIRECT_URI,
+            Self::Loopback => dropbox::LOOPBACK_REDIRECT_URI,
+        }
+    }
+}
+
 impl Core {
     pub fn dropbox_redirect_uri(&self) -> &'static str {
         self.dropbox_redirect_uri
     }
 
     pub fn copy_dropbox_redirect_uri(&self) -> Reply {
+        self.queue_dropbox_redirect_copy(self.dropbox_redirect_uri)
+    }
+
+    pub fn copy_dropbox_redirect_uri_for(&self, kind: DropboxRedirectKind) -> Reply {
+        self.queue_dropbox_redirect_copy(kind.uri())
+    }
+
+    fn queue_dropbox_redirect_copy(&self, uri: &'static str) -> Reply {
         self.with(|state| {
             if state.access.stopped {
                 return Reply::default();
             }
             state.queue_clipboard_write(
-                Zeroizing::new(self.dropbox_redirect_uri.to_owned()),
+                Zeroizing::new(uri.to_owned()),
                 ClipboardSource::Entry,
                 ClipboardField::Custom("Redirect URI".to_owned()),
                 None,

@@ -599,9 +599,17 @@
   "remoteDropboxLockFirst": "Lock the active Dropbox vault first",
   "remoteDropboxResetDefault": "Restore default",
   "remoteDropboxClearCustom": "Clear custom",
-  "remoteDropboxRedirectLabel": "Redirect URI",
+  "remoteDropboxRedirectLabel": "Redirect URIs",
   "remoteDropboxRedirectCopy": "Copy redirect URI",
-  "remoteDropboxRedirectHelper": "Add this URI as an OAuth redirect URI in the Dropbox Developer Console",
+  "remoteDropboxRedirectCopyFor": "Copy {platform} redirect URI",
+  "@remoteDropboxRedirectCopyFor": {
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteDropboxRedirectHelper": "Add these redirect URIs in the Dropbox Console.",
   "remoteDropboxLockFirstDetail": "Lock the active Dropbox vault before editing",
   "remoteDropboxChangeUnavailable": "Unable to change Dropbox App Key right now. Try again later.",
   "remoteDropboxChangeUnavailableShort": "Dropbox App Key cannot be changed right now",
@@ -635,6 +643,7 @@
   "autofillBrowserEdge": "Edge extension",
   "autofillBrowserFirefox": "Firefox extension",
   "autofillBrowserGeneric": "browser extension",
+  "autofillBrowserRowGeneric": "Browser extension",
   "autofillPasskeyTitle": "Passkey",
   "autofillPasskeyExpired": "Passkey request expired and was reloaded",
   "autofillPasskeyAssertFailed": "Unable to complete passkey verification. Please retry.",
@@ -691,9 +700,9 @@
   "autofillRevokeDetail": "You will need to authorize it again",
   "autofillRevokeAction": "Revoke",
   "autofillServiceStopped": "Service not running",
-  "autofillChromeExtensionTitle": "Browser extension",
-  "autofillBrowserTitle": "Browser autofill",
-  "autofillAuthorizedBrowsersTitle": "Authorized browsers",
+  "autofillChromeExtensionTitle": "Browser",
+  "autofillBrowserTitle": "Enable extension",
+  "autofillAuthorizedBrowsersTitle": "Authorized",
   "autofillRefreshing": "Refreshing…",
   "autofillNoAuthorizedExtensions": "No authorized extensions",
   "autofillIssueSecureStore": "Unable to access system secure storage",
@@ -858,6 +867,7 @@
   "settingsSectionAutoLock": "Auto-lock",
   "settingsSectionClipboard": "Clipboard",
   "settingsSectionStartup": "Startup",
+  "settingsSectionSync": "Sync",
   "settingsUnlockLandingTitle": "Default view after unlock",
   "settingsQuickUnlockChecking": "Checking quick unlock status…",
   "settingsQuickUnlockBiometricPaused": "{name} · Biometrics temporarily unavailable",
@@ -2006,6 +2016,7 @@
   "remoteDropboxStatusCustomShort": "Custom",
   "remoteDropboxStatusBuiltinShort": "Built-in",
   "remoteDropboxStatusUnconfiguredShort": "Not configured",
+  "remoteDropboxRowTitle": "Dropbox key",
   "remoteDeleteConfirmTitleNamed": "Delete “{name}”?",
   "@remoteDeleteConfirmTitleNamed": {
     "placeholders": {

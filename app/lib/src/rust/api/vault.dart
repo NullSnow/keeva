@@ -12,17 +12,18 @@ import 'ui.dart';
 part 'vault.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `read_source_bytes_for_relocate`, `sync_appearance_side_effects`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// 评估新主密码强度（新建库强度条）。不保存密码。
 StrengthView passwordStrength({required String password}) =>
     RustLib.instance.api.crateApiVaultPasswordStrength(password: password);
 
-String dropboxRedirectUri() =>
-    RustLib.instance.api.crateApiVaultDropboxRedirectUri();
+List<DropboxRedirectUriView> dropboxRedirectUris() =>
+    RustLib.instance.api.crateApiVaultDropboxRedirectUris();
 
-Future<ClipboardCopyOutcomeView> copyDropboxRedirectUri() =>
-    RustLib.instance.api.crateApiVaultCopyDropboxRedirectUri();
+Future<ClipboardCopyOutcomeView> copyDropboxRedirectUri({
+  required DropboxRedirectKindView kind,
+}) => RustLib.instance.api.crateApiVaultCopyDropboxRedirectUri(kind: kind);
 
 SettingsProjectionView settingsProjection() =>
     RustLib.instance.api.crateApiVaultSettingsProjection();
@@ -82,6 +83,26 @@ enum ClipboardTimeoutView { fifteenSeconds, thirtySeconds, oneMinute }
 enum ColorStyleView { ocean, violet, emerald, terracotta, amber, berry }
 
 enum DropboxAppKeyBlockReasonView { activeDropboxVault, unavailable }
+
+enum DropboxRedirectKindView { customScheme, loopback }
+
+class DropboxRedirectUriView {
+  final DropboxRedirectKindView kind;
+  final String uri;
+
+  const DropboxRedirectUriView({required this.kind, required this.uri});
+
+  @override
+  int get hashCode => kind.hashCode ^ uri.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DropboxRedirectUriView &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          uri == other.uri;
+}
 
 enum DropboxSupportErrorView { invalidAppKey, activeDropboxVault, storage }
 

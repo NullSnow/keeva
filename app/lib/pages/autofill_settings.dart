@@ -11,36 +11,44 @@ import '../theme/theme.dart';
 import '../ui/ui.dart';
 import 'app_settings_detail_pane.dart' show SettingsNote;
 
-({String browserLabel, String shortId, bool startsWithAscii})
+({String browserLabel, String rowLabel, String shortId, bool startsWithAscii})
 parseAutofillClientId(String raw, {AppLocalizations? l10n}) {
   final l = l10n ?? lookupAppLocalizations(const Locale('zh'));
   final hashIndex = raw.indexOf('#');
   final head = hashIndex >= 0 ? raw.substring(0, hashIndex) : raw;
   final fingerprint = hashIndex >= 0 ? raw.substring(hashIndex + 1) : '';
-  final (label, body, ascii) = switch (head) {
+  final (label, rowLabel, body, ascii) = switch (head) {
     final s when s.startsWith('chrome:') => (
       l.autofillBrowserChrome,
+      'Chrome',
       s.substring(7),
       true,
     ),
     final s when s.startsWith('edge:') => (
       l.autofillBrowserEdge,
+      'Edge',
       s.substring(5),
       true,
     ),
     final s when s.startsWith('firefox:') => (
       l.autofillBrowserFirefox,
+      'Firefox',
       s.substring(8),
       true,
     ),
-    _ => (l.autofillBrowserGeneric, head, false),
+    _ => (l.autofillBrowserGeneric, l.autofillBrowserRowGeneric, head, false),
   };
   final shortId = fingerprint.isNotEmpty
       ? fingerprint
       : body.length > 8
       ? body.substring(0, 8)
       : body;
-  return (browserLabel: label, shortId: shortId, startsWithAscii: ascii);
+  return (
+    browserLabel: label,
+    rowLabel: rowLabel,
+    shortId: shortId,
+    startsWithAscii: ascii,
+  );
 }
 
 class AutofillSettings extends StatefulWidget {
@@ -151,8 +159,8 @@ class _AutofillSettingsState extends State<AutofillSettings> {
         lookupAppLocalizations(const Locale('en'));
     final parsed = parseAutofillClientId(id, l10n: l10n);
     final subject = parsed.shortId.isEmpty
-        ? parsed.browserLabel
-        : '${parsed.browserLabel} · ${parsed.shortId}';
+        ? parsed.rowLabel
+        : '${parsed.rowLabel} · ${parsed.shortId}';
     final confirmed = await _confirmation.ask(
       context,
       title: l10n.autofillRevokeTitle,
@@ -479,7 +487,7 @@ class _AuthorizedBrowserRowState extends State<_AuthorizedBrowserRow> {
     final parsed = parseAutofillClientId(id, l10n: l10n);
     final onRevoke = widget.onRevoke;
     return SettingsActionRow(
-      title: parsed.browserLabel,
+      title: parsed.rowLabel,
       subtitle: parsed.shortId.isEmpty ? null : parsed.shortId,
       actions: [
         KButton(

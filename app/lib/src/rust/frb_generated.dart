@@ -86,7 +86,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1778798712;
+  int get rustContentHash => 761437894;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -182,7 +182,9 @@ abstract class RustLibApi extends BaseApi {
 
   bool crateApiCloseCloseRequestActive({required String requestId});
 
-  Future<ClipboardCopyOutcomeView> crateApiVaultCopyDropboxRedirectUri();
+  Future<ClipboardCopyOutcomeView> crateApiVaultCopyDropboxRedirectUri({
+    required DropboxRedirectKindView kind,
+  });
 
   Future<CreateVaultOutcomeView> crateApiSessionCreateVaultValidated({
     required String name,
@@ -215,7 +217,7 @@ abstract class RustLibApi extends BaseApi {
     required DraftSaveIssueView issue,
   });
 
-  String crateApiVaultDropboxRedirectUri();
+  List<DropboxRedirectUriView> crateApiVaultDropboxRedirectUris();
 
   Future<void> crateApiDiagnosticsExportDiagnosticLogs();
 
@@ -1592,11 +1594,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<ClipboardCopyOutcomeView> crateApiVaultCopyDropboxRedirectUri() {
+  Future<ClipboardCopyOutcomeView> crateApiVaultCopyDropboxRedirectUri({
+    required DropboxRedirectKindView kind,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_dropbox_redirect_kind_view(kind, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -1609,14 +1614,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiVaultCopyDropboxRedirectUriConstMeta,
-        argValues: [],
+        argValues: [kind],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiVaultCopyDropboxRedirectUriConstMeta =>
-      const TaskConstMeta(debugName: "copy_dropbox_redirect_uri", argNames: []);
+      const TaskConstMeta(
+        debugName: "copy_dropbox_redirect_uri",
+        argNames: ["kind"],
+      );
 
   @override
   Future<CreateVaultOutcomeView> crateApiSessionCreateVaultValidated({
@@ -1867,7 +1875,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  String crateApiVaultDropboxRedirectUri() {
+  List<DropboxRedirectUriView> crateApiVaultDropboxRedirectUris() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -1875,18 +1883,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
+          decodeSuccessData: sse_decode_list_dropbox_redirect_uri_view,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiVaultDropboxRedirectUriConstMeta,
+        constMeta: kCrateApiVaultDropboxRedirectUrisConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiVaultDropboxRedirectUriConstMeta =>
-      const TaskConstMeta(debugName: "dropbox_redirect_uri", argNames: []);
+  TaskConstMeta get kCrateApiVaultDropboxRedirectUrisConstMeta =>
+      const TaskConstMeta(debugName: "dropbox_redirect_uris", argNames: []);
 
   @override
   Future<void> crateApiDiagnosticsExportDiagnosticLogs() {
@@ -7558,6 +7566,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DropboxRedirectKindView dco_decode_dropbox_redirect_kind_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DropboxRedirectKindView.values[raw as int];
+  }
+
+  @protected
+  DropboxRedirectUriView dco_decode_dropbox_redirect_uri_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return DropboxRedirectUriView(
+      kind: dco_decode_dropbox_redirect_kind_view(arr[0]),
+      uri: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
   DropboxSupportErrorView dco_decode_dropbox_support_error_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return DropboxSupportErrorView.values[raw as int];
@@ -8046,6 +8072,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>)
         .map(dco_decode_draft_standard_field_view)
+        .toList();
+  }
+
+  @protected
+  List<DropboxRedirectUriView> dco_decode_list_dropbox_redirect_uri_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_dropbox_redirect_uri_view)
         .toList();
   }
 
@@ -11744,6 +11780,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DropboxRedirectKindView sse_decode_dropbox_redirect_kind_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DropboxRedirectKindView.values[inner];
+  }
+
+  @protected
+  DropboxRedirectUriView sse_decode_dropbox_redirect_uri_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_dropbox_redirect_kind_view(deserializer);
+    var var_uri = sse_decode_String(deserializer);
+    return DropboxRedirectUriView(kind: var_kind, uri: var_uri);
+  }
+
+  @protected
   DropboxSupportErrorView sse_decode_dropbox_support_error_view(
     SseDeserializer deserializer,
   ) {
@@ -12389,6 +12444,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <DraftStandardFieldView>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_draft_standard_field_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DropboxRedirectUriView> sse_decode_list_dropbox_redirect_uri_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DropboxRedirectUriView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_dropbox_redirect_uri_view(deserializer));
     }
     return ans_;
   }
@@ -16764,6 +16833,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_dropbox_redirect_kind_view(
+    DropboxRedirectKindView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_dropbox_redirect_uri_view(
+    DropboxRedirectUriView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_dropbox_redirect_kind_view(self.kind, serializer);
+    sse_encode_String(self.uri, serializer);
+  }
+
+  @protected
   void sse_encode_dropbox_support_error_view(
     DropboxSupportErrorView self,
     SseSerializer serializer,
@@ -17296,6 +17384,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_draft_standard_field_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_dropbox_redirect_uri_view(
+    List<DropboxRedirectUriView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_dropbox_redirect_uri_view(item, serializer);
     }
   }
 

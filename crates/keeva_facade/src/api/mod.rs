@@ -10,7 +10,7 @@
 //!   `generator_discard`, `autofill_web_passkey_create_view`, `passkey_cancel_create`,
 //!   `list_connections`, `remote_error_for_unavailable`, `remote_browse`,
 //!   `workspace_read_totp`, `workspace_read_totp_codes`, `password_strength`,
-//!   `dropbox_redirect_uri`, `settings_projection`, `workspace_start`, `workspace_browse`,
+//!   `dropbox_redirect_uris`, `settings_projection`, `workspace_start`, `workspace_browse`,
 //!   `workspace_draft_groups`, `workspace_entry`, `workspace_reveal`, `workspace_icon`,
 //!   `workspace_{begin,resume,update,discard}_draft`, `workspace_fill_draft_password`,
 //!   `workspace_preview_draft_totp_manual`, `workspace_refresh_draft_totp_preview`,

@@ -2366,7 +2366,7 @@ abstract class AppLocalizations {
   /// No description provided for @remoteDropboxRedirectLabel.
   ///
   /// In en, this message translates to:
-  /// **'Redirect URI'**
+  /// **'Redirect URIs'**
   String get remoteDropboxRedirectLabel;
 
   /// No description provided for @remoteDropboxRedirectCopy.
@@ -2375,10 +2375,16 @@ abstract class AppLocalizations {
   /// **'Copy redirect URI'**
   String get remoteDropboxRedirectCopy;
 
+  /// No description provided for @remoteDropboxRedirectCopyFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {platform} redirect URI'**
+  String remoteDropboxRedirectCopyFor(String platform);
+
   /// No description provided for @remoteDropboxRedirectHelper.
   ///
   /// In en, this message translates to:
-  /// **'Add this URI as an OAuth redirect URI in the Dropbox Developer Console'**
+  /// **'Add these redirect URIs in the Dropbox Console.'**
   String get remoteDropboxRedirectHelper;
 
   /// No description provided for @remoteDropboxLockFirstDetail.
@@ -2452,6 +2458,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'browser extension'**
   String get autofillBrowserGeneric;
+
+  /// No description provided for @autofillBrowserRowGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser extension'**
+  String get autofillBrowserRowGeneric;
 
   /// No description provided for @autofillPasskeyTitle.
   ///
@@ -2666,19 +2678,19 @@ abstract class AppLocalizations {
   /// No description provided for @autofillChromeExtensionTitle.
   ///
   /// In en, this message translates to:
-  /// **'Browser extension'**
+  /// **'Browser'**
   String get autofillChromeExtensionTitle;
 
   /// No description provided for @autofillBrowserTitle.
   ///
   /// In en, this message translates to:
-  /// **'Browser autofill'**
+  /// **'Enable extension'**
   String get autofillBrowserTitle;
 
   /// No description provided for @autofillAuthorizedBrowsersTitle.
   ///
   /// In en, this message translates to:
-  /// **'Authorized browsers'**
+  /// **'Authorized'**
   String get autofillAuthorizedBrowsersTitle;
 
   /// No description provided for @autofillRefreshing.
@@ -3208,6 +3220,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Startup'**
   String get settingsSectionStartup;
+
+  /// No description provided for @settingsSectionSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get settingsSectionSync;
 
   /// No description provided for @settingsUnlockLandingTitle.
   ///
@@ -7162,6 +7180,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not configured'**
   String get remoteDropboxStatusUnconfiguredShort;
+
+  /// No description provided for @remoteDropboxRowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dropbox key'**
+  String get remoteDropboxRowTitle;
 
   /// No description provided for @remoteDeleteConfirmTitleNamed.
   ///

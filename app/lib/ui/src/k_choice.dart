@@ -8,11 +8,13 @@ class KChoice extends StatelessWidget {
     required this.selected,
     required this.onPressed,
     this.preview,
+    this.showLabel = true,
+    this.showCheckBadge = true,
   });
 
   final String label;
   final Widget? preview;
-  final bool selected;
+  final bool selected, showLabel, showCheckBadge;
   final VoidCallback? onPressed;
 
   @override
@@ -69,21 +71,32 @@ class KChoice extends StatelessWidget {
                 horizontal: KSpace.md,
                 vertical: KSpace.sm,
               ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (preview != null) ...[
-              preview,
-              const SizedBox(height: KSpace.sm),
-            ],
-            content,
-          ],
+        child: hasPreview && !showLabel
+            ? Center(child: preview)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (preview != null) ...[
+                    preview,
+                    const SizedBox(height: KSpace.sm),
+                  ],
+                  content,
+                ],
+              ),
+      ),
+    );
+    final checkBadge = SizedBox.square(
+      dimension: KControlShared.previewCheck,
+      child: DecoratedBox(
+        decoration: BoxDecoration(shape: BoxShape.circle, color: c.primary),
+        child: Center(
+          child: GlyphIcon(Glyph.check, size: KIconSize.sm, color: c.onPrimary),
         ),
       ),
     );
-    return Semantics(
+    final choice = Semantics(
       checked: selected,
       inMutuallyExclusiveGroup: true,
       child: _KPressable(
@@ -109,26 +122,16 @@ class KChoice extends StatelessWidget {
                     fit: StackFit.passthrough,
                     children: [
                       body,
-                      if (selected)
+                      if (selected && showCheckBadge)
                         PositionedDirectional(
-                          top: KControlShared.previewCheckInset,
-                          end: KControlShared.previewCheckInset,
-                          child: SizedBox.square(
-                            dimension: KControlShared.previewCheck,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: c.primary,
-                              ),
-                              child: Center(
-                                child: GlyphIcon(
-                                  Glyph.check,
-                                  size: KIconSize.sm,
-                                  color: c.onPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
+                          top: showLabel ? KControlShared.previewCheckInset : 0,
+                          bottom: showLabel ? null : 0,
+                          end: showLabel
+                              ? KControlShared.previewCheckInset
+                              : KSpace.sm,
+                          child: showLabel
+                              ? checkBadge
+                              : Center(child: checkBadge),
                         ),
                     ],
                   )
@@ -137,6 +140,9 @@ class KChoice extends StatelessWidget {
         ),
       ),
     );
+    return hasPreview && !showLabel
+        ? KTooltip(message: label, excludeFromSemantics: true, child: choice)
+        : choice;
   }
 }
 

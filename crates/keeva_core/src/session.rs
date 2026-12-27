@@ -19,6 +19,7 @@ mod diagnostics;
 mod dispatch;
 pub mod draft;
 mod dropbox_auth;
+pub use dropbox_auth::DropboxRedirectKind;
 mod export;
 mod export_tx;
 pub mod generator;

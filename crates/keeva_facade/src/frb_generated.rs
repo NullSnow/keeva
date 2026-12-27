@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1778798712;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 761437894;
 
 // Section: executor
 
@@ -942,10 +942,13 @@ fn wire__crate__api__vault__copy_dropbox_redirect_uri_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_kind =
+                <crate::api::vault::DropboxRedirectKindView>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(crate::api::vault::copy_dropbox_redirect_uri())?;
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::vault::copy_dropbox_redirect_uri(api_kind))?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1229,14 +1232,14 @@ fn wire__crate__api__workspace_save__draft_save_issue_retryable_impl(
         },
     )
 }
-fn wire__crate__api__vault__dropbox_redirect_uri_impl(
+fn wire__crate__api__vault__dropbox_redirect_uris_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "dropbox_redirect_uri",
+            debug_name: "dropbox_redirect_uris",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -1252,7 +1255,7 @@ fn wire__crate__api__vault__dropbox_redirect_uri_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
-                let output_ok = Ok::<_, ()>(crate::api::vault::dropbox_redirect_uri())?;
+                let output_ok = Ok::<_, ()>(crate::api::vault::dropbox_redirect_uris())?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -7193,6 +7196,30 @@ impl SseDecode for crate::api::vault::DropboxAppKeyBlockReasonView {
     }
 }
 
+impl SseDecode for crate::api::vault::DropboxRedirectKindView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::vault::DropboxRedirectKindView::CustomScheme,
+            1 => crate::api::vault::DropboxRedirectKindView::Loopback,
+            _ => unreachable!("Invalid variant for DropboxRedirectKindView: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::vault::DropboxRedirectUriView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::vault::DropboxRedirectKindView>::sse_decode(deserializer);
+        let mut var_uri = <String>::sse_decode(deserializer);
+        return crate::api::vault::DropboxRedirectUriView {
+            kind: var_kind,
+            uri: var_uri,
+        };
+    }
+}
+
 impl SseDecode for crate::api::vault::DropboxSupportErrorView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7951,6 +7978,20 @@ impl SseDecode for Vec<crate::api::workspace_draft::DraftStandardFieldView> {
             ans_.push(
                 <crate::api::workspace_draft::DraftStandardFieldView>::sse_decode(deserializer),
             );
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::vault::DropboxRedirectUriView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::vault::DropboxRedirectUriView>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -11762,7 +11803,7 @@ fn pde_ffi_dispatcher_sync_impl(
             rust_vec_len,
             data_len,
         ),
-        36 => wire__crate__api__vault__dropbox_redirect_uri_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__vault__dropbox_redirect_uris_impl(ptr, rust_vec_len, data_len),
         39 => {
             wire__crate__api__workspace_save__format_history_count_impl(ptr, rust_vec_len, data_len)
         }
@@ -13606,6 +13647,48 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::vault::DropboxAppKeyBlockReas
     for crate::api::vault::DropboxAppKeyBlockReasonView
 {
     fn into_into_dart(self) -> crate::api::vault::DropboxAppKeyBlockReasonView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::vault::DropboxRedirectKindView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::CustomScheme => 0.into_dart(),
+            Self::Loopback => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::vault::DropboxRedirectKindView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::vault::DropboxRedirectKindView>
+    for crate::api::vault::DropboxRedirectKindView
+{
+    fn into_into_dart(self) -> crate::api::vault::DropboxRedirectKindView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::vault::DropboxRedirectUriView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.uri.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::vault::DropboxRedirectUriView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::vault::DropboxRedirectUriView>
+    for crate::api::vault::DropboxRedirectUriView
+{
+    fn into_into_dart(self) -> crate::api::vault::DropboxRedirectUriView {
         self
     }
 }
@@ -18634,6 +18717,30 @@ impl SseEncode for crate::api::vault::DropboxAppKeyBlockReasonView {
     }
 }
 
+impl SseEncode for crate::api::vault::DropboxRedirectKindView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::vault::DropboxRedirectKindView::CustomScheme => 0,
+                crate::api::vault::DropboxRedirectKindView::Loopback => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::vault::DropboxRedirectUriView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::vault::DropboxRedirectKindView>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.uri, serializer);
+    }
+}
+
 impl SseEncode for crate::api::vault::DropboxSupportErrorView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19290,6 +19397,16 @@ impl SseEncode for Vec<crate::api::workspace_draft::DraftStandardFieldView> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::workspace_draft::DraftStandardFieldView>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::vault::DropboxRedirectUriView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::vault::DropboxRedirectUriView>::sse_encode(item, serializer);
         }
     }
 }

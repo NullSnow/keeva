@@ -227,14 +227,50 @@ impl std::fmt::Debug for SettingsProjectionView {
     }
 }
 
-#[flutter_rust_bridge::frb(sync)]
-pub fn dropbox_redirect_uri() -> String {
-    core().dropbox_redirect_uri().to_owned()
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DropboxRedirectKindView {
+    CustomScheme,
+    Loopback,
 }
 
-pub fn copy_dropbox_redirect_uri() -> ClipboardCopyOutcomeView {
+impl From<keeva_core::DropboxRedirectKind> for DropboxRedirectKindView {
+    fn from(kind: keeva_core::DropboxRedirectKind) -> Self {
+        match kind {
+            keeva_core::DropboxRedirectKind::CustomScheme => Self::CustomScheme,
+            keeva_core::DropboxRedirectKind::Loopback => Self::Loopback,
+        }
+    }
+}
+
+impl From<DropboxRedirectKindView> for keeva_core::DropboxRedirectKind {
+    fn from(kind: DropboxRedirectKindView) -> Self {
+        match kind {
+            DropboxRedirectKindView::CustomScheme => Self::CustomScheme,
+            DropboxRedirectKindView::Loopback => Self::Loopback,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DropboxRedirectUriView {
+    pub kind: DropboxRedirectKindView,
+    pub uri: String,
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn dropbox_redirect_uris() -> Vec<DropboxRedirectUriView> {
+    keeva_core::DropboxRedirectKind::ALL
+        .into_iter()
+        .map(|kind| DropboxRedirectUriView {
+            kind: kind.into(),
+            uri: kind.uri().to_owned(),
+        })
+        .collect()
+}
+
+pub fn copy_dropbox_redirect_uri(kind: DropboxRedirectKindView) -> ClipboardCopyOutcomeView {
     clipboard_copy_outcome_from_events(dispatch_reply_wait_events(
-        core().copy_dropbox_redirect_uri(),
+        core().copy_dropbox_redirect_uri_for(kind.into()),
     ))
 }
 
@@ -766,10 +802,17 @@ mod remote_projection_tests {
 
     #[test]
     fn settings_projection_preserves_redirect_copy_and_role_glyph_remove_enums() {
-        let core_reply = core().copy_dropbox_redirect_uri();
+        let uris = dropbox_redirect_uris();
+        assert_eq!(uris.len(), 2);
+        assert_eq!(uris[0].kind, DropboxRedirectKindView::CustomScheme);
+        assert_eq!(uris[0].uri, keeva_core::DROPBOX_REDIRECT_URI);
+        assert_eq!(uris[1].kind, DropboxRedirectKindView::Loopback);
+        assert_eq!(uris[1].uri, keeva_core::DROPBOX_LOOPBACK_REDIRECT_URI);
+        let core_reply =
+            core().copy_dropbox_redirect_uri_for(keeva_core::DropboxRedirectKind::Loopback);
         assert!(!core_reply.changed());
         assert_eq!(
-            copy_dropbox_redirect_uri(),
+            copy_dropbox_redirect_uri(DropboxRedirectKindView::CustomScheme),
             ClipboardCopyOutcomeView::Failed
         );
         assert_eq!(
@@ -1075,7 +1118,9 @@ mod remote_projection_tests {
                 host,
                 "zh-CN".into(),
             );
-            let events = rt.submit_and_wait_events(local_core.copy_dropbox_redirect_uri());
+            let events = rt.submit_and_wait_events(
+                local_core.copy_dropbox_redirect_uri_for(keeva_core::DropboxRedirectKind::Loopback),
+            );
             assert_eq!(clipboard_copy_outcome_from_events(events), expected);
         }
     }

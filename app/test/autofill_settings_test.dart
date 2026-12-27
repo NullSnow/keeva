@@ -140,11 +140,11 @@ void main() {
       await open(t);
       expect(find.text('自动填充服务未能启动'), findsOneWidget);
       expect(find.text('服务未启动'), findsNothing);
-      expect(find.text('已授权浏览器'), findsNothing);
+      expect(find.text('已授权'), findsNothing);
       api.replyView = _view(enabled: true, listening: true);
       await tapSettings(t, 'autofill-retry');
       expect(api.calls, ['enable true']);
-      expect(find.text('已授权浏览器'), findsOneWidget);
+      expect(find.text('已授权'), findsOneWidget);
       expect(find.text('暂无已授权扩展'), findsOneWidget);
       expect(settingsKey('autofill-retry'), findsNothing);
     },
@@ -234,13 +234,13 @@ void main() {
       await mount(tester);
       expect(settingsKey('settings-category-autofill'), findsOneWidget);
       await tapSettings(tester, 'settings-category-autofill');
-      expect(find.text('浏览器扩展'), findsOneWidget);
-      expect(find.text('浏览器自动填充'), findsOneWidget);
-      expect(find.text('已授权浏览器'), findsNothing);
+      expect(find.text('浏览器'), findsOneWidget);
+      expect(find.text('启用扩展'), findsOneWidget);
+      expect(find.text('已授权'), findsNothing);
       expect(find.byType(SettingsNote), findsNothing);
       api.replyView = _view(enabled: true, listening: true);
       await tapSettings(tester, 'autofill-enabled');
-      expect(find.text('已授权浏览器'), findsOneWidget);
+      expect(find.text('已授权'), findsOneWidget);
       expect(find.byType(SettingsNote), findsOneWidget);
     },
     variant: TargetPlatformVariant({
@@ -295,13 +295,13 @@ void main() {
         ],
       );
       await open(t);
-      expect(find.text('Chrome 扩展'), findsOneWidget);
+      expect(find.text('Chrome'), findsOneWidget);
       expect(find.text('A3F9-2C81'), findsOneWidget);
-      expect(find.text('Edge 扩展'), findsOneWidget);
+      expect(find.text('Edge'), findsOneWidget);
       expect(find.text('10AB-FF22'), findsOneWidget);
-      expect(find.text('Firefox 扩展'), findsOneWidget);
+      expect(find.text('Firefox'), findsOneWidget);
       expect(find.text('9C01-7D4E'), findsOneWidget);
-      expect(find.text('浏览器扩展'), findsNWidgets(2));
+      expect(find.text('浏览器扩展'), findsOneWidget);
       expect(find.text('LegacyId'), findsOneWidget);
       expect(find.textContaining('扩展标识'), findsNothing);
     },
@@ -475,14 +475,14 @@ void main() {
       await open(t);
       expect(find.text('无法连接自动填充服务'), findsOneWidget);
       expect(find.text('自动填充服务未能启动'), findsNothing);
-      expect(find.text('已授权浏览器'), findsNothing);
+      expect(find.text('已授权'), findsNothing);
 
       api.view = _view(enabled: true, listening: false);
       api.uiHub.bump(autofill: true);
       await t.pumpAndSettle();
       expect(find.text('服务未启动'), findsOneWidget);
       expect(find.text('自动填充服务未能启动'), findsNothing);
-      expect(find.text('已授权浏览器'), findsNothing);
+      expect(find.text('已授权'), findsNothing);
     },
     variant: TargetPlatformVariant({
       TargetPlatform.macOS,

@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../host/effect_host.dart';
 import '../l10n/l10n.dart';
-import '../src/rust/api/remote.dart' show ConnectionKindView;
 import '../src/rust/api/ui.dart' show ClipboardCopyOutcomeView_Copied;
 import '../src/rust/api/vault.dart';
 import '../theme/theme.dart';
+import '../ui/glyphs.dart' show Glyph;
 import '../ui/ui.dart';
 
 /// 设置 → 高级中的 Dropbox App Key 配置入口。
@@ -15,26 +15,42 @@ class DropboxAppKeySettingsSection extends StatelessWidget {
   const DropboxAppKeySettingsSection({
     super.key,
     required this.host,
-    this.compact = false,
+    required this.projection,
   });
 
   final EffectHost host;
-  final bool compact;
+  final SettingsProjectionView projection;
+
+  String _statusValue(AppLocalizations l10n) {
+    if ((projection.customDropboxAppKey ?? '').isNotEmpty) {
+      return l10n.remoteDropboxStatusCustomShort;
+    }
+    if (projection.hasBuiltinDropboxAppKey) {
+      return l10n.remoteDropboxStatusBuiltinShort;
+    }
+    return l10n.remoteDropboxStatusUnconfiguredShort;
+  }
 
   @override
-  Widget build(BuildContext context) => SettingsSection(
-    title: 'Dropbox',
-    child: SettingsRows(
-      children: [
-        SettingsDisclosureRow(
-          key: const Key('settings-dropbox-app-key'),
-          title: 'Dropbox App Key',
-          onPressed: () =>
-              unawaited(showDropboxAppKeyDialog(context, host: host)),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('en'));
+    return SettingsSection(
+      title: l10n.settingsSectionSync,
+      child: SettingsRows(
+        children: [
+          SettingsDisclosureRow(
+            key: const Key('settings-dropbox-app-key'),
+            title: l10n.remoteDropboxRowTitle,
+            value: _statusValue(l10n),
+            onPressed: () =>
+                unawaited(showDropboxAppKeyDialog(context, host: host)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 自定义 Dropbox App Key 覆盖对话框（桌面）或底部面板（手机）。
@@ -90,6 +106,13 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
 
   bool get _busy => _saving || _resetting;
 
+  bool get _canSave {
+    if (_busy || !_settings.canChangeDropboxAppKey) return false;
+    final trimmed = _appKey.text.trim();
+    if (trimmed.isEmpty) return false;
+    return trimmed != (_settings.customDropboxAppKey ?? '').trim();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -97,13 +120,6 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
     _appKey.text = _settings.customDropboxAppKey ?? '';
     _settingsChanges = widget.host.settingsChanges.listen((_) => _refresh());
     _accessChanges = widget.host.accessChanges.listen((_) => _refresh());
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted &&
-          _settings.canChangeDropboxAppKey &&
-          _appKeyFocus.canRequestFocus) {
-        _appKeyFocus.requestFocus();
-      }
-    });
   }
 
   @override
@@ -127,25 +143,27 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
       AppLocalizations.of(context) ??
       lookupAppLocalizations(const Locale('en'));
 
-  Future<void> _copyRedirect() async {
+  Future<void> _copyRedirect(DropboxRedirectKindView kind) async {
     if (_copying) return;
     setState(() => _copying = true);
     try {
-      final outcome = await copyDropboxRedirectUri();
+      final outcome = await copyDropboxRedirectUri(kind: kind);
       if (!mounted) return;
       final copied = outcome is ClipboardCopyOutcomeView_Copied;
-      setState(() {
-        _feedback = copied
+      KStatusToast.show(
+        context,
+        copied
             ? _l10n.remoteDropboxRedirectCopied
-            : _l10n.remoteDropboxRedirectCopyFailed;
-        _feedbackError = !copied;
-      });
+            : _l10n.remoteDropboxRedirectCopyFailed,
+        tone: copied ? KToastTone.success : KToastTone.error,
+      );
     } on Object {
       if (!mounted) return;
-      setState(() {
-        _feedback = _l10n.remoteDropboxRedirectCopyFailed;
-        _feedbackError = true;
-      });
+      KStatusToast.show(
+        context,
+        _l10n.remoteDropboxRedirectCopyFailed,
+        tone: KToastTone.error,
+      );
     } finally {
       if (mounted) setState(() => _copying = false);
     }
@@ -225,20 +243,15 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
     }
   }
 
-  String _statusSummary() {
-    if ((_settings.customDropboxAppKey ?? '').isNotEmpty) {
-      return _l10n.remoteDropboxStatusCustom;
-    }
-    if (_settings.hasBuiltinDropboxAppKey) {
-      return _l10n.remoteDropboxStatusBuiltin;
-    }
-    return _l10n.remoteDropboxStatusUnconfiguredLong;
-  }
+  static String _redirectPlatformLabel(DropboxRedirectKindView kind) =>
+      switch (kind) {
+        DropboxRedirectKindView.customScheme => 'macOS / Android',
+        DropboxRedirectKindView.loopback => 'Windows / Linux',
+      };
 
-  Widget _buildFooter({required bool canEdit, required bool canReset}) {
+  Widget _buildFooter({required bool canReset}) {
     final hasCustom = (_settings.customDropboxAppKey ?? '').isNotEmpty;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
       spacing: KSpace.sm,
       children: [
         if (hasCustom || _settings.canResetDropboxAppKey)
@@ -252,81 +265,140 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
             busy: _resetting,
             onPressed: canReset ? () => _save(resetToDefault: true) : null,
           ),
+        const Spacer(),
+        KButton(
+          _l10n.commonCancel,
+          key: const Key('dropbox-app-key-cancel'),
+          kind: KButtonKind.neutral,
+          capsule: true,
+          onPressed: _busy ? null : () => widget.onClose(false),
+        ),
         KButton(
           _l10n.commonSave,
           key: const Key('dropbox-app-key-save'),
           kind: KButtonKind.primary,
           capsule: true,
           busy: _saving,
-          onPressed: canEdit ? () => _save(resetToDefault: false) : null,
+          onPressed: _canSave ? () => _save(resetToDefault: false) : null,
         ),
       ],
     );
   }
 
-  Widget _buildRedirectSection(KUi ui) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: KSpace.labelField,
-    children: [
-      Text(
-        _l10n.remoteDropboxRedirectLabel,
-        style: ui.style(ui.type.fieldLabel, color: ui.colors.onSurfaceVariant),
+  Widget _buildRedirectRow(KUi ui, DropboxRedirectUriView item) {
+    final platform = _redirectPlatformLabel(item.kind);
+    return Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        ui.metrics.fieldPadH,
+        KSpace.xs,
+        KSpace.xs,
+        KSpace.xs,
       ),
-      KRemoteCopyBar(
-        key: const Key('dropbox-redirect'),
-        copyKey: const Key('dropbox-copy-redirect'),
-        value: dropboxRedirectUri(),
-        copyLabel: _l10n.remoteDropboxRedirectCopy,
-        onCopy: _copyRedirect,
+      child: Row(
+        spacing: KSpace.sm,
+        children: [
+          Expanded(
+            child: SelectableText(
+              item.uri,
+              maxLines: 1,
+              style: ui
+                  .monospace(ui.type.caption)
+                  .copyWith(color: ui.colors.onSurface),
+            ),
+          ),
+          KIconAction(
+            key: Key('dropbox-copy-redirect-${item.kind.name}'),
+            glyph: Glyph.copy,
+            label: _l10n.remoteDropboxRedirectCopyFor(platform),
+            onPressed: _copying
+                ? null
+                : () => unawaited(_copyRedirect(item.kind)),
+          ),
+        ],
       ),
-      Text(
-        _l10n.remoteDropboxRedirectHelper,
-        style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
-      ),
-    ],
-  );
+    );
+  }
+
+  Widget _buildRedirectSection(KUi ui) {
+    final uris = dropboxRedirectUris();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: KSpace.labelField,
+      children: [
+        Text(
+          _l10n.remoteDropboxRedirectLabel,
+          style: ui.style(
+            ui.type.fieldLabel,
+            color: ui.colors.onSurfaceVariant,
+          ),
+        ),
+        DecoratedBox(
+          key: const Key('dropbox-redirect'),
+          decoration: kCornerDecoration(
+            color: ui.colors.container,
+            borderRadius: BorderRadius.circular(KRadius.row),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, item) in uris.indexed) ...[
+                if (index != 0)
+                  Divider(
+                    height: KStroke.border,
+                    color: ui.colors.outline,
+                    indent: ui.metrics.fieldPadH,
+                    endIndent: ui.metrics.fieldPadH,
+                  ),
+                _buildRedirectRow(ui, item),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _buildBody(KUi ui, {required bool canEdit}) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: KSpace.fieldGap,
+    spacing: KSpace.md,
     children: [
-      Text(
-        _statusSummary(),
-        key: const Key('dropbox-app-key-status'),
-        style: ui.style(ui.type.caption, color: ui.colors.onSurfaceVariant),
-      ),
       if (!_settings.canChangeDropboxAppKey)
-        KRemoteStatus(
+        KNotice(
           key: const Key('dropbox-app-key-locked-notice'),
-          message: switch (_settings.dropboxAppKeyBlockReason) {
+          tone: KNoticeTone.info,
+          body: switch (_settings.dropboxAppKeyBlockReason) {
             DropboxAppKeyBlockReasonView.activeDropboxVault =>
               _l10n.remoteDropboxLockFirstDetail,
             DropboxAppKeyBlockReasonView.unavailable =>
               _l10n.remoteDropboxChangeUnavailable,
             null => _l10n.remoteDropboxChangeUnavailableShort,
           },
-          error: false,
         ),
       KField(
-        label: _l10n.remoteDropboxCustomKeyLabel,
+        label: 'App Key',
         fieldKey: const Key('dropbox-app-key-input'),
         controller: _appKey,
         focusNode: _appKeyFocus,
+        hint: _settings.hasBuiltinDropboxAppKey
+            ? _l10n.remoteDropboxStatusBuiltinShort
+            : _l10n.remoteDropboxStatusUnconfiguredShort,
         error: _appKeyError,
         enabled: canEdit,
         reserveValidationSpace: false,
-        onChanged: (_) {
-          if (_appKeyError != null) setState(() => _appKeyError = null);
+        onChanged: (_) => setState(() {
+          if (_appKeyError != null) _appKeyError = null;
+        }),
+        onSubmitted: (_) {
+          if (_canSave) unawaited(_save(resetToDefault: false));
         },
-        onSubmitted: (_) => _save(resetToDefault: false),
       ),
       _buildRedirectSection(ui),
       if (_feedback case final message?)
-        KRemoteStatus(
+        KNotice(
           key: const Key('dropbox-app-key-feedback'),
-          message: message,
-          error: _feedbackError,
+          tone: _feedbackError ? KNoticeTone.error : KNoticeTone.info,
+          body: message,
         ),
     ],
   );
@@ -341,15 +413,20 @@ class _DropboxAppKeyDialogState extends State<DropboxAppKeyDialog> {
       canPop: !_busy,
       child: KDialogShell(
         key: const Key('dropbox-app-key-dialog'),
-        title: 'Dropbox App Key',
+        title: _l10n.remoteDropboxRowTitle,
         compact: compact,
         showClose: !compact,
         maxWidth: KLayout.dialogMax,
-        leading: const KRemoteMark.provider(ConnectionKindView.dropbox),
+        bodyPadding: const EdgeInsets.fromLTRB(
+          KSpace.lg,
+          KSpace.md,
+          KSpace.lg,
+          KSpace.xs,
+        ),
         closeKey: const Key('dropbox-app-key-close'),
         closeLabel: _l10n.remoteDropboxCloseDialog,
         onClose: _busy ? null : () => widget.onClose(false),
-        footer: _buildFooter(canEdit: canEdit, canReset: canReset),
+        footer: _buildFooter(canReset: canReset),
         child: _buildBody(ui, canEdit: canEdit),
       ),
     );

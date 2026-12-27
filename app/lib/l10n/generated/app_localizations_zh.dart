@@ -1228,7 +1228,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteDropboxRedirectCopy => '复制回调地址';
 
   @override
-  String get remoteDropboxRedirectHelper => '在 Dropbox 开发者控制台将此地址添加为 OAuth 回调';
+  String remoteDropboxRedirectCopyFor(String platform) {
+    return '复制 $platform 回调地址';
+  }
+
+  @override
+  String get remoteDropboxRedirectHelper => '在 Dropbox 控制台添加以上回调。';
 
   @override
   String get remoteDropboxLockFirstDetail => '请先锁定当前 Dropbox 密码库后再修改';
@@ -1271,6 +1276,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get autofillBrowserGeneric => '浏览器扩展';
+
+  @override
+  String get autofillBrowserRowGeneric => '浏览器扩展';
 
   @override
   String get autofillPasskeyTitle => '通行密钥';
@@ -1385,13 +1393,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autofillServiceStopped => '服务未启动';
 
   @override
-  String get autofillChromeExtensionTitle => '浏览器扩展';
+  String get autofillChromeExtensionTitle => '浏览器';
 
   @override
-  String get autofillBrowserTitle => '浏览器自动填充';
+  String get autofillBrowserTitle => '启用扩展';
 
   @override
-  String get autofillAuthorizedBrowsersTitle => '已授权浏览器';
+  String get autofillAuthorizedBrowsersTitle => '已授权';
 
   @override
   String get autofillRefreshing => '正在刷新…';
@@ -1705,6 +1713,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSectionStartup => '启动';
+
+  @override
+  String get settingsSectionSync => '同步';
 
   @override
   String get settingsUnlockLandingTitle => '解锁后默认打开';
@@ -3821,6 +3832,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remoteDropboxStatusUnconfiguredShort => '未配置';
+
+  @override
+  String get remoteDropboxRowTitle => 'Dropbox 密钥';
 
   @override
   String remoteDeleteConfirmTitleNamed(String name) {

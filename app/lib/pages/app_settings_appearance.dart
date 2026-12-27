@@ -200,22 +200,42 @@ class AppearanceSettingsSection extends StatelessWidget {
     Brightness brightness,
   ) => SettingsSection(
     title: l10n.settingsColorThemeTitle,
-    child: _choiceGrid(context, compact ? 2 : 3, [
+    child: _choiceGrid(context, ColorStyleView.values.length, [
       for (final style in ColorStyleView.values)
-        KChoice(
-          key: Key('settings-palette-${style.name}'),
-          label: colorStyleLabel(style, l10n: l10n),
-          selected: projection.colorStyle == style,
-          onPressed: busy ? null : () => onColorStyle(style),
-          preview: PaletteChoicePreview(
-            compact: compact,
-            colors: keevaColors(
-              brightness: brightness,
-              highContrast: MediaQuery.highContrastOf(context),
-              style: KColorStyle.values.byName(style.name),
+        () {
+          final swatch = keevaColors(
+            brightness: brightness,
+            highContrast: MediaQuery.highContrastOf(context),
+            style: KColorStyle.values.byName(style.name),
+          );
+          final isSelected = projection.colorStyle == style;
+          return KChoice(
+            key: Key('settings-palette-${style.name}'),
+            label: colorStyleLabel(style, l10n: l10n),
+            selected: isSelected,
+            showLabel: false,
+            showCheckBadge: false,
+            onPressed: busy ? null : () => onColorStyle(style),
+            preview: SizedBox.square(
+              dimension: KIconSize.lg,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: swatch.primary,
+                ),
+                child: isSelected
+                    ? Center(
+                        child: GlyphIcon(
+                          Glyph.check,
+                          size: KIconSize.sm,
+                          color: swatch.onPrimary,
+                        ),
+                      )
+                    : null,
+              ),
             ),
-          ),
-        ),
+          );
+        }(),
     ]),
   );
 
@@ -254,8 +274,9 @@ class AppearanceSettingsSection extends StatelessWidget {
               key: Key('settings-pack-${pack.name}'),
               label: label,
               selected: projection.iconPack == pack,
+              showLabel: false,
               preview: Wrap(
-                spacing: KSpace.xs,
+                spacing: compact ? KSpace.xs : KSpace.sm,
                 runSpacing: KSpace.xs,
                 children: [
                   _iconBadge(style, IdentityGlyph.vault, c.blueC, c.onBlueC),

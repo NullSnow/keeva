@@ -540,6 +540,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DropboxRedirectKindView dco_decode_dropbox_redirect_kind_view(dynamic raw);
+
+  @protected
+  DropboxRedirectUriView dco_decode_dropbox_redirect_uri_view(dynamic raw);
+
+  @protected
   DropboxSupportErrorView dco_decode_dropbox_support_error_view(dynamic raw);
 
   @protected
@@ -670,6 +676,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DraftStandardFieldView> dco_decode_list_draft_standard_field_view(
+    dynamic raw,
+  );
+
+  @protected
+  List<DropboxRedirectUriView> dco_decode_list_dropbox_redirect_uri_view(
     dynamic raw,
   );
 
@@ -1976,6 +1987,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DropboxRedirectKindView sse_decode_dropbox_redirect_kind_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DropboxRedirectUriView sse_decode_dropbox_redirect_uri_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DropboxSupportErrorView sse_decode_dropbox_support_error_view(
     SseDeserializer deserializer,
   );
@@ -2146,6 +2167,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DraftStandardFieldView> sse_decode_list_draft_standard_field_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DropboxRedirectUriView> sse_decode_list_dropbox_redirect_uri_view(
     SseDeserializer deserializer,
   );
 
@@ -3798,6 +3824,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_dropbox_redirect_kind_view(
+    DropboxRedirectKindView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_dropbox_redirect_uri_view(
+    DropboxRedirectUriView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_dropbox_support_error_view(
     DropboxSupportErrorView self,
     SseSerializer serializer,
@@ -4019,6 +4057,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_draft_standard_field_view(
     List<DraftStandardFieldView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_dropbox_redirect_uri_view(
+    List<DropboxRedirectUriView> self,
     SseSerializer serializer,
   );
 

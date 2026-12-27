@@ -107,9 +107,27 @@ class _FakeApi implements RustLibApi {
   }
 
   final saved = <ColorStyleView>[];
+  final copiedDropboxRedirects = <DropboxRedirectKindView>[];
 
   @override
-  String crateApiVaultDropboxRedirectUri() => 'keeva://auth/dropbox';
+  List<DropboxRedirectUriView> crateApiVaultDropboxRedirectUris() => const [
+    DropboxRedirectUriView(
+      kind: DropboxRedirectKindView.customScheme,
+      uri: 'keeva://auth/dropbox',
+    ),
+    DropboxRedirectUriView(
+      kind: DropboxRedirectKindView.loopback,
+      uri: 'http://127.0.0.1:28741/auth/dropbox',
+    ),
+  ];
+
+  @override
+  Future<ClipboardCopyOutcomeView> crateApiVaultCopyDropboxRedirectUri({
+    required DropboxRedirectKindView kind,
+  }) async {
+    copiedDropboxRedirects.add(kind);
+    return ClipboardCopyOutcomeView.copied(clearAfterMs: BigInt.from(30000));
+  }
 
   final UpdateStateView _updateState = UpdateStateView(
     currentVersion: '1.1.1',
@@ -662,18 +680,20 @@ void main() {
           closeTo(cards.first.left, 1),
         );
       }
-      final columns = compact ? 2 : 3;
       for (final (index, card) in cards.indexed) {
-        final firstInRow = cards[index - index % columns];
-        expect(card.top, firstInRow.top);
-        expect(card.left, closeTo(cards[index % columns].left, 0.01));
+        expect(card.top, cards.first.top);
         expect(card.size.width, closeTo(cards.first.width, 0.01));
         expect(card.size.height, closeTo(cards.first.height, 0.01));
-        if (index >= columns) {
-          expect(card.top, greaterThan(cards[index - columns].bottom));
+        if (index > 0) {
+          expect(card.left, greaterThan(cards[index - 1].left));
         }
       }
       expect(find.text('配色主题'), findsOneWidget);
+      for (final hidden in ['海蓝', '鸢尾紫', '明萌实心', '日蚀双色']) {
+        expect(find.text(hidden), findsNothing);
+      }
+      expect(find.bySemanticsLabel('海蓝'), findsOneWidget);
+      expect(find.bySemanticsLabel('明萌实心'), findsOneWidget);
       final modeRow = [
         for (final mode in AppearanceModeView.values)
           tester.getRect(keyed('settings-mode-${mode.name}')),
@@ -963,7 +983,7 @@ void main() {
     expect(firstCardTop('quick-unlock-switch'), appearanceTop);
 
     await select(tester, 'advanced');
-    expect(firstCardTop('settings-dropbox-app-key'), appearanceTop);
+    expect(firstCardTop('settings-unlock-landing'), appearanceTop);
   });
 
   testWidgets('手机横屏仍逐级返回，旋转保留分类', (tester) async {
@@ -1388,12 +1408,15 @@ void main() {
       platform: TargetPlatform.macOS,
     );
     await select(tester, 'advanced');
+    await tester.ensureVisible(keyed('settings-dropbox-app-key'));
+    await tester.pumpAndSettle();
     await tester.tap(keyed('settings-dropbox-app-key'));
     await tester.pumpAndSettle();
     await tester.enterText(
       keyed('dropbox-app-key-input'),
       'synthetic-pending-key',
     );
+    await tester.pump();
     await tester.tap(keyed('dropbox-app-key-save'));
     await tester.pump();
     await tester.tapAt(const Offset(4, 4));
@@ -1425,6 +1448,24 @@ void main() {
       await pump(tester, size: size, platform: platform);
       await select(tester, 'advanced');
       expect(keyed('settings-detail-advanced'), findsOneWidget);
+      expect(find.text('同步'), findsOneWidget);
+      expect(find.text('Dropbox'), findsNothing);
+      await tester.ensureVisible(keyed('settings-dropbox-app-key'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: keyed('settings-dropbox-app-key'),
+          matching: find.text('Dropbox 密钥'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: keyed('settings-dropbox-app-key'),
+          matching: find.text('未配置'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: keyed('settings-dropbox-app-key'),
@@ -1432,6 +1473,33 @@ void main() {
         ),
         findsNothing,
       );
+      api.copiedDropboxRedirects.clear();
+      await tester.tap(keyed('settings-dropbox-app-key'));
+      await tester.pumpAndSettle();
+      expect(keyed('dropbox-app-key-dialog'), findsOneWidget);
+      expect(keyed('dropbox-app-key-status'), findsNothing);
+      expect(find.text('在 Dropbox 控制台添加以上回调。'), findsNothing);
+      expect(find.text('macOS / Android'), findsNothing);
+      expect(find.text('Windows / Linux'), findsNothing);
+      expect(find.text('keeva://auth/dropbox'), findsOneWidget);
+      expect(find.text('http://127.0.0.1:28741/auth/dropbox'), findsOneWidget);
+      expect(
+        tester.widget<KButton>(keyed('dropbox-app-key-save')).onPressed,
+        isNull,
+      );
+      await tester.tap(keyed('dropbox-copy-redirect-customScheme'));
+      await tester.pumpAndSettle();
+      await tester.tap(keyed('dropbox-copy-redirect-loopback'));
+      await tester.pumpAndSettle();
+      expect(api.copiedDropboxRedirects, [
+        DropboxRedirectKindView.customScheme,
+        DropboxRedirectKindView.loopback,
+      ]);
+      await tester.tap(keyed('dropbox-app-key-cancel'));
+      await tester.pumpAndSettle();
+      expect(keyed('dropbox-app-key-dialog'), findsNothing);
+      expect(api.customDropboxAppKey, isEmpty);
+
       await tester.tap(keyed('settings-dropbox-app-key'));
       await tester.pumpAndSettle();
       expect(keyed('dropbox-app-key-dialog'), findsOneWidget);
@@ -1439,18 +1507,41 @@ void main() {
         keyed('dropbox-app-key-input'),
         'synthetic-custom-app-key',
       );
+      await tester.pump();
+      expect(
+        tester.widget<KButton>(keyed('dropbox-app-key-save')).onPressed,
+        isNotNull,
+      );
       await tester.tap(keyed('dropbox-app-key-save'));
       await tester.pumpAndSettle();
       expect(api.customDropboxAppKey, 'synthetic-custom-app-key');
       expect(keyed('dropbox-app-key-dialog'), findsNothing);
+      expect(
+        find.descendant(
+          of: keyed('settings-dropbox-app-key'),
+          matching: find.text('自定义'),
+        ),
+        findsOneWidget,
+      );
 
       api.hasBuiltinDropboxAppKey = true;
       await tester.tap(keyed('settings-dropbox-app-key'));
       await tester.pumpAndSettle();
+      expect(
+        tester.widget<KButton>(keyed('dropbox-app-key-save')).onPressed,
+        isNull,
+      );
       expect(keyed('dropbox-app-key-reset'), findsOneWidget);
       await tester.tap(keyed('dropbox-app-key-reset'));
       await tester.pumpAndSettle();
       expect(api.customDropboxAppKey, isEmpty);
+      expect(
+        find.descendant(
+          of: keyed('settings-dropbox-app-key'),
+          matching: find.text('内置'),
+        ),
+        findsOneWidget,
+      );
 
       api.canChangeDropboxAppKey = false;
       await tester.tap(keyed('settings-dropbox-app-key'));

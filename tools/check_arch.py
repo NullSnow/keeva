@@ -44,7 +44,7 @@ FRB_SYNC_ALLOWLIST = frozenset({
     'detach_ui',
     'draft_save_issue_blocks_save',
     'draft_save_issue_retryable',
-    'dropbox_redirect_uri',
+    'dropbox_redirect_uris',
     'format_history_count',
     'format_history_size_mib',
     'generator_character_classes_all',

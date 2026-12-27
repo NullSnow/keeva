@@ -151,7 +151,6 @@ class AdvancedSettingsSection extends StatelessWidget {
   const AdvancedSettingsSection({
     super.key,
     required this.host,
-    required this.compact,
     required this.projection,
     required this.preferencesBusy,
     required this.onUnlockLanding,
@@ -159,7 +158,6 @@ class AdvancedSettingsSection extends StatelessWidget {
   });
 
   final EffectHost host;
-  final bool compact;
   final SettingsProjectionView projection;
   final bool preferencesBusy;
   final ValueChanged<UnlockLandingView> onUnlockLanding;
@@ -172,18 +170,18 @@ class AdvancedSettingsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropboxAppKeySettingsSection(host: host, compact: compact),
+        UnlockLandingSettingSection(
+          value: projection.unlockLanding,
+          busy: preferencesBusy,
+          onChanged: onUnlockLanding,
+        ),
         gap,
         DiagnosticsSettings(
           host: host,
           onBusyChanged: onApplicationBusyChanged,
         ),
         gap,
-        UnlockLandingSettingSection(
-          value: projection.unlockLanding,
-          busy: preferencesBusy,
-          onChanged: onUnlockLanding,
-        ),
+        DropboxAppKeySettingsSection(host: host, projection: projection),
       ],
     );
   }
@@ -427,7 +425,6 @@ Widget buildApplicationSettingsSection({
   ),
   SettingsCategory.advanced => AdvancedSettingsSection(
     host: host,
-    compact: compact,
     projection: snapshot.projection,
     preferencesBusy: busy,
     onUnlockLanding: (v) => unawaited(

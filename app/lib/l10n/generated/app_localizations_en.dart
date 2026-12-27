@@ -1303,14 +1303,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remoteDropboxClearCustom => 'Clear custom';
 
   @override
-  String get remoteDropboxRedirectLabel => 'Redirect URI';
+  String get remoteDropboxRedirectLabel => 'Redirect URIs';
 
   @override
   String get remoteDropboxRedirectCopy => 'Copy redirect URI';
 
   @override
+  String remoteDropboxRedirectCopyFor(String platform) {
+    return 'Copy $platform redirect URI';
+  }
+
+  @override
   String get remoteDropboxRedirectHelper =>
-      'Add this URI as an OAuth redirect URI in the Dropbox Developer Console';
+      'Add these redirect URIs in the Dropbox Console.';
 
   @override
   String get remoteDropboxLockFirstDetail =>
@@ -1356,6 +1361,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autofillBrowserGeneric => 'browser extension';
+
+  @override
+  String get autofillBrowserRowGeneric => 'Browser extension';
 
   @override
   String get autofillPasskeyTitle => 'Passkey';
@@ -1479,13 +1487,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autofillServiceStopped => 'Service not running';
 
   @override
-  String get autofillChromeExtensionTitle => 'Browser extension';
+  String get autofillChromeExtensionTitle => 'Browser';
 
   @override
-  String get autofillBrowserTitle => 'Browser autofill';
+  String get autofillBrowserTitle => 'Enable extension';
 
   @override
-  String get autofillAuthorizedBrowsersTitle => 'Authorized browsers';
+  String get autofillAuthorizedBrowsersTitle => 'Authorized';
 
   @override
   String get autofillRefreshing => 'Refreshing…';
@@ -1815,6 +1823,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSectionStartup => 'Startup';
+
+  @override
+  String get settingsSectionSync => 'Sync';
 
   @override
   String get settingsUnlockLandingTitle => 'Default view after unlock';
@@ -4162,6 +4173,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteDropboxStatusUnconfiguredShort => 'Not configured';
+
+  @override
+  String get remoteDropboxRowTitle => 'Dropbox key';
 
   @override
   String remoteDeleteConfirmTitleNamed(String name) {

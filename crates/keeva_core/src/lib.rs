@@ -83,6 +83,7 @@ pub use remote::{
     ConnectionSummary, CoreConfig, RemoteError, RemoteVersion, SourceSelection, VaultSource,
     VaultSourceKind,
 };
+pub use session::DropboxRedirectKind;
 pub use session::access::{
     AccessAction, AccessActionKind, AccessIntent, AccessIssue, AccessIssueKind, AccessPhase,
     AccessRecovery, AccessView, RecoveryAction, RecoveryActionKind, VaultSummary,
