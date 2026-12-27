@@ -351,6 +351,84 @@ class SafFilesTest {
     }
 
     @Test
+    fun resolveDocumentWritableHandlesFlagsPersistedAndFallbackProbes() {
+        fun unexpectedProbe(): Boolean? = throw AssertionError("probe should not be called")
+
+        assertEquals(
+            true,
+            resolveDocumentWritable(
+                supportsWrite = true,
+                persistedWrite = true,
+                probeWritable = ::unexpectedProbe,
+            ),
+        )
+        assertEquals(
+            false,
+            resolveDocumentWritable(
+                supportsWrite = true,
+                persistedWrite = false,
+                probeWritable = ::unexpectedProbe,
+            ),
+        )
+        assertEquals(
+            false,
+            resolveDocumentWritable(
+                supportsWrite = false,
+                persistedWrite = false,
+                probeWritable = ::unexpectedProbe,
+            ),
+        )
+        assertEquals(
+            true,
+            resolveDocumentWritable(
+                supportsWrite = false,
+                persistedWrite = true,
+                probeWritable = { true },
+            ),
+        )
+        assertEquals(
+            true,
+            resolveDocumentWritable(
+                supportsWrite = false,
+                persistedWrite = null,
+                probeWritable = { true },
+            ),
+        )
+        assertEquals(
+            false,
+            resolveDocumentWritable(
+                supportsWrite = false,
+                persistedWrite = null,
+                probeWritable = { false },
+            ),
+        )
+        assertEquals(
+            true,
+            resolveDocumentWritable(
+                supportsWrite = null,
+                persistedWrite = null,
+                probeWritable = { true },
+            ),
+        )
+        assertEquals(
+            false,
+            resolveDocumentWritable(
+                supportsWrite = null,
+                persistedWrite = null,
+                probeWritable = { false },
+            ),
+        )
+        assertEquals(
+            true,
+            resolveDocumentWritable(
+                supportsWrite = true,
+                persistedWrite = null,
+                probeWritable = { null },
+            ),
+        )
+    }
+
+    @Test
     fun servicePickOpenAndReadFileFlows() {
         val transport = FakeSafTransport()
         val uri = "content://com.android.externalstorage.documents/document/primary%3Adoc.kdbx"

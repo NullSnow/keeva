@@ -116,6 +116,21 @@ internal fun formatFileIdentity(
     return FileIdentityValue(scope = authority, value = formatted)
 }
 
+internal fun resolveDocumentWritable(
+    supportsWrite: Boolean?,
+    persistedWrite: Boolean?,
+    probeWritable: () -> Boolean?,
+): Boolean? {
+    if (supportsWrite == true) {
+        if (persistedWrite != null) return persistedWrite
+        return probeWritable() ?: true
+    }
+    if (persistedWrite == false) {
+        return false
+    }
+    return probeWritable() ?: supportsWrite ?: persistedWrite
+}
+
 private class AndroidSafWriteHandle(
     private val pfd: ParcelFileDescriptor,
     private val identityProvider: () -> FileIdentityValue?,
@@ -222,18 +237,47 @@ internal class ContentResolverSafTransport(
         return Triple(null, null, null)
     }
 
+    private fun probeWritable(uri: Uri): Boolean? {
+        return try {
+            val pfd = contentResolver.openFileDescriptor(uri, "rw") ?: return false
+            pfd.close()
+            true
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        } catch (_: FileNotFoundException) {
+            false
+        } catch (_: UnsupportedOperationException) {
+            null
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     private fun resolveWritable(uri: Uri, flags: Int?): Boolean? {
         val supportsWrite = flags?.let {
             (it and DocumentsContract.Document.FLAG_SUPPORTS_WRITE) != 0
         }
-        if (supportsWrite == false) {
-            return false
-        }
         val persisted = persistedWriteFlag(uri)
-        if (persisted != null) {
-            return persisted
+        var probed = false
+        val result = resolveDocumentWritable(
+            supportsWrite = supportsWrite,
+            persistedWrite = persisted,
+            probeWritable = {
+                probed = true
+                probeWritable(uri)
+            },
+        )
+        if (result != true || probed) {
+            runCatching {
+                android.util.Log.i(
+                    "KeevaSaf",
+                    "resolveWritable authority=${uri.authority} flags=$flags persisted=$persisted result=$result",
+                )
+            }
         }
-        return supportsWrite
+        return result
     }
 
     override fun queryMeta(uriString: String): SafDocumentMeta {
