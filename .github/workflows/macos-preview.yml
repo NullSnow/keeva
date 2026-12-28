@@ -1,0 +1,103 @@
+name: macOS preview package
+
+on:
+  push:
+    branches: [build/macos-preview-56eae5a]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      PUB_HOSTED_URL: https://pub.flutter-io.cn
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      KEEVA_MACOS_SIGN_IDENTITY: Keeva Preview Signing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned build tools
+        run: |
+          rustup show
+          git clone --quiet --depth 1 --branch "$(cat .flutter-version)" \
+            https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+          printf '%s\n' "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/keeva-python"
+          "$RUNNER_TEMP/keeva-python/bin/python" -m pip install --disable-pip-version-check Pillow
+          printf '%s\n' "$RUNNER_TEMP/keeva-python/bin" >> "$GITHUB_PATH"
+          xcodebuild -version
+          test "$(uname -m)" = arm64
+
+      - name: Create an ephemeral preview signing certificate
+        run: |
+          set -euo pipefail
+          umask 077
+          signing="$RUNNER_TEMP/keeva-preview-signing"
+          mkdir "$signing"
+          keychain="$signing/preview.keychain-db"
+          password="$(openssl rand -hex 24)"
+          cat > "$signing/signing.cnf" <<'CONF'
+          [req]
+          prompt = no
+          distinguished_name = subject
+          x509_extensions = extensions
+          [subject]
+          commonName = Keeva Preview Signing
+          [extensions]
+          basicConstraints = critical,CA:FALSE
+          keyUsage = critical,digitalSignature
+          extendedKeyUsage = critical,codeSigning
+          CONF
+          openssl req -new -newkey rsa:2048 -nodes -x509 -sha256 -days 7 \
+            -config "$signing/signing.cnf" \
+            -keyout "$signing/private.pem" -out "$signing/cert.pem"
+          openssl pkcs12 -export -name "$KEEVA_MACOS_SIGN_IDENTITY" \
+            -inkey "$signing/private.pem" -in "$signing/cert.pem" \
+            -out "$signing/identity.p12" -passout "pass:$password"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security import "$signing/identity.p12" -k "$keychain" \
+            -P "$password" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$password" "$keychain"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign \
+            -k /Library/Keychains/System.keychain "$signing/cert.pem"
+          security find-identity -v -p codesigning "$keychain" \
+            | grep -F "$KEEVA_MACOS_SIGN_IDENTITY"
+          python3 -B tools/macos/sync_signing.py
+
+      - name: Build the macOS app
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build macos --release --no-pub
+          lipo -verify_arch arm64 \
+            build/macos/Build/Products/Release/Keeva.app/Contents/MacOS/Keeva
+
+      - name: Build and verify the preview DMG
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version: \([^+]*\).*/\1/p' app/pubspec.yaml)"
+          preview="$RUNNER_TEMP/keeva-preview"
+          mkdir "$preview"
+          dmg="$preview/Keeva-$version-macos-arm64-preview.dmg"
+          python3 -B tools/macos/package.py app/build/macos/Build/Products/Release/Keeva.app "$dmg"
+          python3 -B tools/macos/test_package.py "$dmg"
+          (cd "$preview" && shasum -a 256 -c SHA256SUMS.txt)
+
+      - name: Upload the DMG and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: Keeva-macos-arm64-preview-56eae5a
+          path: |
+            ${{ runner.temp }}/keeva-preview/*.dmg
+            ${{ runner.temp }}/keeva-preview/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
