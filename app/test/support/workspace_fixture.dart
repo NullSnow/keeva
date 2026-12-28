@@ -65,7 +65,8 @@ EntryGlyphKindView entryGlyphFor({
 }) {
   if (template != null) {
     return switch (template) {
-      DraftTemplateView.secureNote => EntryGlyphKindView.note,
+      DraftTemplateView.secureNote ||
+      DraftTemplateView.markdownNote => EntryGlyphKindView.note,
       DraftTemplateView.bankCard => EntryGlyphKindView.card,
       DraftTemplateView.identity => EntryGlyphKindView.identity,
       DraftTemplateView.server => EntryGlyphKindView.terminal,
@@ -262,6 +263,7 @@ const workspaceRows = [
     favorite: false,
     recycled: false,
     safeNote: true,
+    template: DraftTemplateView.secureNote,
     titleSection: 'D',
     glyph: EntryGlyphKindView.note,
     toneSlot: 0,

@@ -8,6 +8,7 @@ pub enum Template {
     BankCard,
     Identity,
     Server,
+    MarkdownNote,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -96,7 +97,7 @@ const LOGIN_SPECS: [TemplateFieldSpec; 5] = [
     spec(TemplateFieldKind::Url, false),
     spec(TemplateFieldKind::Notes, false),
 ];
-const SECURE_NOTE_SPECS: [TemplateFieldSpec; 2] = [
+const NOTE_SPECS: [TemplateFieldSpec; 2] = [
     spec(TemplateFieldKind::Title, false),
     spec(TemplateFieldKind::Notes, false),
 ];
@@ -133,7 +134,12 @@ impl Template {
             Self::BankCard => "bankCard",
             Self::Identity => "identity",
             Self::Server => "server",
+            Self::MarkdownNote => "markdownNote",
         }
+    }
+
+    pub(crate) fn is_note(self) -> bool {
+        matches!(self, Self::SecureNote | Self::MarkdownNote)
     }
 
     pub fn supports_totp(self) -> bool {
@@ -156,6 +162,7 @@ impl Template {
             Self::BankCard,
             Self::Identity,
             Self::Server,
+            Self::MarkdownNote,
         ]
         .into_iter()
         .find(|template| template.key() == key)
@@ -164,7 +171,7 @@ impl Template {
     pub const fn field_specs(self) -> &'static [TemplateFieldSpec] {
         match self {
             Self::Login => &LOGIN_SPECS,
-            Self::SecureNote => &SECURE_NOTE_SPECS,
+            Self::SecureNote | Self::MarkdownNote => &NOTE_SPECS,
             Self::BankCard => &BANK_CARD_SPECS,
             Self::Identity => &IDENTITY_SPECS,
             Self::Server => &SERVER_SPECS,

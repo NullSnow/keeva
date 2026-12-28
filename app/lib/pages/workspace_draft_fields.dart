@@ -10,6 +10,7 @@ import 'draft_editor_controller.dart';
 import 'shared/core_labels.dart';
 import 'shared/entry_visuals.dart';
 import 'workspace_draft_panels.dart';
+import 'workspace_markdown.dart';
 
 class DraftFieldCallbacks {
   const DraftFieldCallbacks({
@@ -45,6 +46,7 @@ class DraftText extends StatefulWidget {
     this.sensitive = false,
     this.obscure = false,
     this.grow = false,
+    this.sourceEditor = false,
     this.readOnly = false,
     this.invalid = false,
     this.title = false,
@@ -56,6 +58,7 @@ class DraftText extends StatefulWidget {
   final String? draftId;
   final String accepted, label;
   final bool sensitive, obscure, grow, readOnly, invalid, title, showHint;
+  final bool sourceEditor;
   final bool Function(String, BigInt) onInput;
   final void Function(Object, bool) unaccepted;
   final BigInt Function() nextEditGroup;
@@ -134,12 +137,16 @@ class DraftTextState extends State<DraftText> {
     }
     if (_submitted != value.text) {
       _submitted = value.text;
+      final previous = _accepted;
       final wasRejected = _rejected;
       _rejected =
           value.text != _accepted &&
           !widget.onInput(value.text, _group ??= widget.nextEditGroup());
       if (!_rejected) _accepted = value.text;
-      if (wasRejected != _rejected) setState(() {});
+      if (wasRejected != _rejected ||
+          (widget.sourceEditor && previous != _accepted)) {
+        setState(() {});
+      }
     }
     _reportedUnaccepted = _rejected;
     widget.unaccepted(widget.identity, _rejected);
@@ -187,20 +194,37 @@ class DraftTextState extends State<DraftText> {
   }
 
   @override
-  Widget build(BuildContext context) => KInputSurface(
-    controller: _controller,
-    focusNode: _focus,
-    sensitive: widget.sensitive,
-    obscure: widget.obscure,
-    readOnly: widget.readOnly,
-    grow: widget.grow,
-    inlineTextRole: widget.title ? workspaceTitleRole(KUi.of(context)) : null,
-    semanticLabel: widget.label,
-    hint: widget.showHint ? widget.label : null,
-    error: _rejected || widget.invalid,
-    trailing: widget.trailing,
-    contextMenuBuilder: _contextMenu,
-  );
+  Widget build(BuildContext context) {
+    final input = KInputSurface(
+      controller: _controller,
+      focusNode: _focus,
+      sensitive: widget.sensitive,
+      obscure: widget.obscure,
+      readOnly: widget.readOnly,
+      grow: widget.grow,
+      sourceEditor: widget.sourceEditor,
+      inlineTextRole: widget.title ? workspaceTitleRole(KUi.of(context)) : null,
+      semanticLabel: widget.label,
+      hint: widget.showHint ? widget.label : null,
+      error: _rejected || widget.invalid,
+      trailing: widget.trailing,
+      contextMenuBuilder: _contextMenu,
+    );
+    if (!widget.sourceEditor || widget.sensitive) return input;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: KSpace.xs,
+      children: [
+        input,
+        if (_accepted.isNotEmpty)
+          WorkspaceMarkdown(
+            key: ValueKey(widget.draftId),
+            source: _accepted,
+            showSource: false,
+          ),
+      ],
+    );
+  }
 }
 
 class DraftFieldRow extends StatelessWidget {
@@ -211,6 +235,7 @@ class DraftFieldRow extends StatelessWidget {
     required this.callbacks,
     this.draftId,
     this.generatorFocus,
+    this.markdown = false,
     required this.revealed,
     required this.readOnly,
   });
@@ -220,7 +245,7 @@ class DraftFieldRow extends StatelessWidget {
   final DraftFieldCallbacks callbacks;
   final String? draftId;
   final FocusNode? generatorFocus;
-  final bool revealed, readOnly;
+  final bool revealed, readOnly, markdown;
 
   String _fieldLabel(AppLocalizations l10n) => field.templateFieldKind != null
       ? templateFieldLabel(field.templateFieldKind!, l10n: l10n)
@@ -423,6 +448,7 @@ class DraftFieldRow extends StatelessWidget {
       draftId: draftId,
       label: label,
       accepted: field.value ?? '',
+      sourceEditor: markdown,
       readOnly: readOnly,
       sensitive: secret,
       obscure: secret && !revealed,
@@ -445,7 +471,7 @@ class DraftFieldRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final ui = KUi.of(context);
-    final label = _fieldLabel(l);
+    final label = markdown ? l.draftMarkdownBody : _fieldLabel(l);
     final secret = field.isSecret;
     final onGenerate = field.role == FieldRoleView.password
         ? callbacks.onGeneratePassword
@@ -571,6 +597,9 @@ class WorkspaceDraftFieldsSection extends StatelessWidget {
           identity: controller.identityForField(field.name),
           draftId: controller.draft.draftId,
           callbacks: fieldCallbacks,
+          markdown:
+              controller.draft.template == DraftTemplateView.markdownNote &&
+              field.role == FieldRoleView.notes,
           generatorFocus: field.role == FieldRoleView.password
               ? generatorFocus
               : null,

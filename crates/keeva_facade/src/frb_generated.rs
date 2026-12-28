@@ -7153,6 +7153,7 @@ impl SseDecode for crate::api::workspace_draft::DraftTemplateView {
             2 => crate::api::workspace_draft::DraftTemplateView::BankCard,
             3 => crate::api::workspace_draft::DraftTemplateView::Identity,
             4 => crate::api::workspace_draft::DraftTemplateView::Server,
+            5 => crate::api::workspace_draft::DraftTemplateView::MarkdownNote,
             _ => unreachable!("Invalid variant for DraftTemplateView: {}", inner),
         };
     }
@@ -13620,6 +13621,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::workspace_draft::DraftTemplat
             Self::BankCard => 2.into_dart(),
             Self::Identity => 3.into_dart(),
             Self::Server => 4.into_dart(),
+            Self::MarkdownNote => 5.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -18724,6 +18726,7 @@ impl SseEncode for crate::api::workspace_draft::DraftTemplateView {
                 crate::api::workspace_draft::DraftTemplateView::BankCard => 2,
                 crate::api::workspace_draft::DraftTemplateView::Identity => 3,
                 crate::api::workspace_draft::DraftTemplateView::Server => 4,
+                crate::api::workspace_draft::DraftTemplateView::MarkdownNote => 5,
                 _ => {
                     unimplemented!("");
                 }

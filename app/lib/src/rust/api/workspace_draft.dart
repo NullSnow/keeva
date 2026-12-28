@@ -379,7 +379,14 @@ class DraftOrderedFieldView {
 
 enum DraftStandardFieldView { username, password, url, notes }
 
-enum DraftTemplateView { login, secureNote, bankCard, identity, server }
+enum DraftTemplateView {
+  login,
+  secureNote,
+  bankCard,
+  identity,
+  server,
+  markdownNote,
+}
 
 class DraftView {
   final String draftId;

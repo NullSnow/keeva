@@ -15,6 +15,7 @@ pub enum DraftTemplateView {
     BankCard,
     Identity,
     Server,
+    MarkdownNote,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

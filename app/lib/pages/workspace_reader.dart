@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../src/rust/api/session_views.dart';
 import '../src/rust/api/vault.dart';
 import '../src/rust/api/workspace.dart';
+import '../src/rust/api/workspace_draft.dart' show DraftTemplateView;
 import '../src/rust/api/workspace_structure.dart';
 import '../theme/theme.dart';
 import '../ui/glyphs.dart';
@@ -280,6 +281,7 @@ class _WorkspaceReaderState extends State<WorkspaceReader> {
         heading: const WorkspaceFieldsHeading(),
         fields: detail.fields,
         safeNote: entry.safeNote,
+        markdownNote: entry.template == DraftTemplateView.markdownNote,
         hideRevealed: widget.hideRevealed,
         clock: widget.clock,
         onReveal: (key) =>

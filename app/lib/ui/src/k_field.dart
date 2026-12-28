@@ -102,6 +102,7 @@ class KInputSurface extends StatefulWidget {
     this.keyboardType,
     this.textAlign = TextAlign.start,
     this.grow = false,
+    this.sourceEditor = false,
     this.pill = false,
     this.compact = false,
     this.quiet = false,
@@ -121,6 +122,7 @@ class KInputSurface extends StatefulWidget {
 
   /// 非遮挡字段随内容增高，最少显示一行。
   final bool grow, pill, compact, quiet;
+  final bool sourceEditor;
 
   /// 与显示文字共用行高，不给文字增加边框或内边距。
   final KTypeRole? inlineTextRole;
@@ -291,10 +293,10 @@ class _KInputSurfaceState extends State<KInputSurface> {
         : KStroke.border;
     final inline = widget.inlineTextRole != null;
     final role = widget.inlineTextRole ?? ui.type.body;
-    final body = ui.style(
-      role,
-      color: widget.enabled ? c.onSurface : ui.disabled,
-    );
+    final ink = widget.enabled ? c.onSurface : ui.disabled;
+    final body = widget.sourceEditor
+        ? ui.monospace(role).copyWith(color: ink)
+        : ui.style(role, color: ink);
     final growing = widget.grow && !widget.obscure;
     final extent = inline
         ? null
@@ -428,7 +430,7 @@ class _KInputSurfaceState extends State<KInputSurface> {
                     undoController: _history,
                     obscureText: widget.obscure,
                     readOnly: widget.readOnly,
-                    minLines: growing ? 1 : null,
+                    minLines: growing ? (widget.sourceEditor ? 4 : 1) : null,
                     maxLines: growing ? null : 1,
                     enabled: widget.enabled,
                     autofocus: widget.autofocus,
@@ -442,7 +444,16 @@ class _KInputSurfaceState extends State<KInputSurface> {
                         ? TextAlignVertical.top
                         : TextAlignVertical.center,
                     autocorrect: false,
-                    enableSuggestions: !widget.obscure && !widget.sensitive,
+                    enableSuggestions:
+                        !widget.obscure &&
+                        !widget.sensitive &&
+                        !widget.sourceEditor,
+                    smartDashesType: widget.sourceEditor
+                        ? SmartDashesType.disabled
+                        : null,
+                    smartQuotesType: widget.sourceEditor
+                        ? SmartQuotesType.disabled
+                        : null,
                     enableIMEPersonalizedLearning: false,
                     contextMenuBuilder:
                         widget.contextMenuBuilder ?? _defaultContextMenu,

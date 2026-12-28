@@ -87,11 +87,13 @@ fn browse_exposes_only_known_unprotected_templates() {
         (Some("login"), false, Some(Template::Login)),
         (Some("bankCard"), false, Some(Template::BankCard)),
         (Some("secureNote"), false, Some(Template::SecureNote)),
+        (Some("markdownNote"), false, Some(Template::MarkdownNote)),
         (Some("server"), false, Some(Template::Server)),
         (Some("identity"), false, Some(Template::Identity)),
         (None, false, None),
         (Some("external"), false, None),
         (Some("secureNote"), true, None),
+        (Some("markdownNote"), true, None),
     ];
     let mut f = Fixture::new();
     let mut db = Database::new();
@@ -113,7 +115,13 @@ fn browse_exposes_only_known_unprotected_templates() {
     assert_eq!(rows.len(), cases.len());
     for (row, (_, _, expected)) in rows.iter().zip(cases) {
         assert_eq!(row.template, expected);
-        assert_eq!(row.safe_note, expected == Some(Template::SecureNote));
+        assert_eq!(
+            row.safe_note,
+            matches!(
+                expected,
+                Some(Template::SecureNote | Template::MarkdownNote)
+            )
+        );
     }
 }
 

@@ -19,6 +19,7 @@ impl From<Template> for DraftTemplateView {
             Template::BankCard => Self::BankCard,
             Template::Identity => Self::Identity,
             Template::Server => Self::Server,
+            Template::MarkdownNote => Self::MarkdownNote,
         }
     }
 }
@@ -31,6 +32,7 @@ impl From<DraftTemplateView> for Template {
             DraftTemplateView::BankCard => Self::BankCard,
             DraftTemplateView::Identity => Self::Identity,
             DraftTemplateView::Server => Self::Server,
+            DraftTemplateView::MarkdownNote => Self::MarkdownNote,
         }
     }
 }

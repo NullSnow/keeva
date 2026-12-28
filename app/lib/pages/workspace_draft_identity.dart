@@ -67,7 +67,7 @@ class WorkspaceDraftIdentity extends StatelessWidget {
     final c = KUi.of(context).colors;
     final (glyph, fill, ink) = switch (choice) {
       DraftTemplateView.login => (IdentityGlyph.key, c.blueC, c.onBlueC),
-      DraftTemplateView.secureNote => (
+      DraftTemplateView.secureNote || DraftTemplateView.markdownNote => (
         IdentityGlyph.note,
         c.orangeC,
         c.onOrangeC,

@@ -114,7 +114,8 @@ class _WriteFixture extends WorkspaceStructureFixture {
   DraftView _withTemplate(DraftView draft, DraftTemplateView template) {
     final fields = switch (template) {
       DraftTemplateView.login => const ['UserName', 'Password', 'URL'],
-      DraftTemplateView.secureNote => const <String>[],
+      DraftTemplateView.secureNote ||
+      DraftTemplateView.markdownNote => const <String>[],
       DraftTemplateView.bankCard => const [
         'Cardholder',
         'CardNumber',
@@ -139,7 +140,8 @@ class _WriteFixture extends WorkspaceStructureFixture {
     };
     final glyph = switch (template) {
       DraftTemplateView.login => EntryGlyphKindView.key,
-      DraftTemplateView.secureNote => EntryGlyphKindView.note,
+      DraftTemplateView.secureNote ||
+      DraftTemplateView.markdownNote => EntryGlyphKindView.note,
       DraftTemplateView.bankCard => EntryGlyphKindView.card,
       DraftTemplateView.identity => EntryGlyphKindView.identity,
       DraftTemplateView.server => EntryGlyphKindView.terminal,

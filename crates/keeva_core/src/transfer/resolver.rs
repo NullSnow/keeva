@@ -1112,7 +1112,12 @@ fn effective_fingerprint_template_key(
     custom_fields: &[(&str, &str, bool)],
 ) -> &'static str {
     match template {
-        Some(t @ (Template::BankCard | Template::Identity | Template::Server)) => t.key(),
+        Some(
+            t @ (Template::BankCard
+            | Template::Identity
+            | Template::Server
+            | Template::MarkdownNote),
+        ) => t.key(),
         None | Some(Template::Login | Template::SecureNote) => {
             if username.is_empty()
                 && password.is_empty()

@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show LogicalKeyboardKey, MethodChannel;
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keeva/pages/app_shell.dart';
 import 'package:keeva/pages/workspace_draft_fields.dart';
@@ -1417,6 +1418,89 @@ void main() {
     expect(api.updates.last.change.flag, isTrue);
     expect(api.current!.template, DraftTemplateView.secureNote);
     expect(totp, findsNothing);
+  });
+
+  testWidgets('在编辑页直接输入 Markdown 并预览，保留原文', (t) async {
+    await mountWorkspace(t, api, size: const Size(1280, 1200));
+    await tapWorkspace(t, 'workspace-new-entry');
+    await tapWorkspace(t, 'workspace-draft-template');
+    expect(find.text('安全笔记'), findsOneWidget);
+    await t.tap(find.text('Markdown 笔记'));
+    await t.pumpAndSettle();
+    expect(api.current!.template, DraftTemplateView.markdownNote);
+
+    final body = inside(
+      workspaceKey('draft-field-Notes'),
+      find.byWidgetPredicate(
+        (widget) => widget is EditableText && !widget.readOnly,
+      ),
+    );
+    expect(t.widget<EditableText>(body).minLines, 4);
+    const source =
+        '# 部署检查\n\n- 验证回滚\n\n![示意图](https://example.test/private.png)';
+    await t.enterText(body, source);
+    await t.pumpAndSettle();
+    expect(api.updates.last.change.text, source);
+
+    await tapWorkspace(t, 'workspace-markdown-toggle');
+    final preview = workspaceKey('workspace-markdown-preview');
+    expect(preview, findsOneWidget);
+    expect(t.widget<MarkdownBody>(preview).data, source);
+    expect(
+      inside(preview, find.textContaining('部署检查', findRichText: true)),
+      findsOneWidget,
+    );
+    expect(inside(preview, find.text('示意图')), findsOneWidget);
+    expect(inside(preview, find.byType(Image)), findsNothing);
+    expect(t.widget<EditableText>(body).controller.text, source);
+
+    await t.enterText(body, '# 更新后的检查');
+    await t.pumpAndSettle();
+    expect(
+      inside(preview, find.text('更新后的检查', findRichText: true)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Markdown 笔记可切换预览，安全笔记保持普通文本', (t) async {
+    const source = '# 项目交接';
+    api.savedEntry = EntryDetailView(
+      id: 'project-note',
+      fields: [fieldView(key: 'Notes', value: source)],
+      notes: source,
+      tags: const [],
+      totpOnly: false,
+    );
+    api.browseReply = (_) => workspacePage(
+      entries: [
+        browseEntry(
+          id: 'project-note',
+          title: '项目交接',
+          groupId: 'prod',
+          groupName: '生产',
+          safeNote: true,
+          template: DraftTemplateView.markdownNote,
+          titleSection: 'X',
+        ),
+        ...workspaceRows,
+      ],
+    );
+    await mountWorkspace(t, api, size: const Size(1280, 1200));
+    await tapWorkspace(t, 'entry-project-note');
+    expect(find.text(source), findsOneWidget);
+    await tapWorkspace(t, 'workspace-markdown-toggle');
+    expect(
+      inside(
+        workspaceKey('workspace-markdown-preview'),
+        find.text('项目交接', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(source), findsNothing);
+    await tapWorkspace(t, 'workspace-markdown-toggle');
+    expect(find.text(source), findsOneWidget);
+    await tapWorkspace(t, 'entry-brief');
+    expect(workspaceKey('workspace-markdown-toggle'), findsNothing);
   });
 
   testWidgets('非登录草稿可以更换已有验证码', (t) async {

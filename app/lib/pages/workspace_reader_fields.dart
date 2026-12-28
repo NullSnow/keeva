@@ -14,6 +14,7 @@ import '../ui/glyphs.dart';
 import '../ui/ui.dart';
 import 'access_feedback.dart';
 import 'shared/entry_visuals.dart';
+import 'workspace_markdown.dart';
 import 'workspace_reader_reveals.dart';
 import 'workspace_text_layout.dart';
 
@@ -27,6 +28,7 @@ class ReaderFieldList extends StatefulWidget {
     required this.onCopy,
     this.onWebsite,
     this.safeNote = false,
+    this.markdownNote = false,
     this.hideRevealed = false,
     this.includeTitle = false,
     this.heading,
@@ -39,7 +41,7 @@ class ReaderFieldList extends StatefulWidget {
   final RevealedFieldView Function(String) onReveal;
   final Future<ClipboardCopyOutcomeView> Function(String) onCopy;
   final VoidCallback? onWebsite;
-  final bool safeNote, hideRevealed, includeTitle;
+  final bool safeNote, markdownNote, hideRevealed, includeTitle;
   final DateTime Function()? clock;
   final Object? identity;
 
@@ -274,13 +276,18 @@ class _ReaderFieldListState extends State<ReaderFieldList>
             );
     }
     final value = f.value ?? '';
-    if (f.role == FieldRoleView.notes && !widget.safeNote) {
-      return _ReaderNotes(
-        text: value,
-        expanded: _expandedNotes,
-        textCache: textCache,
-        onToggle: () => setState(() => _expandedNotes = !_expandedNotes),
-      );
+    if (f.role == FieldRoleView.notes) {
+      if (widget.markdownNote) {
+        return WorkspaceMarkdown(source: value, showSource: true);
+      }
+      if (!widget.safeNote) {
+        return _ReaderNotes(
+          text: value,
+          expanded: _expandedNotes,
+          textCache: textCache,
+          onToggle: () => setState(() => _expandedNotes = !_expandedNotes),
+        );
+      }
     }
     return SelectionArea(
       child: Text(

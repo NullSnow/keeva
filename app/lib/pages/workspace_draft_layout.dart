@@ -22,6 +22,7 @@ Map<DraftTemplateView, String> localizedDraftTemplateLabels(
 ) => {
   DraftTemplateView.login: l10n.draftTemplateLogin,
   DraftTemplateView.secureNote: l10n.draftTemplateSecureNote,
+  DraftTemplateView.markdownNote: l10n.draftTemplateMarkdownNote,
   DraftTemplateView.bankCard: l10n.draftTemplateBankCard,
   DraftTemplateView.identity: l10n.draftTemplateIdentity,
   DraftTemplateView.server: l10n.draftTemplateServer,

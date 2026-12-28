@@ -41,7 +41,7 @@ pub(crate) fn entry_glyph(
     use crate::template::Template;
     if let Some(template) = template {
         return match template {
-            Template::SecureNote => EntryGlyphKind::Note,
+            Template::SecureNote | Template::MarkdownNote => EntryGlyphKind::Note,
             Template::BankCard => EntryGlyphKind::Card,
             Template::Identity => EntryGlyphKind::Identity,
             Template::Server => EntryGlyphKind::Terminal,

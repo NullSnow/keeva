@@ -353,7 +353,7 @@ impl Form {
                 protected,
             } => {
                 validate_name(&name)?;
-                validate_value(&value)?;
+                validate_value(&value, Some(MAX_FIELD_BYTES))?;
                 self.require_custom_name(&name, None)?;
                 self.require_space()?;
                 added = Some(name.clone());
@@ -459,7 +459,10 @@ impl Form {
     }
 
     pub(super) fn set_value(&mut self, field: &str, value: Zeroizing<String>) -> Result<(), Error> {
-        validate_value(&value)?;
+        let markdown_body = self.template == Some(Template::MarkdownNote)
+            && field.eq_ignore_ascii_case(fields::NOTES);
+        let limit = (!markdown_body).then_some(MAX_FIELD_BYTES);
+        validate_value(&value, limit)?;
         self.field_mut(field)?.value = value;
         Ok(())
     }
@@ -620,8 +623,8 @@ fn validate_name(name: &str) -> Result<(), Error> {
     Ok(())
 }
 
-fn validate_value(value: &str) -> Result<(), Error> {
-    if value.len() > MAX_FIELD_BYTES {
+fn validate_value(value: &str, limit: Option<usize>) -> Result<(), Error> {
+    if limit.is_some_and(|limit| value.len() > limit) {
         return Err(Error::Limit);
     }
     if value.contains('\0') {

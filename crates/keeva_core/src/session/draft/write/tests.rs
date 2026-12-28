@@ -582,6 +582,48 @@ fn repeated_creation_keeps_id_and_requires_a_title() {
 }
 
 #[test]
+fn markdown_note_round_trips_kdbx_notes_without_normalizing_source() {
+    let fixture = Fixture::new(&source());
+    let draft = fixture
+        .core
+        .begin_draft(
+            SESSION,
+            Target::New {
+                template: Template::MarkdownNote,
+                group: None,
+            },
+        )
+        .unwrap();
+    let draft = fixture.update(draft, 1, title("Synthetic project journal"));
+    let markdown = format!("# Deployment\n\n{}", "- Verify rollback  \n".repeat(5_200));
+    let draft = fixture.update(
+        draft,
+        2,
+        Change::SetValue {
+            field: fields::NOTES.into(),
+            value: Zeroizing::new(markdown.clone()),
+            edit_group: None,
+        },
+    );
+    let candidate = fixture.prepare(&draft.revision).unwrap();
+    let database = fixture.read_candidate(&candidate);
+    let entry = database
+        .entry(EntryId::from_uuid(draft.revision.draft))
+        .unwrap();
+    assert_eq!(entry.fields["Keeva.Type"].get(), "markdownNote");
+    assert_eq!(Template::from_entry(&entry), Some(Template::MarkdownNote));
+    assert_eq!(entry.fields[fields::NOTES].get(), &markdown);
+
+    for template in [Template::Login, Template::SecureNote] {
+        let mut form = Form::new(template, Uuid::nil());
+        assert_eq!(
+            form.set_value(fields::NOTES, Zeroizing::new(markdown.clone())),
+            Err(Error::Limit)
+        );
+    }
+}
+
+#[test]
 fn write_byte_budget_uses_zero_alloc_counter_matching_encoded_len() {
     let mut form = Form::new(Template::Login, Uuid::nil());
     form.set_value(fields::TITLE, Zeroizing::new("Synthé".repeat(128)))

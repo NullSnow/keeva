@@ -83,7 +83,7 @@ impl IndexedEntry {
             group_id: group.id_str.clone(),
             group_name: group.row_group_name.clone(),
             favorite: !favorites.is_empty() && favorites.contains(self.raw_id()),
-            safe_note: self.template == Some(Template::SecureNote),
+            safe_note: self.template.is_some_and(Template::is_note),
             has_passkey: self.has_passkey,
             template: self.template,
             recycled: self.in_trash,
@@ -185,7 +185,7 @@ fn build_indexed_entry(
         Some(Icon::Custom(id)) => Some(id.uuid().to_string()),
         _ => None,
     };
-    let glyph = entry_glyph(template, template == Some(Template::SecureNote), icon_id);
+    let glyph = entry_glyph(template, template.is_some_and(Template::is_note), icon_id);
     let tone_slot = entry_tone_slot(&raw_id);
     let tags: Box<[String]> = if in_trash {
         Box::new([])
