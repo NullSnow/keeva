@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   preview:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 35
     env:
       PUB_HOSTED_URL: https://pub.flutter-io.cn
